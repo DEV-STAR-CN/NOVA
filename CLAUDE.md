@@ -43,4 +43,11 @@ Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
 ```
 
 ## 参考文档
-旧 Celix 项目的功能方案存档（只作为参考，不照搬代码）：`D:\Celix\docs\legacy\`
+旧 Celix 项目的功能方案存档（只作为参考，不照搬代码）：
+- 总索引：`D:\NOVA\docs\legacy\README.md`
+- 多 Key 与模型元数据：`D:\NOVA\docs\legacy\parts\01-multikey-model.md`
+- 上下文节省 / Thinking 编辑器：`D:\NOVA\docs\legacy\parts\02-context-saving.md`
+- 图像工具与 Operit 桥接：`D:\NOVA\docs\legacy\parts\03-image-operit.md`
+- 备份 / 品牌 / 构建：`D:\NOVA\docs\legacy\parts\04-backup-brand-build.md`
+
+旧代码完整归档：`D:\NOVA\backups\celix-legacy-20261022-123909.tar.gz`（含 .git，SHA256 见同名 .sha256 文件）
