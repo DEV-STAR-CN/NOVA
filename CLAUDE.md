@@ -1,1 +1,46 @@
-@AGENTS.md
+# CLAUDE.md
+
+## 项目信息
+Nova 是基于 [Kelivo](https://github.com/Chevey339/kelivo)（AGPL-3.0）的 Flutter LLM 客户端。
+
+- 显示名：Nova
+- Android applicationId：`fork.star.nova`
+- 仓库：https://github.com/DEV-STAR-CN/NOVA.git
+- 上游：https://github.com/Chevey339/kelivo.git
+- 当前基础版本：v1.3.1（2186 提交，版本号 1.3.1+80）
+
+## 改动原则
+1. **补丁式、增量式修改**：以后还要继续合并上游，所以优先新增模块、包装层或薄接入点，不大规模改核心。能复用上游已有的就不重复。
+2. **目的约束**：只做用户体验改进、修 bug、商业化。
+3. **一个功能一个分支、一个提交**：feature 分支完成后 squash merge 到 main，保持主线提交清晰。
+4. **干净**：无用代码核实两次后可删。
+5. **归位**：新 UI / 代码放进现有分层（provider / service / page / widget），先评估副作用。
+6. **修 bug**：先确认复现步骤 → 定位根因 → 确认这段代码在其他功能里的作用 → 从根源修并且不拆墙。
+
+## 禁止
+- 虚构不存在的 API、库或文件。
+- 掩盖错误：删测试、注释核心逻辑、空 catch、返回假数据、用 `any` 绕过类型错误。
+- 泄露真实密钥、凭证、个人信息到代码、测试、日志、文档、提交示例。
+- 不经用户同意执行高风险命令（`rm -rf`、`git reset --hard`、`git push --force`、数据库 DROP 等）。
+- 不自动提交或推送，除非用户明确要求。
+
+## 每次改动前
+1. 读取相关代码和文档；
+2. 判断是否需要计划（涉及多文件、数据库、认证、新依赖、删除、架构调整时先写计划）；
+3. 做最小必要改动；
+4. 跑静态检查 + 相关测试；
+5. 结构化报告（已完成 / 修改文件 / 验证结果 / 风险和限制 / 用户下一步）。
+
+## 品牌和兼容性
+- Dart 包名保持 `Kelivo`（和上游的 diff 最小）。
+- 平台配置、用户可见文案改为 Nova。
+- About 页保留"基于 Kelivo（AGPL）"的署名和源码链接。
+- 新包名意味着用户要手动导出旧版备份、导入 Nova，不能直接覆盖升级。
+
+## Git commit 归属
+```
+Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
+```
+
+## 参考文档
+旧 Celix 项目的功能方案存档（只作为参考，不照搬代码）：`D:\Celix\docs\legacy\`
