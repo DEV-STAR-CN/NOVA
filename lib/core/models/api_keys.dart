@@ -2,6 +2,22 @@ import 'dart:math';
 
 enum ApiKeyStatus { active, disabled, error, rateLimited }
 
+/// Wire format for API requests when using this key.
+/// Determines which vendor protocol to use regardless of provider's global providerType.
+enum KeyRequestFormat {
+  openai,
+  gemini,
+  anthropic;
+
+  static KeyRequestFormat fromString(String? s) {
+    if (s == null) return openai;
+    return values.firstWhere(
+      (e) => e.name.toLowerCase() == s.toLowerCase(),
+      orElse: () => openai,
+    );
+  }
+}
+
 class ApiKeyUsage {
   final int totalRequests;
   final int successfulRequests;
@@ -64,6 +80,10 @@ class ApiKeyConfig {
   final int createdAt;
   final int updatedAt;
 
+  // Nova enhancements
+  final double? multiplier; // 0-10, for displaying markup on relay services
+  final KeyRequestFormat requestFormat; // per-key wire format
+
   const ApiKeyConfig({
     required this.id,
     required this.key,
@@ -76,6 +96,8 @@ class ApiKeyConfig {
     this.lastError,
     required this.createdAt,
     required this.updatedAt,
+    this.multiplier,
+    this.requestFormat = KeyRequestFormat.openai,
   });
 
   ApiKeyConfig copyWith({
@@ -90,6 +112,8 @@ class ApiKeyConfig {
     String? lastError,
     int? createdAt,
     int? updatedAt,
+    double? multiplier,
+    KeyRequestFormat? requestFormat,
   }) => ApiKeyConfig(
     id: id ?? this.id,
     key: key ?? this.key,
@@ -102,6 +126,8 @@ class ApiKeyConfig {
     lastError: lastError ?? this.lastError,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    multiplier: multiplier ?? this.multiplier,
+    requestFormat: requestFormat ?? this.requestFormat,
   );
 
   Map<String, dynamic> toJson() => {
@@ -116,6 +142,8 @@ class ApiKeyConfig {
     'lastError': lastError,
     'createdAt': createdAt,
     'updatedAt': updatedAt,
+    'multiplier': multiplier,
+    'requestFormat': requestFormat.name,
   };
 
   factory ApiKeyConfig.fromJson(Map<String, dynamic> json) {
@@ -138,6 +166,8 @@ class ApiKeyConfig {
           (json['createdAt'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
       updatedAt:
           (json['updatedAt'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
+      multiplier: (json['multiplier'] as num?)?.toDouble(),
+      requestFormat: KeyRequestFormat.fromString(json['requestFormat'] as String?),
     );
   }
 
@@ -153,7 +183,13 @@ class ApiKeyConfig {
     return 'key_${ts}_${r}_$c';
   }
 
-  static ApiKeyConfig create(String key, {String? name, int priority = 5}) {
+  static ApiKeyConfig create(
+    String key, {
+    String? name,
+    int priority = 5,
+    double? multiplier,
+    KeyRequestFormat requestFormat = KeyRequestFormat.openai,
+  }) {
     final now = DateTime.now().millisecondsSinceEpoch;
     return ApiKeyConfig(
       id: _generateKeyId(),
@@ -165,6 +201,8 @@ class ApiKeyConfig {
       status: ApiKeyStatus.active,
       createdAt: now,
       updatedAt: now,
+      multiplier: multiplier,
+      requestFormat: requestFormat,
     );
   }
 }
@@ -178,12 +216,20 @@ class KeyManagementConfig {
   final bool enableAutoRecovery;
   final int? roundRobinIndex; // optional persisted pointer
 
+  // Nova enhancements
+  final String? selectedKeyId; // manual key pinning
+  final Map<String, List<String>>? modelKeyTags; // auto-discovered: modelId -> [keyId, ...]
+  final Map<String, List<String>>? modelKeyTagsManual; // user overrides
+
   const KeyManagementConfig({
     this.strategy = LoadBalanceStrategy.roundRobin,
     this.maxFailuresBeforeDisable = 3,
     this.failureRecoveryTimeMinutes = 5,
     this.enableAutoRecovery = true,
     this.roundRobinIndex,
+    this.selectedKeyId,
+    this.modelKeyTags,
+    this.modelKeyTagsManual,
   });
 
   KeyManagementConfig copyWith({
@@ -192,6 +238,9 @@ class KeyManagementConfig {
     int? failureRecoveryTimeMinutes,
     bool? enableAutoRecovery,
     int? roundRobinIndex,
+    String? selectedKeyId,
+    Map<String, List<String>>? modelKeyTags,
+    Map<String, List<String>>? modelKeyTagsManual,
   }) => KeyManagementConfig(
     strategy: strategy ?? this.strategy,
     maxFailuresBeforeDisable:
@@ -200,6 +249,9 @@ class KeyManagementConfig {
         failureRecoveryTimeMinutes ?? this.failureRecoveryTimeMinutes,
     enableAutoRecovery: enableAutoRecovery ?? this.enableAutoRecovery,
     roundRobinIndex: roundRobinIndex ?? this.roundRobinIndex,
+    selectedKeyId: selectedKeyId ?? this.selectedKeyId,
+    modelKeyTags: modelKeyTags ?? this.modelKeyTags,
+    modelKeyTagsManual: modelKeyTagsManual ?? this.modelKeyTagsManual,
   );
 
   Map<String, dynamic> toJson() => {
@@ -208,6 +260,9 @@ class KeyManagementConfig {
     'failureRecoveryTimeMinutes': failureRecoveryTimeMinutes,
     'enableAutoRecovery': enableAutoRecovery,
     'roundRobinIndex': roundRobinIndex,
+    'selectedKeyId': selectedKeyId,
+    'modelKeyTags': modelKeyTags,
+    'modelKeyTagsManual': modelKeyTagsManual,
   };
 
   factory KeyManagementConfig.fromJson(Map<String, dynamic>? json) {
@@ -217,6 +272,22 @@ class KeyManagementConfig {
       (e) => e.name.toLowerCase() == s.toLowerCase(),
       orElse: () => LoadBalanceStrategy.roundRobin,
     );
+
+    // Parse model grouping maps
+    Map<String, List<String>>? parseTags(dynamic value) {
+      if (value == null) return null;
+      if (value is! Map) return null;
+      final result = <String, List<String>>{};
+      for (final entry in value.entries) {
+        final key = entry.key.toString();
+        final list = entry.value;
+        if (list is List) {
+          result[key] = list.map((e) => e.toString()).toList();
+        }
+      }
+      return result.isEmpty ? null : result;
+    }
+
     return KeyManagementConfig(
       strategy: strat,
       maxFailuresBeforeDisable: (json['maxFailuresBeforeDisable'] as int?) ?? 3,
@@ -224,6 +295,9 @@ class KeyManagementConfig {
           (json['failureRecoveryTimeMinutes'] as int?) ?? 5,
       enableAutoRecovery: (json['enableAutoRecovery'] as bool?) ?? true,
       roundRobinIndex: json['roundRobinIndex'] as int?,
+      selectedKeyId: json['selectedKeyId'] as String?,
+      modelKeyTags: parseTags(json['modelKeyTags']),
+      modelKeyTagsManual: parseTags(json['modelKeyTagsManual']),
     );
   }
 }

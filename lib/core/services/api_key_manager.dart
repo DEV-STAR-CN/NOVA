@@ -8,6 +8,67 @@ class KeySelectionResult {
   const KeySelectionResult(this.key, this.reason);
 }
 
+/// Helper for filtering keys by model grouping.
+class ModelKeyGrouping {
+  /// Get the set of key IDs that support a given model.
+  /// Checks manual overrides first, then auto-discovered tags.
+  static Set<String> keysForModel(
+    KeyManagementConfig? config,
+    String modelId,
+  ) {
+    final manual = config?.modelKeyTagsManual?[modelId];
+    if (manual != null && manual.isNotEmpty) {
+      return manual.toSet();
+    }
+    final auto = config?.modelKeyTags?[modelId];
+    if (auto != null && auto.isNotEmpty) {
+      return auto.toSet();
+    }
+    return const {};
+  }
+
+  /// Filter a list of keys to only those that support the given model.
+  /// If no grouping info exists, returns all keys (permissive fallback).
+  static List<ApiKeyConfig> filterByModel(
+    List<ApiKeyConfig> keys,
+    KeyManagementConfig? config,
+    String modelId,
+  ) {
+    final tags = keysForModel(config, modelId);
+    if (tags.isEmpty) return keys; // no grouping info -> allow all
+    return keys.where((k) => tags.contains(k.id)).toList();
+  }
+
+  /// Pick a test model for a specific key: first model from this key's group
+  /// that's in the provider's enabled models list, or fallback.
+  static String testModelForKey(
+    ProviderConfig provider,
+    String keyId,
+    String fallback,
+  ) {
+    final config = provider.keyManagement;
+    if (config == null) return fallback;
+
+    // Find models this key supports
+    final keyModels = <String>{};
+    config.modelKeyTags?.forEach((model, keys) {
+      if (keys.contains(keyId)) keyModels.add(model);
+    });
+    config.modelKeyTagsManual?.forEach((model, keys) {
+      if (keys.contains(keyId)) keyModels.add(model);
+    });
+
+    if (keyModels.isEmpty) return fallback;
+
+    // Pick first one that's in provider's enabled models
+    for (final model in provider.models) {
+      if (keyModels.contains(model)) return model;
+    }
+
+    return fallback;
+  }
+}
+
 class ApiKeyManager {
   static final ApiKeyManager _instance = ApiKeyManager._internal();
   factory ApiKeyManager() => _instance;
@@ -89,6 +150,16 @@ class ApiKeyManager {
       return const KeySelectionResult(null, 'no_available_keys');
     }
 
+    // Check for manual key selection
+    final selectedId = provider.keyManagement?.selectedKeyId;
+    if (selectedId != null) {
+      final pinned = available.firstWhere(
+        (k) => k.id == selectedId,
+        orElse: () => available.first,
+      );
+      return KeySelectionResult(pinned, 'manual_selection');
+    }
+
     final strategy =
         provider.keyManagement?.strategy ?? LoadBalanceStrategy.roundRobin;
     ApiKeyConfig chosen;
@@ -118,6 +189,82 @@ class ApiKeyManager {
     }
 
     return KeySelectionResult(chosen, 'strategy_${strategy.name}');
+  }
+
+  /// Select candidate keys for a specific model.
+  /// Returns keys filtered by model grouping (if available), with manual selection prioritized.
+  List<ApiKeyConfig> candidateKeysForRequest(
+    ProviderConfig provider,
+    String modelId,
+  ) {
+    final keys = List<ApiKeyConfig>.from(
+      (provider.apiKeys ?? const <ApiKeyConfig>[]).where((k) => k.isEnabled),
+    );
+    if (keys.isEmpty) return [];
+
+    // Filter by status and cooldown
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final cooldownMs =
+        (provider.keyManagement?.failureRecoveryTimeMinutes ?? 5) * 60 * 1000;
+    final available = keys.where((k) {
+      if (k.status == ApiKeyStatus.disabled) return false;
+      if (k.status == ApiKeyStatus.error) {
+        final since = now - (k.updatedAt);
+        if (since < cooldownMs) return false;
+      }
+      return k.status == ApiKeyStatus.active;
+    }).toList();
+
+    if (available.isEmpty) return [];
+
+    // Filter by model grouping
+    final filtered = ModelKeyGrouping.filterByModel(
+      available,
+      provider.keyManagement,
+      modelId,
+    );
+
+    if (filtered.isEmpty) return available; // fallback: allow all if no match
+
+    // Prioritize manual selection
+    final selectedId = provider.keyManagement?.selectedKeyId;
+    if (selectedId != null) {
+      final pinned = filtered.firstWhere(
+        (k) => k.id == selectedId,
+        orElse: () => filtered.first,
+      );
+      return [pinned, ...filtered.where((k) => k.id != pinned.id)];
+    }
+
+    // Sort by strategy
+    final strategy =
+        provider.keyManagement?.strategy ?? LoadBalanceStrategy.roundRobin;
+    switch (strategy) {
+      case LoadBalanceStrategy.priority:
+        filtered.sort((a, b) => a.priority.compareTo(b.priority));
+        break;
+      case LoadBalanceStrategy.leastUsed:
+        filtered.sort(
+          (a, b) => (a.usage.totalRequests).compareTo(b.usage.totalRequests),
+        );
+        break;
+      case LoadBalanceStrategy.random:
+        filtered.shuffle(Random());
+        break;
+      case LoadBalanceStrategy.roundRobin:
+        // Rotate to next starting position
+        final cur = _roundRobinIndexMap[provider.id] ?? 0;
+        final idx = cur % filtered.length;
+        _roundRobinIndexMap[provider.id] = (idx + 1) % filtered.length;
+        // Return starting at current position
+        final reordered = [
+          ...filtered.skip(idx),
+          ...filtered.take(idx),
+        ];
+        return reordered;
+    }
+
+    return filtered;
   }
 
   ApiKeyConfig updateKeyStatus(
