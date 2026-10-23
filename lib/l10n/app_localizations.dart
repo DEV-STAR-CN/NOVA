@@ -433,7 +433,7 @@ abstract class AppLocalizations {
   /// Warning dialog body when deleting set-aside databases, noting they may be the only surviving copy of chats/settings and deletion is irreversible.
   ///
   /// In en, this message translates to:
-  /// **'Delete these set-aside databases? Kelivo kept them when it rebuilt its database, and they may be the only surviving copy of those chats and settings. This cannot be undone.'**
+  /// **'Delete these set-aside databases? Nova kept them when it rebuilt its database, and they may be the only surviving copy of those chats and settings. This cannot be undone.'**
   String get storageSpaceClearDisplacedDatabasesConfirmMessage;
 
   /// Hint under the restore-traces category explaining these are old snapshots from completed restores and clearing them won't affect current app data.
@@ -2452,6 +2452,402 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get multiKeyPageDelete;
 
+  /// No description provided for @novaPromptYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get novaPromptYes;
+
+  /// No description provided for @novaPromptNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get novaPromptNo;
+
+  /// No description provided for @novaPromptNeverShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t show again'**
+  String get novaPromptNeverShow;
+
+  /// No description provided for @novaPromptNeverRemind.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t remind me'**
+  String get novaPromptNeverRemind;
+
+  /// No description provided for @novaPromptAuthorize.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get novaPromptAuthorize;
+
+  /// No description provided for @novaWelcomeQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this your first time using\nNova / Nova / RikkaHub / Chatbox?'**
+  String get novaWelcomeQuestion;
+
+  /// No description provided for @novaWelcomeNewbie.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m new here'**
+  String get novaWelcomeNewbie;
+
+  /// No description provided for @novaWelcomeNewbieSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the NOVA guide'**
+  String get novaWelcomeNewbieSub;
+
+  /// No description provided for @novaWelcomeVeteran.
+  ///
+  /// In en, this message translates to:
+  /// **'I know my way around'**
+  String get novaWelcomeVeteran;
+
+  /// No description provided for @novaWelcomeVeteranSub.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re SuperNova'**
+  String get novaWelcomeVeteranSub;
+
+  /// No description provided for @novaWelcomeDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all set'**
+  String get novaWelcomeDoneTitle;
+
+  /// No description provided for @novaWelcomeDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The full beginner tutorial is on its way. Meanwhile, Settings → Guides explains each feature, and you can replay this welcome from there any time.'**
+  String get novaWelcomeDoneBody;
+
+  /// No description provided for @novaWelcomeDoneStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a provider and your API key'**
+  String get novaWelcomeDoneStep1;
+
+  /// No description provided for @novaWelcomeDoneStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a model at the bottom of the chat'**
+  String get novaWelcomeDoneStep2;
+
+  /// No description provided for @novaWelcomeDoneStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hello'**
+  String get novaWelcomeDoneStep3;
+
+  /// No description provided for @novaWelcomeDoneButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Start using Nova'**
+  String get novaWelcomeDoneButton;
+
+  /// No description provided for @novaGuidePageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guides'**
+  String get novaGuidePageTitle;
+
+  /// No description provided for @novaGuideReplayButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome guide'**
+  String get novaGuideReplayButton;
+
+  /// No description provided for @novaGuideSectionTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Topics'**
+  String get novaGuideSectionTopics;
+
+  /// No description provided for @novaGuideSectionPrompts.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompts & permissions'**
+  String get novaGuideSectionPrompts;
+
+  /// No description provided for @novaGuideResetPrompts.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset \"don\'t show\" choices'**
+  String get novaGuideResetPrompts;
+
+  /// No description provided for @novaGuideResetPromptsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden prompts will appear again'**
+  String get novaGuideResetPromptsSubtitle;
+
+  /// No description provided for @novaGuideResetPromptsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompts will show again'**
+  String get novaGuideResetPromptsDone;
+
+  /// No description provided for @novaGuideMultiKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-key mode'**
+  String get novaGuideMultiKeyTitle;
+
+  /// No description provided for @novaGuideMultiKeySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Several keys per provider, rotated and swapped automatically'**
+  String get novaGuideMultiKeySubtitle;
+
+  /// No description provided for @novaGuideAutoRetryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-retry'**
+  String get novaGuideAutoRetryTitle;
+
+  /// No description provided for @novaGuideAutoRetrySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again by itself when a request fails'**
+  String get novaGuideAutoRetrySubtitle;
+
+  /// No description provided for @novaGuideKeySwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch keys in chat'**
+  String get novaGuideKeySwitchTitle;
+
+  /// No description provided for @novaGuideKeySwitchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick which key answers, from the input bar'**
+  String get novaGuideKeySwitchSubtitle;
+
+  /// No description provided for @novaGuideOverloadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overload & automatic key switch'**
+  String get novaGuideOverloadTitle;
+
+  /// No description provided for @novaGuideOverloadSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens when a relay is busy or rate limited'**
+  String get novaGuideOverloadSubtitle;
+
+  /// No description provided for @novaGuideNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get novaGuideNext;
+
+  /// No description provided for @novaGuideBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get novaGuideBack;
+
+  /// No description provided for @novaGuideDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get novaGuideDone;
+
+  /// No description provided for @novaGuideEnableMultiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on multi-key mode'**
+  String get novaGuideEnableMultiKey;
+
+  /// No description provided for @novaGuideMultiKeyStep1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'What it does'**
+  String get novaGuideMultiKeyStep1Title;
+
+  /// No description provided for @novaGuideMultiKeyStep1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Relays often give you several keys (different groups, different prices). Multi-key mode stores them all under one provider and picks one for each request.'**
+  String get novaGuideMultiKeyStep1Body;
+
+  /// No description provided for @novaGuideMultiKeyStep2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add and label keys'**
+  String get novaGuideMultiKeyStep2Title;
+
+  /// No description provided for @novaGuideMultiKeyStep2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Open \"Manage Keys\" in the provider settings to add keys and give them a name, price multiplier and request format. When you tap \"Fetch\" to load models, Nova remembers which key can use which model.'**
+  String get novaGuideMultiKeyStep2Body;
+
+  /// No description provided for @novaGuideMultiKeyStep3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch any time'**
+  String get novaGuideMultiKeyStep3Title;
+
+  /// No description provided for @novaGuideMultiKeyStep3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'The key button next to the model button in the chat lets you choose a key. If it fails before answering, Nova moves on to the other keys.'**
+  String get novaGuideMultiKeyStep3Body;
+
+  /// No description provided for @novaGuideAutoRetryStep1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'What it does'**
+  String get novaGuideAutoRetryStep1Title;
+
+  /// No description provided for @novaGuideAutoRetryStep1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Relays sometimes hit rate limits, too many concurrent requests or a busy upstream. With auto-retry on, a request that fails before any output waits a moment and tries again.'**
+  String get novaGuideAutoRetryStep1Body;
+
+  /// No description provided for @novaGuideAutoRetryStep2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine-tune it'**
+  String get novaGuideAutoRetryStep2Title;
+
+  /// No description provided for @novaGuideAutoRetryStep2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings → Preferences → Auto Retry sets the number of tries, the waiting time and the trigger words. Errors like low balance or an invalid key are never retried.'**
+  String get novaGuideAutoRetryStep2Body;
+
+  /// No description provided for @novaRelayPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you using a relay?'**
+  String get novaRelayPromptTitle;
+
+  /// No description provided for @novaRelayPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A few settings can make relays easier to use.'**
+  String get novaRelayPromptBody;
+
+  /// No description provided for @novaOverloadPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The line may be overloaded'**
+  String get novaOverloadPromptTitle;
+
+  /// No description provided for @novaOverloadPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your provider may be overloaded or rate limiting right now. Retry now?'**
+  String get novaOverloadPromptBody;
+
+  /// No description provided for @novaAutoRetryPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can try turning on auto-retry.'**
+  String get novaAutoRetryPromptBody;
+
+  /// No description provided for @novaKeySwitchPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch keys automatically'**
+  String get novaKeySwitchPromptTitle;
+
+  /// No description provided for @novaKeySwitchPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When this happens, may Nova switch to another key automatically?'**
+  String get novaKeySwitchPromptBody;
+
+  /// No description provided for @novaKeySwitchToast.
+  ///
+  /// In en, this message translates to:
+  /// **'No problem — you can revoke or grant this in Settings any time'**
+  String get novaKeySwitchToast;
+
+  /// No description provided for @novaOverloadKeySwitchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch keys on overload'**
+  String get novaOverloadKeySwitchLabel;
+
+  /// No description provided for @novaOverloadKeySwitchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Also use another key when the error mentions concurrency, upstream or limits (multi-key mode only)'**
+  String get novaOverloadKeySwitchSubtitle;
+
+  /// No description provided for @chatInputBarSwitchKeyTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch API key'**
+  String get chatInputBarSwitchKeyTooltip;
+
+  /// No description provided for @chatInputBarSwitchKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If the chosen key fails, the other keys are tried automatically.'**
+  String get chatInputBarSwitchKeyHint;
+
+  /// No description provided for @multiKeyPageRequestFormatFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as provider'**
+  String get multiKeyPageRequestFormatFollow;
+
+  /// No description provided for @multiKeyPagePinnedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred key'**
+  String get multiKeyPagePinnedKey;
+
+  /// No description provided for @multiKeyPagePinnedKeyAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get multiKeyPagePinnedKeyAuto;
+
+  /// No description provided for @multiKeyPagePinnedKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The preferred key is tried first; other keys are used if it fails or is disabled.'**
+  String get multiKeyPagePinnedKeyHint;
+
+  /// No description provided for @multiKeyPageMultiplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Price multiplier (0–10, optional)'**
+  String get multiKeyPageMultiplier;
+
+  /// No description provided for @multiKeyPageMultiplierInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiplier must be a number between 0 and 10'**
+  String get multiKeyPageMultiplierInvalid;
+
+  /// No description provided for @multiKeyPageAliasTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Alias can be at most 10 characters'**
+  String get multiKeyPageAliasTooLong;
+
+  /// No description provided for @multiKeyPageRequestFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Request format'**
+  String get multiKeyPageRequestFormat;
+
+  /// No description provided for @multiKeyPageRequestFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Which API protocol this key uses, independent of the provider type'**
+  String get multiKeyPageRequestFormatHint;
+
   /// Section title for the assistant's system prompt, with an edit action to open the prompt editor.
   ///
   /// In en, this message translates to:
@@ -3220,10 +3616,10 @@ abstract class AppLocalizations {
   /// **'Choose a backup folder'**
   String get backupPageChooseBackupFolder;
 
-  /// Error shown when an iOS local backup destination is inside the app container. No file is copied and the backup is not counted as successful. Ask the user to choose a folder that survives deleting Kelivo.
+  /// Error shown when an iOS local backup destination is inside the app container. No file is copied and the backup is not counted as successful. Ask the user to choose a folder that survives deleting Nova.
   ///
   /// In en, this message translates to:
-  /// **'Choose iCloud Drive or a folder outside On My iPhone > Kelivo. Files in the Kelivo folder are deleted with the app. The backup was not saved.'**
+  /// **'Choose iCloud Drive or a folder outside On My iPhone > Nova. Files in the Nova folder are deleted with the app. The backup was not saved.'**
   String get backupPageChooseExternalFolder;
 
   /// Category label in the backup and import content selector. Includes attachments, avatars, background images, custom fonts and session files.
@@ -3346,22 +3742,22 @@ abstract class AppLocalizations {
   /// **'Restart Required'**
   String get backupPageRestartRequired;
 
-  /// Dialog body shown after a successful import, instructing the user to restart Kelivo to apply changes safely.
+  /// Dialog body shown after a successful import, instructing the user to restart Nova to apply changes safely.
   ///
   /// In en, this message translates to:
-  /// **'Import successful. Restart Kelivo to apply it safely.'**
+  /// **'Import successful. Restart Nova to apply it safely.'**
   String get backupPageRestartContent;
 
   /// Dialog body after import when some conversations were skipped due to invalid message ordering; {count} is the number skipped.
   ///
   /// In en, this message translates to:
-  /// **'Import completed, but {count} conversations with invalid message ordering were skipped. Restart Kelivo to apply the imported data safely.'**
+  /// **'Import completed, but {count} conversations with invalid message ordering were skipped. Restart Nova to apply the imported data safely.'**
   String backupPageRestartContentWithSkipped(int count);
 
-  /// Error message shown when automatic app restart fails, asking the user to fully close and reopen Kelivo.
+  /// Error message shown when automatic app restart fails, asking the user to fully close and reopen Nova.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo could not restart automatically. Fully close it, then open it again.'**
+  /// **'Nova could not restart automatically. Fully close it, then open it again.'**
   String get restartAppFailedMessage;
 
   /// Dialog title indicating a restore was rolled back.
@@ -3373,7 +3769,7 @@ abstract class AppLocalizations {
   /// Dialog body explaining the restore could not complete and previous data was verified and kept.
   ///
   /// In en, this message translates to:
-  /// **'The restore could not be completed. Kelivo verified and kept your previous data.'**
+  /// **'The restore could not be completed. Nova verified and kept your previous data.'**
   String get backupRestoreRolledBackContent;
 
   /// Restore failure screen title shown when a folder is locked and cannot be moved.
@@ -3400,22 +3796,22 @@ abstract class AppLocalizations {
   /// **'Restore requires attention'**
   String get backupRestoreFailureTitle;
 
-  /// Body text explaining Kelivo could not verify complete old or new data, so chat data was not opened, and advising restart and keeping the diagnostic code.
+  /// Body text explaining Nova could not verify complete old or new data, so chat data was not opened, and advising restart and keeping the diagnostic code.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo could not verify a complete old or new data set, so chat data was not opened. Close Kelivo and try again. If this repeats, keep the diagnostic code for support.'**
+  /// **'Nova could not verify a complete old or new data set, so chat data was not opened. Close Nova and try again. If this repeats, keep the diagnostic code for support.'**
   String get backupRestoreFailureContent;
 
-  /// Restore failure title shown when another Kelivo process holds the data lock.
+  /// Restore failure title shown when another Nova process holds the data lock.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo is already running'**
+  /// **'Nova is already running'**
   String get backupRestoreBusinessLeaseUnavailableTitle;
 
-  /// Body explaining Kelivo's data is in use by another process, asking to close other windows and restart, noting chat data was not opened.
+  /// Body explaining Nova's data is in use by another process, asking to close other windows and restart, noting chat data was not opened.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo\'s data is still in use by another app process. Close any other Kelivo window, then restart. Your chat data has not been opened by this process.'**
+  /// **'Nova\'s data is still in use by another app process. Close any other Nova window, then restart. Your chat data has not been opened by this process.'**
   String get backupRestoreBusinessLeaseUnavailableContent;
 
   /// Title on the restore progress screen shown while a backup is being restored.
@@ -3424,10 +3820,10 @@ abstract class AppLocalizations {
   /// **'Restoring your backup'**
   String get restoreProgressTitle;
 
-  /// Warning on the restore progress screen telling the user to keep Kelivo open or the restore restarts on next launch.
+  /// Warning on the restore progress screen telling the user to keep Nova open or the restore restarts on next launch.
   ///
   /// In en, this message translates to:
-  /// **'Keep Kelivo open until this finishes. If you close it now, the next launch starts this over.'**
+  /// **'Keep Nova open until this finishes. If you close it now, the next launch starts this over.'**
   String get restoreProgressWarning;
 
   /// Progress stage label indicating the backup is being verified.
@@ -3466,10 +3862,10 @@ abstract class AppLocalizations {
   /// **'Finishing up'**
   String get restoreProgressStageFinishing;
 
-  /// Button on the restore failure screen that restarts Kelivo; shown instead of the continue button when the restore cannot be resumed.
+  /// Button on the restore failure screen that restarts Nova; shown instead of the continue button when the restore cannot be resumed.
   ///
   /// In en, this message translates to:
-  /// **'Restart Kelivo'**
+  /// **'Restart Nova'**
   String get backupRestoreFailureRestartButton;
 
   /// Button label for copying the restore failure diagnostic code to the clipboard.
@@ -3508,7 +3904,7 @@ abstract class AppLocalizations {
   /// **'Export a copy of my data'**
   String get startupRecoveryExportButton;
 
-  /// Button that starts Kelivo with a new empty chat list, keeping the current database and existing copies.
+  /// Button that starts Nova with a new empty chat list, keeping the current database and existing copies.
   ///
   /// In en, this message translates to:
   /// **'Start with an empty chat list'**
@@ -3538,10 +3934,10 @@ abstract class AppLocalizations {
   /// **'Repair could not complete. Your data is preserved; choose a validated copy or export your data for further diagnosis.'**
   String get startupRecoveryRepairFailed;
 
-  /// Error message shown when resetting after a startup failure fails; instructs the user to fully close and reopen Kelivo.
+  /// Error message shown when resetting after a startup failure fails; instructs the user to fully close and reopen Nova.
   ///
   /// In en, this message translates to:
-  /// **'Reset failed. Fully close Kelivo, then open it again.'**
+  /// **'Reset failed. Fully close Nova, then open it again.'**
   String get startupRecoveryResetFailed;
 
   /// Title of the confirmation dialog for starting with an empty chat list.
@@ -3553,7 +3949,7 @@ abstract class AppLocalizations {
   /// Dialog body warning that resetting will not recover previous chats but keeps the current database and copies; suggests canceling to restore a local copy.
   ///
   /// In en, this message translates to:
-  /// **'This will not recover your previous chats. Kelivo will keep the current database and existing copies, and start a new empty chat list. To get your chats back, cancel and choose a local copy.'**
+  /// **'This will not recover your previous chats. Nova will keep the current database and existing copies, and start a new empty chat list. To get your chats back, cancel and choose a local copy.'**
   String get startupRecoveryResetDialogContent;
 
   /// Confirm button in the reset dialog that keeps existing copies and starts with a fresh empty chat list.
@@ -3751,7 +4147,7 @@ abstract class AppLocalizations {
   /// Warning paragraph in the restore-failure screen's danger section explaining that a fresh start hides current data while old database and copies are preserved for recovery.
   ///
   /// In en, this message translates to:
-  /// **'A fresh start removes the current data from view. Kelivo will preserve the old database and existing copies for recovery. Export a data copy first if possible.'**
+  /// **'A fresh start removes the current data from view. Nova will preserve the old database and existing copies for recovery. Export a data copy first if possible.'**
   String get startupRecoveryDangerBody;
 
   /// Checkbox label on the restore-failure screen confirming the user accepts continuing with an empty chat list without restoring now.
@@ -3760,16 +4156,16 @@ abstract class AppLocalizations {
   /// **'I choose to continue with an empty chat list without recovering my chats now.'**
   String get startupRecoveryResetAcknowledge;
 
-  /// Headline on the update-required screen shown at startup when the local database was created by a newer Kelivo version.
+  /// Headline on the update-required screen shown at startup when the local database was created by a newer Nova version.
   ///
   /// In en, this message translates to:
-  /// **'Update Kelivo to continue'**
+  /// **'Update Nova to continue'**
   String get startupDatabaseUpdateRequiredTitle;
 
-  /// Body text on the update-required screen explaining the database is from a newer version, data is unchanged, and the user should install the latest Kelivo.
+  /// Body text on the update-required screen explaining the database is from a newer version, data is unchanged, and the user should install the latest Nova.
   ///
   /// In en, this message translates to:
-  /// **'The chat database on this device was created by a newer version of Kelivo and cannot be opened by this version. Your data has not been changed. Install the latest version of Kelivo, then open it again.'**
+  /// **'The chat database on this device was created by a newer version of Nova and cannot be opened by this version. Your data has not been changed. Install the latest version of Nova, then open it again.'**
   String get startupDatabaseUpdateRequiredContent;
 
   /// Section heading on the update-required screen introducing instructions for users who must stay on an older version.
@@ -3784,10 +4180,10 @@ abstract class AppLocalizations {
   /// **'This version cannot open the database on this device. If you must keep using an older version, follow the steps below. Do not delete or overwrite the data here until you have a backup.'**
   String get startupDatabaseUpdateRequiredDowngradeIntro;
 
-  /// First numbered step on the update-required screen: install latest Kelivo and export a backup from Settings → Backup.
+  /// First numbered step on the update-required screen: install latest Nova and export a backup from Settings → Backup.
   ///
   /// In en, this message translates to:
-  /// **'Install and open the latest Kelivo, then export a backup from Settings → Backup.'**
+  /// **'Install and open the latest Nova, then export a backup from Settings → Backup.'**
   String get startupDatabaseUpdateRequiredDowngradeStep1;
 
   /// Second numbered step on the update-required screen; {url} is the conversion tool address inserted into the sentence.
@@ -3874,7 +4270,7 @@ abstract class AppLocalizations {
   /// **'Restore'**
   String get backupPageRestore;
 
-  /// Dialog title warning that the selected backup was created by a newer Kelivo version.
+  /// Dialog title warning that the selected backup was created by a newer Nova version.
   ///
   /// In en, this message translates to:
   /// **'Backup is from a newer version'**
@@ -3883,7 +4279,7 @@ abstract class AppLocalizations {
   /// Long warning in the forward-compatibility dialog; {backupVersion} and {currentVersion} are schema version numbers, explaining risks of importing a newer backup.
   ///
   /// In en, this message translates to:
-  /// **'This backup was created by a newer version of Kelivo (data format {backupVersion}; this version supports {currentVersion}), and it does not say whether older versions can read it.\n\nYou can continue: anything this version does not recognise will be skipped, and the backup file itself is not modified. But if the newer version changed how existing data is stored, some content may be imported incorrectly.\n\nUpdating Kelivo first is the safer choice.'**
+  /// **'This backup was created by a newer version of Nova (data format {backupVersion}; this version supports {currentVersion}), and it does not say whether older versions can read it.\n\nYou can continue: anything this version does not recognise will be skipped, and the backup file itself is not modified. But if the newer version changed how existing data is stored, some content may be imported incorrectly.\n\nUpdating Nova first is the safer choice.'**
   String backupPageForwardCompatBody(int backupVersion, int currentVersion);
 
   /// Destructive-styled button in the forward-compatibility dialog that proceeds with importing the newer backup anyway.
@@ -3898,10 +4294,10 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get backupPageForwardCompatCancel;
 
-  /// Message shown when a backup's schema is too new to read, advising the user to update Kelivo and retry.
+  /// Message shown when a backup's schema is too new to read, advising the user to update Nova and retry.
   ///
   /// In en, this message translates to:
-  /// **'This backup was created by a newer version of Kelivo and cannot be read by this version. Please update Kelivo and try again.'**
+  /// **'This backup was created by a newer version of Nova and cannot be read by this version. Please update Nova and try again.'**
   String get backupPageSchemaTooNewMessage;
 
   /// Fallback success notification shown after a backup is uploaded to a remote provider when no provider message is supplied.
@@ -4258,10 +4654,10 @@ abstract class AppLocalizations {
   /// **'Local Backup'**
   String get backupPageLocalBackup;
 
-  /// Note below Local Backup on iOS. Distinguishes iCloud device backups from an exported backup in iCloud Drive, and explains that the app-owned Kelivo folder is deleted when the app is deleted.
+  /// Note below Local Backup on iOS. Distinguishes iCloud device backups from an exported backup in iCloud Drive, and explains that the app-owned Nova folder is deleted when the app is deleted.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo\'s local data is excluded from iCloud device backups. Before changing devices or deleting the app, back up to iCloud Drive or another folder outside Kelivo. Files in On My iPhone > Kelivo are deleted with the app.'**
+  /// **'Nova\'s local data is excluded from iCloud device backups. Before changing devices or deleting the app, back up to iCloud Drive or another folder outside Nova. Files in On My iPhone > Nova are deleted with the app.'**
   String get backupPageIosSystemBackupNote;
 
   /// Button label and task title for importing data from a Cherry Studio backup.
@@ -4270,10 +4666,10 @@ abstract class AppLocalizations {
   /// **'Import from Cherry Studio'**
   String get backupPageImportFromCherryStudio;
 
-  /// Error message shown when a Cherry Studio backup uses format version {version} that Kelivo cannot import; advises exporting from Cherry Studio v1 or waiting for v2 support.
+  /// Error message shown when a Cherry Studio backup uses format version {version} that Nova cannot import; advises exporting from Cherry Studio v1 or waiting for v2 support.
   ///
   /// In en, this message translates to:
-  /// **'This backup uses Cherry Studio format version {version}, which Kelivo cannot import yet. Export from Cherry Studio v1 instead, or wait for a Kelivo update that supports Cherry Studio v2 backups.'**
+  /// **'This backup uses Cherry Studio format version {version}, which Nova cannot import yet. Export from Cherry Studio v1 instead, or wait for a Nova update that supports Cherry Studio v2 backups.'**
   String backupPageCherryStudioUnsupportedBackupVersion(String version);
 
   /// Button label and task title for importing data from a Chatbox backup.
@@ -9703,13 +10099,13 @@ abstract class AppLocalizations {
   /// **'You\'ve already been through this door.'**
   String get aboutPageKelivoSearchAlreadyUnlocked;
 
-  /// The app name 'Kelivo' displayed in the about page header and desktop home page.
+  /// The app name 'Nova' displayed in the about page header and desktop home page.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo'**
+  /// **'Nova'**
   String get aboutPageAppName;
 
-  /// Short tagline under the app name on the about page describing Kelivo as an open-source AI assistant.
+  /// Short tagline under the app name on the about page describing Nova as an open-source AI assistant.
   ///
   /// In en, this message translates to:
   /// **'Open-source AI Assistant'**
@@ -9787,13 +10183,13 @@ abstract class AppLocalizations {
   /// **'Other ({os})'**
   String aboutPagePlatformOther(String os);
 
-  /// Row label linking to the Kelivo official website.
+  /// Row label linking to the Nova official website.
   ///
   /// In en, this message translates to:
   /// **'Website'**
   String get aboutPageWebsite;
 
-  /// Row label linking to the Kelivo GitHub repository.
+  /// Row label linking to the Nova GitHub repository.
   ///
   /// In en, this message translates to:
   /// **'GitHub'**
@@ -9829,7 +10225,7 @@ abstract class AppLocalizations {
   /// **'Kelivo Group 3'**
   String get aboutPageQQGroupThree;
 
-  /// Row label linking to the Kelivo Discord server invite.
+  /// Row label linking to the Nova Discord server invite.
   ///
   /// In en, this message translates to:
   /// **'Join us on Discord'**
@@ -11773,10 +12169,10 @@ abstract class AppLocalizations {
   /// **'Save failed: {error}'**
   String imageViewerPageSaveFailed(String error);
 
-  /// Share message text for the app (Kelivo - Open Source AI Assistant); its share button usage is commented out in settings.
+  /// Share message text for the app (Nova - Open Source AI Assistant); its share button usage is commented out in settings.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo - Open Source AI Assistant'**
+  /// **'Nova - Open Source AI Assistant'**
   String get settingsShare;
 
   /// Description under the Bing (Local) search provider option explaining it scrapes Bing without an API key and may be unstable.
@@ -12151,7 +12547,7 @@ abstract class AppLocalizations {
   /// **'Maximum tokens must be between 1024 and 32768.'**
   String get searchServicesDialogMaximumTokensInvalid;
 
-  /// Display name for the built-in Kelivo search provider, returned by a switch on the service type in the search services settings pane and editor page.
+  /// Display name for the built-in Nova search provider, returned by a switch on the service type in the search services settings pane and editor page.
   ///
   /// In en, this message translates to:
   /// **'Kelivo'**
@@ -12673,10 +13069,10 @@ abstract class AppLocalizations {
   /// **'Health Data'**
   String get healthDataSettingsTitle;
 
-  /// Introductory description on the Health Data settings page explaining the switches control what Kelivo may try to read while iOS manages actual access.
+  /// Introductory description on the Health Data settings page explaining the switches control what Nova may try to read while iOS manages actual access.
   ///
   /// In en, this message translates to:
-  /// **'HealthKit signals available to the current assistant in daily conversation. Switches control what Kelivo may try to read; iOS still manages actual Health access.'**
+  /// **'HealthKit signals available to the current assistant in daily conversation. Switches control what Nova may try to read; iOS still manages actual Health access.'**
   String get healthDataSettingsDescription;
 
   /// Status badge on the Health Data page showing how many data types are enabled out of the total; {selected} and {total} are counts.
@@ -15130,7 +15526,7 @@ abstract class AppLocalizations {
   /// Heading line written at the top of the exported legacy memory text file.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo legacy memory export'**
+  /// **'Nova legacy memory export'**
   String get legacyMemoryExportTitle;
 
   /// Section header grouping legacy memories by assistant; {name} is the assistant's name.
@@ -16186,13 +16582,13 @@ abstract class AppLocalizations {
   /// Subtitle explaining chat history is moving to SQLite and the upgrade runs before the app opens.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo is moving chat history to a faster SQLite database. The upgrade runs before the app opens so your data stays consistent.'**
+  /// **'Nova is moving chat history to a faster SQLite database. The upgrade runs before the app opens so your data stays consistent.'**
   String get migrationIntroSubtitle;
 
   /// Info note on the migration page stating a ZIP backup of settings, chats, and local files is exported first.
   ///
   /// In en, this message translates to:
-  /// **'Before migration starts, Kelivo exports a ZIP backup with settings, chat history, and local files.'**
+  /// **'Before migration starts, Nova exports a ZIP backup with settings, chat history, and local files.'**
   String get migrationBackupNote;
 
   /// Info note on the migration page describing faster startup, history loading, and search after migration.
@@ -16264,7 +16660,7 @@ abstract class AppLocalizations {
   /// Header subtitle during backup listing what is exported and asking the user to keep the app open.
   ///
   /// In en, this message translates to:
-  /// **'Exporting settings, chat history, uploaded files, images, and fonts. Keep Kelivo open until this finishes.'**
+  /// **'Exporting settings, chat history, uploaded files, images, and fonts. Keep Nova open until this finishes.'**
   String get migrationBackingUpSubtitle;
 
   /// Header title on the migration page shown while data is being migrated to SQLite.
@@ -16276,7 +16672,7 @@ abstract class AppLocalizations {
   /// Header subtitle during migration explaining batched writes and asking to keep the app in the foreground.
   ///
   /// In en, this message translates to:
-  /// **'Writing conversations and messages in batches so large histories do not overload memory. Keep Kelivo in the foreground until migration finishes.'**
+  /// **'Writing conversations and messages in batches so large histories do not overload memory. Keep Nova in the foreground until migration finishes.'**
   String get migrationMigratingSubtitle;
 
   /// Progress detail line during backup; {fileName} is the file currently being backed up.
@@ -16381,10 +16777,10 @@ abstract class AppLocalizations {
   /// **'Upgrade Complete'**
   String get migrationCompleteTitle;
 
-  /// Header subtitle after completion telling the user to restart Kelivo to enter the upgraded app.
+  /// Header subtitle after completion telling the user to restart Nova to enter the upgraded app.
   ///
   /// In en, this message translates to:
-  /// **'Your chat history is now stored in SQLite. Restart Kelivo to enter the upgraded app.'**
+  /// **'Your chat history is now stored in SQLite. Restart Nova to enter the upgraded app.'**
   String get migrationCompleteSubtitle;
 
   /// Stat label in the migration summary showing the number of conversations.
@@ -16417,10 +16813,10 @@ abstract class AppLocalizations {
   /// **'Missing files'**
   String get migrationMissingFilesCount;
 
-  /// Primary button on the Hive-to-SQLite migration page that restarts Kelivo; disabled when the onRestart callback is null.
+  /// Primary button on the Hive-to-SQLite migration page that restarts Nova; disabled when the onRestart callback is null.
   ///
   /// In en, this message translates to:
-  /// **'Restart Kelivo'**
+  /// **'Restart Nova'**
   String get migrationRestartButton;
 
   /// Heading shown on the migration page when the migration fails (unless the fresh-start path is selected, which uses a different title).
@@ -16465,10 +16861,10 @@ abstract class AppLocalizations {
   /// **'Skip migration?'**
   String get migrationSkipDialogTitle;
 
-  /// Dialog body warning that Kelivo will start with an empty chat database, old history is kept on disk with a .retired suffix but not migrated, and a backup ZIP is needed to recover.
+  /// Dialog body warning that Nova will start with an empty chat database, old history is kept on disk with a .retired suffix but not migrated, and a backup ZIP is needed to recover.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo will start with an empty chat database. Your old chat history stays on disk (renamed with a .retired suffix) but will NOT be migrated and will not appear in the app. Use your backup ZIP if you need to recover it later.'**
+  /// **'Nova will start with an empty chat database. Your old chat history stays on disk (renamed with a .retired suffix) but will NOT be migrated and will not appear in the app. Use your backup ZIP if you need to recover it later.'**
   String get migrationSkipDialogMessage;
 
   /// Cancel button in the skip-migration confirmation dialog; closes it without skipping.
@@ -17257,10 +17653,10 @@ abstract class AppLocalizations {
   /// **'Keep local copies'**
   String get localSnapshotEnabledTitle;
 
-  /// Explanation that Kelivo periodically saves a local database copy so data is never stored only once.
+  /// Explanation that Nova periodically saves a local database copy so data is never stored only once.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo periodically saves a copy of its database on this device, so it is never the only one.'**
+  /// **'Nova periodically saves a copy of its database on this device, so it is never the only one.'**
   String get localSnapshotEnabledSubtitle;
 
   /// Row label and picker title for how often local snapshots are taken.
@@ -17416,7 +17812,7 @@ abstract class AppLocalizations {
   /// Note explaining that local copies only protect against in-app data damage, not device loss or uninstall; suggests WebDAV/S3 for that. Shown on the copies page and as backup subtitle when disabled.
   ///
   /// In en, this message translates to:
-  /// **'Local copies live on this device only. They protect against damage to your data inside the app, not against losing the device or uninstalling Kelivo — use WebDAV or S3 backup for that.'**
+  /// **'Local copies live on this device only. They protect against damage to your data inside the app, not against losing the device or uninstalling Nova — use WebDAV or S3 backup for that.'**
   String get localSnapshotCopiesScopeNote;
 
   /// Label for a copy created automatically by the scheduler, shown in the copy's origin line.
@@ -18655,10 +19051,10 @@ abstract class AppLocalizations {
   /// **'You\'re up to date'**
   String get workspaceEnvUpToDate;
 
-  /// Banner text prompting the user to restart Kelivo to complete sandbox installation.
+  /// Banner text prompting the user to restart Nova to complete sandbox installation.
   ///
   /// In en, this message translates to:
-  /// **'Restart Kelivo to finish'**
+  /// **'Restart Nova to finish'**
   String get workspaceEnvRestartBanner;
 
   /// Status text shown while probing mirrors for speed, used on download and mirror pages.
@@ -18814,7 +19210,7 @@ abstract class AppLocalizations {
   /// Banner in iOS workspace environment details when a cancelled or timed-out repair command has not confirmed it stopped. Requires a full app restart before retrying so package transactions cannot overlap, and reassures that the existing filesystem was retained. No placeholders.
   ///
   /// In en, this message translates to:
-  /// **'Could not confirm that sandbox repair stopped within the time limit. Fully close and reopen Kelivo before retrying. The existing sandbox has been kept.'**
+  /// **'Could not confirm that sandbox repair stopped within the time limit. Fully close and reopen Nova before retrying. The existing sandbox has been kept.'**
   String get workspaceEnvRepairRestartBanner;
 
   /// Message for the 'cancelled' code and cancelled dependency installs, stating installation was cancelled.
@@ -18859,10 +19255,10 @@ abstract class AppLocalizations {
   /// **'Restart required'**
   String get workspaceEnvChipRestart;
 
-  /// Section footer in the environment pane explaining that on desktop Kelivo uses the system shell rather than a Linux sandbox.
+  /// Section footer in the environment pane explaining that on desktop Nova uses the system shell rather than a Linux sandbox.
   ///
   /// In en, this message translates to:
-  /// **'On desktop, Kelivo uses your system shell instead of a Linux sandbox.'**
+  /// **'On desktop, Nova uses your system shell instead of a Linux sandbox.'**
   String get workspaceEnvNativeExplanation;
 
   /// Label showing the detected system shell path on desktop; {path} is the shell executable location.
@@ -20523,10 +20919,10 @@ abstract class AppLocalizations {
   /// **'Choose an existing folder or enter its absolute path.'**
   String get workspaceDesktopFolderMissing;
 
-  /// Hint in the create dialog explaining Kelivo creates and manages a folder for a managed project.
+  /// Hint in the create dialog explaining Nova creates and manages a folder for a managed project.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo creates and manages a folder for this project.'**
+  /// **'Nova creates and manages a folder for this project.'**
   String get workspaceDesktopManagedHint;
 
   /// Subtitle indicating files and commands run on this computer, shown for desktop-target workspaces.
@@ -20961,7 +21357,7 @@ abstract class AppLocalizations {
   /// **'Selected folders are mounted at /mounts/<name> and shared across workspaces. AI tools, Shell and the file browser can access them. Up to 10 folders.'**
   String get workspaceExternalMountSubtitle;
 
-  /// Title of a confirmation dialog asking the user to allow Kelivo file access before mounting external folders; paired with a message and a confirm button.
+  /// Title of a confirmation dialog asking the user to allow Nova file access before mounting external folders; paired with a message and a confirm button.
   ///
   /// In en, this message translates to:
   /// **'Allow file access'**
@@ -20970,7 +21366,7 @@ abstract class AppLocalizations {
   /// Dialog body explaining that Android file access (All files access on Android 11+) is needed to read/write external folders, then a local folder is selected to mount. Also returned as an error message for the external_storage_permission code.
   ///
   /// In en, this message translates to:
-  /// **'To read and write external folders in the workspace and Shell, allow Kelivo to manage files in Android settings. On Android 11 or later, enable All files access. Then select an on-device folder to mount.'**
+  /// **'To read and write external folders in the workspace and Shell, allow Nova to manage files in Android settings. On Android 11 or later, enable All files access. Then select an on-device folder to mount.'**
   String get workspaceExternalStorageMessage;
 
   /// Confirm button label in the file-access dialog; tapping it proceeds to grant access and pick a folder.
@@ -21372,7 +21768,7 @@ abstract class AppLocalizations {
   /// Generic task title used in background notifications when privacy mode is on or the task has no title.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo task'**
+  /// **'Nova task'**
   String get backgroundTaskTitle;
 
   /// Background task outcome text indicating generation finished successfully.
@@ -21615,10 +22011,10 @@ abstract class AppLocalizations {
   /// **'Floating icon'**
   String get backgroundOverlayIcon;
 
-  /// Row action that resets the overlay icon to the default Kelivo app icon.
+  /// Row action that resets the overlay icon to the default Nova app icon.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo icon'**
+  /// **'Nova icon'**
   String get backgroundIconDefault;
 
   /// Row action that opens an image picker to use a custom image as the overlay icon; shows ellipsis while importing.
@@ -22023,10 +22419,10 @@ abstract class AppLocalizations {
   /// **'Recover from a local copy'**
   String get startupRecoverySnapshotTitle;
 
-  /// Explanatory text describing snapshot recovery and warning that uninstalling Kelivo deletes the snapshots.
+  /// Explanatory text describing snapshot recovery and warning that uninstalling Nova deletes the snapshots.
   ///
   /// In en, this message translates to:
-  /// **'Choose a snapshot on this device to recover your chats and settings, even when the database cannot open. Do not uninstall Kelivo: uninstalling also removes these snapshots.'**
+  /// **'Choose a snapshot on this device to recover your chats and settings, even when the database cannot open. Do not uninstall Nova: uninstalling also removes these snapshots.'**
   String get startupRecoverySnapshotBody;
 
   /// Message shown when no database snapshots are found on the device, advising exporting data first.
@@ -22041,10 +22437,10 @@ abstract class AppLocalizations {
   /// **'Choose a copy to recover'**
   String get startupRecoverySnapshotButton;
 
-  /// Confirmation dialog text asking to restore chats and settings from a snapshot at {when}, noting later changes are excluded and Kelivo will restart.
+  /// Confirmation dialog text asking to restore chats and settings from a snapshot at {when}, noting later changes are excluded and Nova will restart.
   ///
   /// In en, this message translates to:
-  /// **'Restore chats and settings from {when}? Changes made after this snapshot will not be included. Existing attachment files and the snapshot will be kept. Kelivo will restart to complete the restore.'**
+  /// **'Restore chats and settings from {when}? Changes made after this snapshot will not be included. Existing attachment files and the snapshot will be kept. Nova will restart to complete the restore.'**
   String startupRecoverySnapshotConfirm(String when);
 
   /// Error message shown when preparing a snapshot restore fails, with {reason} describing the cause.
@@ -22053,10 +22449,10 @@ abstract class AppLocalizations {
   /// **'Could not prepare the snapshot restore: {reason}'**
   String startupRecoverySnapshotFailed(String reason);
 
-  /// Status message indicating the snapshot is prepared and Kelivo must restart to finish restoring.
+  /// Status message indicating the snapshot is prepared and Nova must restart to finish restoring.
   ///
   /// In en, this message translates to:
-  /// **'The snapshot is ready. Restart Kelivo to complete the restore.'**
+  /// **'The snapshot is ready. Restart Nova to complete the restore.'**
   String get startupRecoverySnapshotReady;
 
   /// Page title and settings menu label for the scheduled tasks feature.
@@ -22194,7 +22590,7 @@ abstract class AppLocalizations {
   /// Section footer warning to keep the app unrestricted in battery settings; notes force-stop cancels alarms, missed runs are skipped, and tasks use device time zone.
   ///
   /// In en, this message translates to:
-  /// **'Keep Kelivo unrestricted in battery settings for more reliable execution. Force stopping the app cancels alarms until you reopen it. Missed runs are skipped; tasks follow the device time zone.'**
+  /// **'Keep Nova unrestricted in battery settings for more reliable execution. Force stopping the app cancels alarms until you reopen it. Missed runs are skipped; tasks follow the device time zone.'**
   String get scheduledTasksReliability;
 
   /// Help text (non-desktop/iOS default) explaining results are saved in chats, a completion notification previews the reply, and runs stop after 10 minutes or when input/tool approval is needed.
@@ -22533,10 +22929,10 @@ abstract class AppLocalizations {
   /// **'No scheduled tasks'**
   String get scheduledTasksDesktopEmpty;
 
-  /// Informational note on the desktop scheduled-tasks page explaining that tasks run only while Kelivo is running (including minimized/tray), missed times are skipped, and the app does not auto-start.
+  /// Informational note on the desktop scheduled-tasks page explaining that tasks run only while Nova is running (including minimized/tray), missed times are skipped, and the app does not auto-start.
   ///
   /// In en, this message translates to:
-  /// **'Tasks run only while Kelivo is running, including when minimized or in the system tray. Missed times are skipped after quitting or computer sleep. Kelivo will not start automatically.'**
+  /// **'Tasks run only while Nova is running, including when minimized or in the system tray. Missed times are skipped after quitting or computer sleep. Nova will not start automatically.'**
   String get scheduledTasksDesktopReliability;
 
   /// Help text in the scheduled-task editor on desktop platforms describing where results are saved and that runs stop after 10 minutes or when user input or tool approval is needed.
@@ -23208,7 +23604,7 @@ abstract class AppLocalizations {
   /// Explanation shown on iOS that background limits prevent timed model runs, so results are prepared in advance and delivered via notification.
   ///
   /// In en, this message translates to:
-  /// **'iOS background limits prevent Kelivo from waking at a set time to run a model. Instead, content is prepared while the app can run, and the system shows a notification at the scheduled time. Only the next occurrence is prepared. Preparation may not finish after leaving the app; reopen Kelivo to prepare subsequent occurrences.'**
+  /// **'iOS background limits prevent Nova from waking at a set time to run a model. Instead, content is prepared while the app can run, and the system shows a notification at the scheduled time. Only the next occurrence is prepared. Preparation may not finish after leaving the app; reopen Nova to prepare subsequent occurrences.'**
   String get scheduledTasksIOSDetail;
 
   /// Option label in the task editor for choosing which conversation context preparation uses.
@@ -23331,10 +23727,10 @@ abstract class AppLocalizations {
   /// **'Cancelled'**
   String get scheduledTasksCancelled;
 
-  /// Notification body text sent when a scheduled task is due, prompting the user to open Kelivo.
+  /// Notification body text sent when a scheduled task is due, prompting the user to open Nova.
   ///
   /// In en, this message translates to:
-  /// **'Your scheduled task is due. Open Kelivo to continue.'**
+  /// **'Your scheduled task is due. Open Nova to continue.'**
   String get scheduledTasksReminderBody;
 
   /// Notification body text indicating a scheduled task's prepared result is ready.
@@ -23358,7 +23754,7 @@ abstract class AppLocalizations {
   /// Tooltip on the advance preparation toggle explaining it generates results early, text-only, and may incur model charges.
   ///
   /// In en, this message translates to:
-  /// **'Generate the next result before its scheduled time, while Kelivo can run. The result stays out of the chat until it is due. Preparation uses text only, without tools, attachments or custom request bodies. It may incur model charges.'**
+  /// **'Generate the next result before its scheduled time, while Nova can run. The result stays out of the chat until it is due. Preparation uses text only, without tools, attachments or custom request bodies. It may incur model charges.'**
   String get scheduledTasksAllowPreparationTip;
 
   /// Long help text under the context-policy option in the scheduled task editor, explaining 'follow latest conversation' vs 'preparation snapshot' modes and their effect on prepared results and charges.
@@ -23370,7 +23766,7 @@ abstract class AppLocalizations {
   /// Help tip for the preparation-window option (max 24h) in the scheduled task editor; explains how early preparation may start and that it neither changes the schedule nor guarantees background execution.
   ///
   /// In en, this message translates to:
-  /// **'How far ahead of the scheduled time preparation may begin, up to 24 hours. For example, opening Kelivo at noon can prepare the next morning’s reminder. A larger window gives more chances to prepare, but the result may be less current. It does not change the scheduled time or guarantee background execution. Prepare now bypasses this automatic waiting period and all attempt limits.'**
+  /// **'How far ahead of the scheduled time preparation may begin, up to 24 hours. For example, opening Nova at noon can prepare the next morning’s reminder. A larger window gives more chances to prepare, but the result may be less current. It does not change the scheduled time or guarantee background execution. Prepare now bypasses this automatic waiting period and all attempt limits.'**
   String get scheduledTasksPreparationWindowTip;
 
   /// Help tip for the preparation attempt-limit option; explains that all attempts count, that Prepare now bypasses the limit, and that it is not a spending cap.
@@ -23388,7 +23784,7 @@ abstract class AppLocalizations {
   /// Help tip for the unavailable-policy option; explains sending a reminder (no generated answer, needs notifications) or skipping when no prepared result exists and the task cannot run.
   ///
   /// In en, this message translates to:
-  /// **'If no prepared result is available and the task cannot run when due, send a reminder or skip the occurrence. A reminder contains no generated answer and requires notifications to be enabled. If Kelivo is open when the task is due, it can run the task then.'**
+  /// **'If no prepared result is available and the task cannot run when due, send a reminder or skip the occurrence. A reminder contains no generated answer and requires notifications to be enabled. If Nova is open when the task is due, it can run the task then.'**
   String get scheduledTasksUnavailableTip;
 
   /// Help tip for the notification toggle; notes that disabling it does not stop task execution or model charges, and system permission is still required.
@@ -23691,7 +24087,7 @@ abstract class AppLocalizations {
   /// Body text under the assistant heading explaining the two required permissions and that each assistant is configured separately.
   ///
   /// In en, this message translates to:
-  /// **'Both permissions are required: enable Kelivo phone control in system Accessibility settings, then enable Phone Control under your assistant’s Local Tools (also available in the chat tools menu). Each assistant is configured separately. Keep the phone unlocked while running a task.'**
+  /// **'Both permissions are required: enable Nova phone control in system Accessibility settings, then enable Phone Control under your assistant’s Local Tools (also available in the chat tools menu). Each assistant is configured separately. Keep the phone unlocked while running a task.'**
   String get phoneControlAssistantHint;
 
   /// Tappable list item label in phone control settings for users who cannot enable the accessibility switch, opening app info.
@@ -23703,7 +24099,7 @@ abstract class AppLocalizations {
   /// Subtitle under the restricted-settings item explaining Android's 'Allow restricted settings' step for sideloaded APKs.
   ///
   /// In en, this message translates to:
-  /// **'For some downloaded APKs, Android requires “Allow restricted settings” in the app info menu first. Tap to open Kelivo’s app info, then return to Accessibility settings.'**
+  /// **'For some downloaded APKs, Android requires “Allow restricted settings” in the app info menu first. Tap to open Nova’s app info, then return to Accessibility settings.'**
   String get phoneControlRestrictedHint;
 
   /// Centered button text in phone control settings that enables phone control for the current assistant.
@@ -24069,7 +24465,7 @@ abstract class AppLocalizations {
   /// Recovery screen body explaining the chat database is missing, loading is paused, and old copies will be searched while files are kept.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo could not find the current chat database. It has paused loading and has not created an empty database. We’ll look for previous copies below; existing files will be kept.'**
+  /// **'Nova could not find the current chat database. It has paused loading and has not created an empty database. We’ll look for previous copies below; existing files will be kept.'**
   String get recoveryMissingDataBody;
 
   /// Recovery screen title shown when the current chat history is empty.
@@ -24135,7 +24531,7 @@ abstract class AppLocalizations {
   /// Recovery screen body explaining the data update could not finish, original data kept, and suggesting reopening or choosing a local copy.
   ///
   /// In en, this message translates to:
-  /// **'The data update could not finish. The original data has been kept. Try reopening Kelivo, or choose a local copy below to recover.'**
+  /// **'The data update could not finish. The original data has been kept. Try reopening Nova, or choose a local copy below to recover.'**
   String get recoveryStorageFailureBody;
 
   /// Progress screen title shown during the protecting-data stage of startup recovery.
@@ -24174,10 +24570,10 @@ abstract class AppLocalizations {
   /// **'Copies were found, but none passed validation. The originals have been kept. You can export your data for further diagnosis.'**
   String get recoveryNoValidCopies;
 
-  /// Warning that storage is insufficient to prepare data, advising freeing space and keeping Kelivo data and copies intact.
+  /// Warning that storage is insufficient to prepare data, advising freeing space and keeping Nova data and copies intact.
   ///
   /// In en, this message translates to:
-  /// **'There is not enough storage to safely prepare your data. Free space in system settings, then reopen Kelivo or recheck the copies below. Keep Kelivo installed and leave its data and local copies in place.'**
+  /// **'There is not enough storage to safely prepare your data. Free space in system settings, then reopen Nova or recheck the copies below. Keep Nova installed and leave its data and local copies in place.'**
   String get recoveryStorageInsufficientSpaceBody;
 
   /// Migration page header title shown when a fresh start has completed.
@@ -24321,7 +24717,7 @@ abstract class AppLocalizations {
   /// Error shown when the backup's encryption version is newer than this app supports.
   ///
   /// In en, this message translates to:
-  /// **'This encrypted backup requires a newer version of Kelivo.'**
+  /// **'This encrypted backup requires a newer version of Nova.'**
   String get backupEncryptionUnsupported;
 
   /// Progress dialog status label for the backup encrypting phase.
@@ -24630,10 +25026,10 @@ abstract class AppLocalizations {
   /// **'Restore tabs'**
   String get browserRestoreTabs;
 
-  /// Subtitle under the restore-tabs switch explaining tabs reopen when Kelivo starts.
+  /// Subtitle under the restore-tabs switch explaining tabs reopen when Nova starts.
   ///
   /// In en, this message translates to:
-  /// **'Reopen your tabs when Kelivo starts.'**
+  /// **'Reopen your tabs when Nova starts.'**
   String get browserRestoreTabsDescription;
 
   /// Settings switch label controlling whether visited pages are recorded locally.
@@ -27471,7 +27867,7 @@ abstract class AppLocalizations {
   /// Description of the approval-required permission mode: tools accessing files outside the workspace or running desktop commands ask before executing.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo will ask before accessing files outside the workspace, running desktop commands, or using other tools that need approval.'**
+  /// **'Nova will ask before accessing files outside the workspace, running desktop commands, or using other tools that need approval.'**
   String get toolPermissionRequestApprovalDesc;
 
   /// Hint explaining only the selected character range is read into the summary; remaining replaced history is excluded but original messages remain viewable.
@@ -27576,10 +27972,10 @@ abstract class AppLocalizations {
   /// **'Remove the retained copy from the directory below? Data in the current directory will be kept. Files changed since the move will not be deleted.'**
   String get dataDirectoryCleanConfirm;
 
-  /// Progress message shown during startup while data is being moved and verified, asking the user to keep Kelivo open.
+  /// Progress message shown during startup while data is being moved and verified, asking the user to keep Nova open.
   ///
   /// In en, this message translates to:
-  /// **'Moving and verifying data… Please keep Kelivo open.'**
+  /// **'Moving and verifying data… Please keep Nova open.'**
   String get dataDirectoryMoving;
 
   /// Startup error title shown when the data directory cannot be opened.
@@ -27648,10 +28044,10 @@ abstract class AppLocalizations {
   /// **'The destination contains unexpected or changed files. The original data has been kept. Check the destination before retrying.'**
   String get dataDirectoryCopyChanged;
 
-  /// Fallback error message for a failed data directory operation; suggests checking disk space, permissions, and other Kelivo processes, noting data was kept.
+  /// Fallback error message for a failed data directory operation; suggests checking disk space, permissions, and other Nova processes, noting data was kept.
   ///
   /// In en, this message translates to:
-  /// **'The operation could not finish. Check available disk space, folder permissions and whether another Kelivo process is running, then retry. Existing data has been kept.'**
+  /// **'The operation could not finish. Check available disk space, folder permissions and whether another Nova process is running, then retry. Existing data has been kept.'**
   String get dataDirectoryGenericError;
 
   /// Hint shown in the directory-move cancel dialog explaining that cancelling keeps already-copied files in the destination for manual cleanup.
@@ -28077,7 +28473,7 @@ abstract class AppLocalizations {
   /// Explanatory body on the restore failure screen; states loading paused and local copies will be searched, existing files kept.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo paused loading your data. We’ll look for local copies so you can choose what to recover. Existing files will be kept.'**
+  /// **'Nova paused loading your data. We’ll look for local copies so you can choose what to recover. Existing files will be kept.'**
   String get recoveryGuideBody;
 
   /// Header title on the restore failure screen shown when insufficient storage space blocks recovery.
@@ -28113,7 +28509,7 @@ abstract class AppLocalizations {
   /// Message on the restore failure screen when a restore did not complete; the selected copy is kept and user can recheck or reopen.
   ///
   /// In en, this message translates to:
-  /// **'The restore could not be completed. The selected copy has been kept. Check local copies again or reopen Kelivo to continue.'**
+  /// **'The restore could not be completed. The selected copy has been kept. Check local copies again or reopen Nova to continue.'**
   String get recoveryRestoreRetryBody;
 
   /// Message on the restore failure screen showing available space and required free space; {available} and {required} are formatted byte strings.
@@ -28122,10 +28518,10 @@ abstract class AppLocalizations {
   /// **'Last check: {available} available; at least {required} of free space is needed to prepare your data safely.'**
   String recoverySpaceAmount(String required, String available);
 
-  /// Message on the restore failure screen warning some copies come from a newer Kelivo version and require an app update; copies kept.
+  /// Message on the restore failure screen warning some copies come from a newer Nova version and require an app update; copies kept.
   ///
   /// In en, this message translates to:
-  /// **'Some copies were made by a newer version of Kelivo. Update Kelivo before restoring them. These copies have been kept.'**
+  /// **'Some copies were made by a newer version of Nova. Update Nova before restoring them. These copies have been kept.'**
   String get recoveryCopiesNeedUpdate;
 
   /// Label for the conversation image recall switch in the image context panel and mobile/desktop chat tool menus. Controls the historical-image capability of view_image.
@@ -29241,25 +29637,25 @@ abstract class AppLocalizations {
   /// Preflight error stating that a specific image's encoded size exceeds the single-image budget.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo local preflight: image {index} has an encoded size of {actual}, exceeding the single-image limit of {limit}.'**
+  /// **'Nova local preflight: image {index} has an encoded size of {actual}, exceeding the single-image limit of {limit}.'**
   String requestBudgetSingleError(int index, String actual, String limit);
 
   /// Preflight error stating that the combined encoded size of images exceeds the total image budget.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo local preflight: encoded images total {actual}, exceeding the image budget of {limit}.'**
+  /// **'Nova local preflight: encoded images total {actual}, exceeding the image budget of {limit}.'**
   String requestBudgetTotalError(String actual, String limit);
 
   /// Preflight error stating that the request contains more images than the allowed count.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo local preflight: the request contains {actual} images, exceeding the limit of {limit}.'**
+  /// **'Nova local preflight: the request contains {actual} images, exceeding the limit of {limit}.'**
   String requestBudgetCountError(String actual, int limit);
 
   /// Preflight error stating that the complete request body exceeds the request body budget.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo local preflight: the complete request body is {actual}, exceeding the request budget of {limit}.'**
+  /// **'Nova local preflight: the complete request body is {actual}, exceeding the request budget of {limit}.'**
   String requestBudgetBodyError(String actual, String limit);
 
   /// Additional line in a budget error noting that the offending image is pinned.
@@ -29592,7 +29988,7 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get workspaceEnvNativeShellSave;
 
-  /// Desktop display settings, tray section: switch to register Kelivo to start when the user logs in to this device. Disabled by default.
+  /// Desktop display settings, tray section: switch to register Nova to start when the user logs in to this device. Disabled by default.
   ///
   /// In en, this message translates to:
   /// **'Launch at startup'**
@@ -29601,10 +29997,10 @@ abstract class AppLocalizations {
   /// Tooltip for the desktop launch-at-startup switch. This is a device-local operating system setting.
   ///
   /// In en, this message translates to:
-  /// **'Start Kelivo when you sign in to this computer.'**
+  /// **'Start Nova when you sign in to this computer.'**
   String get desktopAutostartDescription;
 
-  /// Desktop display settings, tray section: switch to keep the main window hidden only when the system starts Kelivo at login.
+  /// Desktop display settings, tray section: switch to keep the main window hidden only when the system starts Nova at login.
   ///
   /// In en, this message translates to:
   /// **'Hide to tray on automatic startup'**
@@ -29613,7 +30009,7 @@ abstract class AppLocalizations {
   /// Tooltip for hiding the desktop window on automatic startup. Explains prerequisites and that manual launches remain visible.
   ///
   /// In en, this message translates to:
-  /// **'Requires launch at startup and the tray icon. Opening Kelivo manually still shows the window.'**
+  /// **'Requires launch at startup and the tray icon. Opening Nova manually still shows the window.'**
   String get desktopAutostartHiddenDescription;
 
   /// Desktop startup switch tooltip when the current macOS version does not support the system login-item API.
@@ -30186,10 +30582,10 @@ abstract class AppLocalizations {
   /// **'Back up automatically when due'**
   String get backupAutoEnableTitle;
 
-  /// Shown in external backup settings or completion notifications. When the scheduled time arrives, Kelivo backs up while the app is in the foreground. If the app is closed or killed, the backup does not keep running and is not resumed; the next time you open the app, a single full backup runs if it is still due.
+  /// Shown in external backup settings or completion notifications. When the scheduled time arrives, Nova backs up while the app is in the foreground. If the app is closed or killed, the backup does not keep running and is not resumed; the next time you open the app, a single full backup runs if it is still due.
   ///
   /// In en, this message translates to:
-  /// **'When the scheduled time arrives, Kelivo backs up while the app is in the foreground. If the app is closed or killed, the backup does not keep running and is not resumed; the next time you open the app, a single full backup runs if it is still due.'**
+  /// **'When the scheduled time arrives, Nova backs up while the app is in the foreground. If the app is closed or killed, the backup does not keep running and is not resumed; the next time you open the app, a single full backup runs if it is still due.'**
   String get backupAutoEnableHint;
 
   /// Shown in external backup settings or completion notifications. Automatic backup destination
@@ -30276,16 +30672,16 @@ abstract class AppLocalizations {
   /// **'Back up to this folder now'**
   String get backupAutoLocalNow;
 
-  /// Desktop automatic backup folder settings or write result. Can't write to the chosen folder. Check that it is still available, or choose another one. Kelivo won't change the saved location on its own.
+  /// Desktop automatic backup folder settings or write result. Can't write to the chosen folder. Check that it is still available, or choose another one. Nova won't change the saved location on its own.
   ///
   /// In en, this message translates to:
-  /// **'Can\'t write to the chosen folder. Check that it is still available, or choose another one. Kelivo won\'t change the saved location on its own.'**
+  /// **'Can\'t write to the chosen folder. Check that it is still available, or choose another one. Nova won\'t change the saved location on its own.'**
   String get backupAutoLocalDirUnavailable;
 
-  /// Desktop automatic backup folder settings or write result. You don't have permission to write to the chosen folder. Please choose the folder again. Kelivo won't change the saved location on its own.
+  /// Desktop automatic backup folder settings or write result. You don't have permission to write to the chosen folder. Please choose the folder again. Nova won't change the saved location on its own.
   ///
   /// In en, this message translates to:
-  /// **'You don\'t have permission to write to the chosen folder. Please choose the folder again. Kelivo won\'t change the saved location on its own.'**
+  /// **'You don\'t have permission to write to the chosen folder. Please choose the folder again. Nova won\'t change the saved location on its own.'**
   String get backupAutoLocalDirPermission;
 
   /// Desktop automatic backup folder settings or write result. There isn't enough disk space, so the backup didn't finish. Your earlier backups are still there.
@@ -30294,10 +30690,10 @@ abstract class AppLocalizations {
   /// **'There isn\'t enough disk space, so the backup didn\'t finish. Your earlier backups are still there.'**
   String get backupAutoLocalDirFull;
 
-  /// Desktop automatic backup folder settings or write result. Kelivo can't access the chosen folder. Please choose it again. The saved location won't be changed automatically.
+  /// Desktop automatic backup folder settings or write result. Nova can't access the chosen folder. Please choose it again. The saved location won't be changed automatically.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo can\'t access the chosen folder. Please choose it again. The saved location won\'t be changed automatically.'**
+  /// **'Nova can\'t access the chosen folder. Please choose it again. The saved location won\'t be changed automatically.'**
   String get backupAutoLocalBookmarkLost;
 
   /// Shown in external backup settings or completion notifications. Next automatic backup
@@ -30339,7 +30735,7 @@ abstract class AppLocalizations {
   /// Backup settings or automatic backup failure when access to the device credential store is unavailable. Manual backups can still prompt for the password.
   ///
   /// In en, this message translates to:
-  /// **'Kelivo can’t access the system keychain for the backup password. You can still back up manually.'**
+  /// **'Nova can’t access the system keychain for the backup password. You can still back up manually.'**
   String get backupAutoKeychainUnavailable;
 
   /// Shown in external backup settings or completion notifications. Automatic backup finished
@@ -30405,7 +30801,7 @@ abstract class AppLocalizations {
   /// Shown after macOS denies authorization for the local backup password. Keychain Access is the name of the macOS utility. The user should unlock their login keychain there and retry.
   ///
   /// In en, this message translates to:
-  /// **'macOS couldn’t unlock the login keychain. Open Keychain Access, unlock “login”, then try again in Kelivo.'**
+  /// **'macOS couldn’t unlock the login keychain. Open Keychain Access, unlock “login”, then try again in Nova.'**
   String get backupMacKeychainNeedsUnlock;
 
   /// Button on a backup-password authorization error that opens Apple’s Keychain Access app on macOS so the user can unlock their default keychain.
@@ -30417,7 +30813,7 @@ abstract class AppLocalizations {
   /// Backup password error when macOS denied access even though the default keychain was reported unlocked. Covers access denied by item permissions or an unusable login keychain without assuming that the user cancelled.
   ///
   /// In en, this message translates to:
-  /// **'macOS denied access to the backup password. If a system prompt appears, allow Kelivo to access it. You can also check the default keychain and the password item’s permissions in Keychain Access.'**
+  /// **'macOS denied access to the backup password. If a system prompt appears, allow Nova to access it. You can also check the default keychain and the password item’s permissions in Keychain Access.'**
   String get backupMacKeychainAccessDenied;
 }
 

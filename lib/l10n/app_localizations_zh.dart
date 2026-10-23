@@ -178,7 +178,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get storageSpaceClearDisplacedDatabasesConfirmMessage =>
-      '确定删除这些保留的旧数据库吗？它们是 Kelivo 重建数据库时留下的，可能是那些聊天记录和设置仅存的一份。删除后无法恢复。';
+      '确定删除这些保留的旧数据库吗？它们是 Nova 重建数据库时留下的，可能是那些聊天记录和设置仅存的一份。删除后无法恢复。';
 
   @override
   String get storageSpaceRestoreTracesHint => '恢复完成后保留的旧数据快照。清理不会影响当前应用数据。';
@@ -1232,6 +1232,212 @@ class AppLocalizationsZh extends AppLocalizations {
   String get multiKeyPageDelete => '删除';
 
   @override
+  String get novaPromptYes => '是';
+
+  @override
+  String get novaPromptNo => '否';
+
+  @override
+  String get novaPromptNeverShow => '不再弹出';
+
+  @override
+  String get novaPromptNeverRemind => '不再提醒';
+
+  @override
+  String get novaPromptAuthorize => '授权';
+
+  @override
+  String get novaWelcomeQuestion =>
+      '您是否第一次使用\nNova / Nova / RikkaHub / Chatbox？';
+
+  @override
+  String get novaWelcomeNewbie => '我是新手';
+
+  @override
+  String get novaWelcomeNewbieSub => '进入 NOVA 引导';
+
+  @override
+  String get novaWelcomeVeteran => '我是老手';
+
+  @override
+  String get novaWelcomeVeteranSub => 'You\'re SuperNova';
+
+  @override
+  String get novaWelcomeDoneTitle => '一切就绪';
+
+  @override
+  String get novaWelcomeDoneBody =>
+      '完整的新手教程还在路上。在此之前，可以在 设置 → 引导 里查看各项功能的说明，也可以随时从那里重放这段引导。';
+
+  @override
+  String get novaWelcomeDoneStep1 => '添加供应商并填入 API Key';
+
+  @override
+  String get novaWelcomeDoneStep2 => '在聊天输入框下方选择模型';
+
+  @override
+  String get novaWelcomeDoneStep3 => '开始第一次对话';
+
+  @override
+  String get novaWelcomeDoneButton => '开始使用 Nova';
+
+  @override
+  String get novaGuidePageTitle => '引导';
+
+  @override
+  String get novaGuideReplayButton => '新手引导';
+
+  @override
+  String get novaGuideSectionTopics => '功能说明';
+
+  @override
+  String get novaGuideSectionPrompts => '提示与授权';
+
+  @override
+  String get novaGuideResetPrompts => '重置所有\"不再提醒\"';
+
+  @override
+  String get novaGuideResetPromptsSubtitle => '被关掉的提示会重新出现';
+
+  @override
+  String get novaGuideResetPromptsDone => '提示已恢复';
+
+  @override
+  String get novaGuideMultiKeyTitle => '多 Key 模式';
+
+  @override
+  String get novaGuideMultiKeySubtitle => '一个供应商配多个 Key，自动轮换和回退';
+
+  @override
+  String get novaGuideAutoRetryTitle => '自动重试';
+
+  @override
+  String get novaGuideAutoRetrySubtitle => '请求失败时自动再试几次';
+
+  @override
+  String get novaGuideKeySwitchTitle => '在聊天中切换 Key';
+
+  @override
+  String get novaGuideKeySwitchSubtitle => '在输入框旁指定用哪个 Key';
+
+  @override
+  String get novaGuideOverloadTitle => '线路过载与自动换 Key';
+
+  @override
+  String get novaGuideOverloadSubtitle => '中转站繁忙或限流时会发生什么';
+
+  @override
+  String get novaGuideNext => '下一步';
+
+  @override
+  String get novaGuideBack => '上一步';
+
+  @override
+  String get novaGuideDone => '完成';
+
+  @override
+  String get novaGuideEnableMultiKey => '开启多 Key 模式';
+
+  @override
+  String get novaGuideMultiKeyStep1Title => '这是什么';
+
+  @override
+  String get novaGuideMultiKeyStep1Body =>
+      '中转站通常会给你多个 Key（不同分组、不同倍率）。多 Key 模式把它们都存在同一个供应商下，每次请求自动挑一个来用。';
+
+  @override
+  String get novaGuideMultiKeyStep2Title => '添加并标注 Key';
+
+  @override
+  String get novaGuideMultiKeyStep2Body =>
+      '在供应商设置里打开「多Key管理」，可以添加 Key，并设置别名、倍率和请求格式。点「获取」拉取模型时，Nova 会记住每个 Key 能用哪些模型。';
+
+  @override
+  String get novaGuideMultiKeyStep3Title => '随时切换';
+
+  @override
+  String get novaGuideMultiKeyStep3Body =>
+      '聊天输入框里模型按钮旁的钥匙按钮可以指定用哪个 Key。它在回复前出错时，Nova 会自动改用其他 Key。';
+
+  @override
+  String get novaGuideAutoRetryStep1Title => '这是什么';
+
+  @override
+  String get novaGuideAutoRetryStep1Body =>
+      '中转站偶尔会遇到限流、并发过高或上游繁忙。开启自动重试后，请求在还没有输出内容时失败，会等一会儿再自动重试。';
+
+  @override
+  String get novaGuideAutoRetryStep2Title => '可以调整什么';
+
+  @override
+  String get novaGuideAutoRetryStep2Body =>
+      '在 设置 → 偏好设置 → 自动重试 里可以修改重试次数、等待时间和触发关键字。余额不足、Key 无效这类错误不会重试。';
+
+  @override
+  String get novaRelayPromptTitle => '您是否在使用中转站？';
+
+  @override
+  String get novaRelayPromptBody => '一些设置可能会帮助您更便捷地使用。';
+
+  @override
+  String get novaOverloadPromptTitle => '线路可能过载';
+
+  @override
+  String get novaOverloadPromptBody => '您所使用的供应商当前可能出现了线路过载/限流等问题，是否快捷重试？';
+
+  @override
+  String get novaAutoRetryPromptBody => '您可以尝试打开自动重试。';
+
+  @override
+  String get novaKeySwitchPromptTitle => '自动切换 Key';
+
+  @override
+  String get novaKeySwitchPromptBody => '当遇到此类情况时，您是否允许 Nova 自动切换到其他 Key？';
+
+  @override
+  String get novaKeySwitchToast => '没关系，您随时可以进入设置撤销或重新授权';
+
+  @override
+  String get novaOverloadKeySwitchLabel => '过载时自动切换 Key';
+
+  @override
+  String get novaOverloadKeySwitchSubtitle =>
+      '报错提到\"并发\"\"上游\"\"limit\"等时，也改用其他 Key（仅多 Key 模式）';
+
+  @override
+  String get chatInputBarSwitchKeyTooltip => '切换 Key';
+
+  @override
+  String get chatInputBarSwitchKeyHint => '选中的 Key 出错时，会自动改用其他 Key。';
+
+  @override
+  String get multiKeyPageRequestFormatFollow => '跟随供应商';
+
+  @override
+  String get multiKeyPagePinnedKey => '优先使用的 Key';
+
+  @override
+  String get multiKeyPagePinnedKeyAuto => '自动（按策略）';
+
+  @override
+  String get multiKeyPagePinnedKeyHint => '优先使用这个 Key；它失败或被禁用时，再用其他 Key。';
+
+  @override
+  String get multiKeyPageMultiplier => '价格倍率（0–10，可选）';
+
+  @override
+  String get multiKeyPageMultiplierInvalid => '倍率必须是 0 到 10 之间的数字';
+
+  @override
+  String get multiKeyPageAliasTooLong => '别名最多 10 个字';
+
+  @override
+  String get multiKeyPageRequestFormat => '请求格式';
+
+  @override
+  String get multiKeyPageRequestFormatHint => '这个 Key 使用的接口协议，可以和供应商类型不同';
+
+  @override
   String get assistantEditSystemPromptTitle => '系统提示词';
 
   @override
@@ -1630,7 +1836,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupPageChooseExternalFolder =>
-      '请选择 iCloud 云盘或“我的 iPhone > Kelivo”之外的文件夹。Kelivo 文件夹会随 App 卸载而删除，本次备份尚未保存。';
+      '请选择 iCloud 云盘或“我的 iPhone > Nova”之外的文件夹。Nova 文件夹会随 App 卸载而删除，本次备份尚未保存。';
 
   @override
   String get backupPageFilesLabel => '文件与图片';
@@ -1696,21 +1902,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupPageRestartRequired => '需要重启应用';
 
   @override
-  String get backupPageRestartContent => '导入成功。重启 Kelivo 后将安全应用。';
+  String get backupPageRestartContent => '导入成功。重启 Nova 后将安全应用。';
 
   @override
   String backupPageRestartContentWithSkipped(int count) {
-    return '导入已完成，但已跳过 $count 个消息顺序非法的会话。重启 Kelivo 后将安全应用已导入的数据。';
+    return '导入已完成，但已跳过 $count 个消息顺序非法的会话。重启 Nova 后将安全应用已导入的数据。';
   }
 
   @override
-  String get restartAppFailedMessage => 'Kelivo 无法自动重启，请完全关闭后重新打开。';
+  String get restartAppFailedMessage => 'Nova 无法自动重启，请完全关闭后重新打开。';
 
   @override
   String get backupRestoreRolledBackTitle => '恢复已回滚';
 
   @override
-  String get backupRestoreRolledBackContent => '恢复未能完成。Kelivo 已验证并保留原有数据。';
+  String get backupRestoreRolledBackContent => '恢复未能完成。Nova 已验证并保留原有数据。';
 
   @override
   String get backupRestoreDirectoryBlockedTitle => '还原正在等待目录释放';
@@ -1727,20 +1933,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupRestoreFailureContent =>
-      'Kelivo 无法验证完整的原有或新数据，因此未打开聊天数据。请关闭 Kelivo 后重试；若问题反复出现，请保留诊断码以便支持人员排查。';
+      'Nova 无法验证完整的原有或新数据，因此未打开聊天数据。请关闭 Nova 后重试；若问题反复出现，请保留诊断码以便支持人员排查。';
 
   @override
-  String get backupRestoreBusinessLeaseUnavailableTitle => 'Kelivo 已在运行';
+  String get backupRestoreBusinessLeaseUnavailableTitle => 'Nova 已在运行';
 
   @override
   String get backupRestoreBusinessLeaseUnavailableContent =>
-      'Kelivo 的数据仍被另一个应用进程占用。请关闭其他 Kelivo 窗口后重新启动；当前进程尚未打开聊天数据。';
+      'Nova 的数据仍被另一个应用进程占用。请关闭其他 Nova 窗口后重新启动；当前进程尚未打开聊天数据。';
 
   @override
   String get restoreProgressTitle => '正在恢复备份';
 
   @override
-  String get restoreProgressWarning => '请保持 Kelivo 开启直到完成。此时关闭应用，下次启动会从头再来一次。';
+  String get restoreProgressWarning => '请保持 Nova 开启直到完成。此时关闭应用，下次启动会从头再来一次。';
 
   @override
   String get restoreProgressStageCheckingBackup => '正在校验备份';
@@ -1761,7 +1967,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreProgressStageFinishing => '即将完成';
 
   @override
-  String get backupRestoreFailureRestartButton => '重启 Kelivo';
+  String get backupRestoreFailureRestartButton => '重启 Nova';
 
   @override
   String get backupRestoreFailureCopyButton => '复制诊断码';
@@ -1800,14 +2006,14 @@ class AppLocalizationsZh extends AppLocalizations {
       '修复未能完成。数据已保留，可以选择通过校验的副本恢复，或导出数据进一步排查。';
 
   @override
-  String get startupRecoveryResetFailed => '重置失败。请彻底关闭 Kelivo 后重新打开。';
+  String get startupRecoveryResetFailed => '重置失败。请彻底关闭 Nova 后重新打开。';
 
   @override
   String get startupRecoveryResetDialogTitle => '确定从空列表重新开始？';
 
   @override
   String get startupRecoveryResetDialogContent =>
-      '这不会找回之前的聊天。Kelivo 会保留当前数据库和已有副本，建立新的空聊天列表。想找回聊天，请取消并选择本地副本恢复。';
+      '这不会找回之前的聊天。Nova 会保留当前数据库和已有副本，建立新的空聊天列表。想找回聊天，请取消并选择本地副本恢复。';
 
   @override
   String get startupRecoveryResetDialogConfirm => '保留副本并重新开始';
@@ -1918,17 +2124,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get startupRecoveryDangerBody =>
-      '重新开始后，当前数据将不再显示。Kelivo 会保留旧数据库和已有副本以供恢复，建议先导出一份数据副本。';
+      '重新开始后，当前数据将不再显示。Nova 会保留旧数据库和已有副本以供恢复，建议先导出一份数据副本。';
 
   @override
   String get startupRecoveryResetAcknowledge => '我确认暂不恢复聊天，继续使用空聊天列表。';
 
   @override
-  String get startupDatabaseUpdateRequiredTitle => '请更新 Kelivo 以继续';
+  String get startupDatabaseUpdateRequiredTitle => '请更新 Nova 以继续';
 
   @override
   String get startupDatabaseUpdateRequiredContent =>
-      '本设备上的聊天数据库由更新版本的 Kelivo 创建，当前版本无法打开。数据未被改动。请安装最新版 Kelivo 后重新打开。';
+      '本设备上的聊天数据库由更新版本的 Nova 创建，当前版本无法打开。数据未被改动。请安装最新版 Nova 后重新打开。';
 
   @override
   String get startupDatabaseUpdateRequiredDowngradeTitle => '若要改用旧版';
@@ -1939,7 +2145,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get startupDatabaseUpdateRequiredDowngradeStep1 =>
-      '先安装并打开最新版 Kelivo，在「设置 → 数据备份」导出一份备份文件。';
+      '先安装并打开最新版 Nova，在「设置 → 数据备份」导出一份备份文件。';
 
   @override
   String startupDatabaseUpdateRequiredDowngradeStep2(String url) {
@@ -1998,7 +2204,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String backupPageForwardCompatBody(int backupVersion, int currentVersion) {
-    return '这份备份由更新版本的 Kelivo 创建（数据格式 $backupVersion，当前版本支持 $currentVersion），且未声明旧版本能否读取。\n\n你可以继续导入：当前版本不认识的内容会被跳过，备份文件本身不会被修改。但如果新版本改变了已有数据的存储方式，部分内容可能会被错误导入。\n\n更稳妥的做法是先升级 Kelivo。';
+    return '这份备份由更新版本的 Nova 创建（数据格式 $backupVersion，当前版本支持 $currentVersion），且未声明旧版本能否读取。\n\n你可以继续导入：当前版本不认识的内容会被跳过，备份文件本身不会被修改。但如果新版本改变了已有数据的存储方式，部分内容可能会被错误导入。\n\n更稳妥的做法是先升级 Nova。';
   }
 
   @override
@@ -2009,7 +2215,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupPageSchemaTooNewMessage =>
-      '这份备份由更新版本的 Kelivo 创建，当前版本无法读取。请先升级 Kelivo 后重试。';
+      '这份备份由更新版本的 Nova 创建，当前版本无法读取。请先升级 Nova 后重试。';
 
   @override
   String get backupPageBackupUploaded => '已上传备份';
@@ -2200,14 +2406,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupPageIosSystemBackupNote =>
-      'Kelivo 的本地数据不参与 iCloud 系统备份。换机或卸载 App 前，请将备份保存到 iCloud 云盘或 Kelivo 之外的文件夹。“我的 iPhone > Kelivo”中的文件会随 App 卸载而删除。';
+      'Nova 的本地数据不参与 iCloud 系统备份。换机或卸载 App 前，请将备份保存到 iCloud 云盘或 Nova 之外的文件夹。“我的 iPhone > Nova”中的文件会随 App 卸载而删除。';
 
   @override
   String get backupPageImportFromCherryStudio => '从 Cherry Studio 导入';
 
   @override
   String backupPageCherryStudioUnsupportedBackupVersion(String version) {
-    return '此备份使用 Cherry Studio 格式版本 $version，Kelivo 目前尚无法导入。请改用 Cherry Studio v1 导出备份，或等待后续版本支持 Cherry Studio v2。';
+    return '此备份使用 Cherry Studio 格式版本 $version，Nova 目前尚无法导入。请改用 Cherry Studio v1 导出备份，或等待后续版本支持 Cherry Studio v2。';
   }
 
   @override
@@ -5121,7 +5327,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutPageKelivoSearchAlreadyUnlocked => '这扇门你已经推开过了。';
 
   @override
-  String get aboutPageAppName => 'Kelivo';
+  String get aboutPageAppName => 'Nova';
 
   @override
   String get aboutPageAppDescription => '开源AI 助手';
@@ -6218,7 +6424,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get settingsShare => 'Kelivo - 开源AI助手';
+  String get settingsShare => 'Nova - 开源AI助手';
 
   @override
   String get searchProviderBingLocalDescription =>
@@ -6704,7 +6910,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get healthDataSettingsDescription =>
-      '当前助手在日常对话中可使用的 HealthKit 信号。开关表示 Kelivo 可以尝试读取该范围，实际授权仍由 iOS 管理。';
+      '当前助手在日常对话中可使用的 HealthKit 信号。开关表示 Nova 可以尝试读取该范围，实际授权仍由 iOS 管理。';
 
   @override
   String healthDataSettingsBadge(int selected, int total) {
@@ -8009,7 +8215,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get legacyMemoryExport => '导出';
 
   @override
-  String get legacyMemoryExportTitle => 'Kelivo 旧版记忆导出';
+  String get legacyMemoryExportTitle => 'Nova 旧版记忆导出';
 
   @override
   String legacyMemoryAssistantHeader(String name) {
@@ -8618,7 +8824,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get migrationIntroSubtitle =>
-      'Kelivo 将聊天记录迁移到更快的 SQLite 数据库。升级会在应用打开前完成，避免新旧数据同时写入。';
+      'Nova 将聊天记录迁移到更快的 SQLite 数据库。升级会在应用打开前完成，避免新旧数据同时写入。';
 
   @override
   String get migrationBackupNote => '迁移开始前，会先导出包含设置、聊天记录和本地文件的 ZIP 备份。';
@@ -8660,14 +8866,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get migrationBackingUpSubtitle =>
-      '正在导出设置、聊天记录、上传文件、图片和字体。请保持 Kelivo 开启，等待备份完成。';
+      '正在导出设置、聊天记录、上传文件、图片和字体。请保持 Nova 开启，等待备份完成。';
 
   @override
   String get migrationMigratingTitle => '正在迁移到 SQLite';
 
   @override
   String get migrationMigratingSubtitle =>
-      '正在分批写入会话和消息，避免超大聊天记录占满内存。请保持 Kelivo 在前台，等待迁移完成。';
+      '正在分批写入会话和消息，避免超大聊天记录占满内存。请保持 Nova 在前台，等待迁移完成。';
 
   @override
   String migrationBackingUpDetail(String fileName) {
@@ -8726,7 +8932,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get migrationCompleteSubtitle =>
-      '你的聊天记录已迁移到 SQLite。请重启 Kelivo 进入升级后的应用。';
+      '你的聊天记录已迁移到 SQLite。请重启 Nova 进入升级后的应用。';
 
   @override
   String get migrationConversationCount => '对话';
@@ -8744,7 +8950,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get migrationMissingFilesCount => '缺失文件';
 
   @override
-  String get migrationRestartButton => '重启 Kelivo';
+  String get migrationRestartButton => '重启 Nova';
 
   @override
   String get migrationFailedTitle => '迁移失败';
@@ -8770,7 +8976,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get migrationSkipDialogMessage =>
-      'Kelivo 将以空的聊天数据库启动。旧的聊天记录会保留在磁盘上（重命名为 .retired 后缀），但不会被迁移，也不会在应用中显示。之后如需找回，请使用已保存的备份 ZIP。';
+      'Nova 将以空的聊天数据库启动。旧的聊天记录会保留在磁盘上（重命名为 .retired 后缀），但不会被迁移，也不会在应用中显示。之后如需找回，请使用已保存的备份 ZIP。';
 
   @override
   String get migrationSkipDialogCancel => '取消';
@@ -9185,7 +9391,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localSnapshotEnabledTitle => '保留本地副本';
 
   @override
-  String get localSnapshotEnabledSubtitle => 'Kelivo 会定期在本机存一份数据库副本，让数据不只有一份。';
+  String get localSnapshotEnabledSubtitle => 'Nova 会定期在本机存一份数据库副本，让数据不只有一份。';
 
   @override
   String get localSnapshotIntervalTitle => '备份频率';
@@ -9982,7 +10188,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceEnvUpToDate => '已是最新';
 
   @override
-  String get workspaceEnvRestartBanner => '请重启 Kelivo 以完成安装';
+  String get workspaceEnvRestartBanner => '请重启 Nova 以完成安装';
 
   @override
   String get workspaceEnvDetectingMirrors => '正在检测最快镜像…';
@@ -10070,7 +10276,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspaceEnvRepairRestartBanner =>
-      '未能在限定时间内确认沙盒修复已停止。请完全退出并重新打开 Kelivo 后重试。现有沙盒已保留。';
+      '未能在限定时间内确认沙盒修复已停止。请完全退出并重新打开 Nova 后重试。现有沙盒已保留。';
 
   @override
   String get workspaceEnvErrorCancelled => '安装已取消。';
@@ -10096,8 +10302,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceEnvChipRestart => '需要重启';
 
   @override
-  String get workspaceEnvNativeExplanation =>
-      '在桌面端，Kelivo 使用系统终端，而不是 Linux 沙箱。';
+  String get workspaceEnvNativeExplanation => '在桌面端，Nova 使用系统终端，而不是 Linux 沙箱。';
 
   @override
   String workspaceEnvNativeShellPath(String path) {
@@ -11001,7 +11206,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceDesktopFolderMissing => '请选择已存在的文件夹，或输入它的绝对路径。';
 
   @override
-  String get workspaceDesktopManagedHint => '由 Kelivo 为此项目创建并管理文件夹。';
+  String get workspaceDesktopManagedHint => '由 Nova 为此项目创建并管理文件夹。';
 
   @override
   String get workspaceDesktopHostHint => '在本机访问文件和执行命令。';
@@ -11234,7 +11439,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspaceExternalStorageMessage =>
-      '工作区和 Shell 需要直接读写外部文件夹，请在 Android 系统设置中允许 Kelivo 访问文件。Android 11 及以上需开启“所有文件访问权限”，然后选择要挂载的本地文件夹。';
+      '工作区和 Shell 需要直接读写外部文件夹，请在 Android 系统设置中允许 Nova 访问文件。Android 11 及以上需开启“所有文件访问权限”，然后选择要挂载的本地文件夹。';
 
   @override
   String get workspaceExternalGrantAccess => '前往授权';
@@ -11450,7 +11655,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backgroundSettingsTitle => '后台任务';
 
   @override
-  String get backgroundTaskTitle => 'Kelivo 任务';
+  String get backgroundTaskTitle => 'Nova 任务';
 
   @override
   String get backgroundCompleted => '生成完成';
@@ -11579,7 +11784,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backgroundOverlayIcon => '悬浮窗图标';
 
   @override
-  String get backgroundIconDefault => 'Kelivo 图标';
+  String get backgroundIconDefault => 'Nova 图标';
 
   @override
   String get backgroundIconImage => '选择图片';
@@ -11788,7 +11993,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get startupRecoverySnapshotBody =>
-      '即使数据库无法打开，也可以选择本机快照恢复聊天和设置。请勿卸载 Kelivo，卸载会一并删除这些快照。';
+      '即使数据库无法打开，也可以选择本机快照恢复聊天和设置。请勿卸载 Nova，卸载会一并删除这些快照。';
 
   @override
   String get startupRecoverySnapshotEmpty => '未在本机找到数据库快照。请先导出数据，再尝试其他恢复操作。';
@@ -11798,7 +12003,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String startupRecoverySnapshotConfirm(String when) {
-    return '将聊天和设置恢复到 $when 的快照？快照之后的更改不会包含在内。现有附件文件和快照会保留，Kelivo 将重启以完成恢复。';
+    return '将聊天和设置恢复到 $when 的快照？快照之后的更改不会包含在内。现有附件文件和快照会保留，Nova 将重启以完成恢复。';
   }
 
   @override
@@ -11807,7 +12012,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get startupRecoverySnapshotReady => '快照已准备好，请重启 Kelivo 完成恢复。';
+  String get startupRecoverySnapshotReady => '快照已准备好，请重启 Nova 完成恢复。';
 
   @override
   String get scheduledTasksTitle => '定时任务';
@@ -11878,7 +12083,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scheduledTasksReliability =>
-      '建议在电池设置中允许 Kelivo 后台运行。强行停止后需重新打开应用。错过的任务不会补跑，执行时间跟随设备时区。';
+      '建议在电池设置中允许 Nova 后台运行。强行停止后需重新打开应用。错过的任务不会补跑，执行时间跟随设备时区。';
 
   @override
   String get scheduledTasksExecutionDetail =>
@@ -12055,7 +12260,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scheduledTasksDesktopReliability =>
-      '仅在 Kelivo 运行时执行，最小化或驻留托盘时也会继续。退出或电脑休眠期间错过的任务不会补运行，也不会自动启动应用。';
+      '仅在 Nova 运行时执行，最小化或驻留托盘时也会继续。退出或电脑休眠期间错过的任务不会补运行，也不会自动启动应用。';
 
   @override
   String get scheduledTasksDesktopExecutionDetail =>
@@ -12422,7 +12627,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scheduledTasksIOSDetail =>
-      '受 iOS 后台限制，Kelivo 不能在指定时间自动唤醒并运行模型。此功能会在 App 可运行时提前准备内容，由系统到点展示通知。每次仅准备下一次结果；离开 App 后不保证准备完成，后续任务需再次打开 Kelivo 才能补充。';
+      '受 iOS 后台限制，Nova 不能在指定时间自动唤醒并运行模型。此功能会在 App 可运行时提前准备内容，由系统到点展示通知。每次仅准备下一次结果；离开 App 后不保证准备完成，后续任务需再次打开 Nova 才能补充。';
 
   @override
   String get scheduledTasksContextPolicy => '对话上下文';
@@ -12486,7 +12691,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scheduledTasksCancelled => '已取消';
 
   @override
-  String get scheduledTasksReminderBody => '定时任务已到期，打开 Kelivo 继续。';
+  String get scheduledTasksReminderBody => '定时任务已到期，打开 Nova 继续。';
 
   @override
   String get scheduledTasksResultBody => '定时任务结果已准备好。';
@@ -12500,7 +12705,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scheduledTasksAllowPreparationTip =>
-      '在 Kelivo 可运行时，提前生成下一次任务的结果，到期前不会显示在聊天中。仅使用文字，不使用工具、附件或自定义请求体；调用模型可能产生费用。';
+      '在 Nova 可运行时，提前生成下一次任务的结果，到期前不会显示在聊天中。仅使用文字，不使用工具、附件或自定义请求体；调用模型可能产生费用。';
 
   @override
   String get scheduledTasksContextPolicyTip =>
@@ -12508,7 +12713,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scheduledTasksPreparationWindowTip =>
-      '允许在任务到期前多久开始准备，最长 24 小时。例如第二天早上提醒，前一天中午打开 Kelivo 时就有机会准备。时间越长，准备机会越多，但内容也可能更早过时。不会改变任务时间，也不代表能在后台定时运行。「立刻准备」不受这项自动等待和准备次数上限限制。';
+      '允许在任务到期前多久开始准备，最长 24 小时。例如第二天早上提醒，前一天中午打开 Nova 时就有机会准备。时间越长，准备机会越多，但内容也可能更早过时。不会改变任务时间，也不代表能在后台定时运行。「立刻准备」不受这项自动等待和准备次数上限限制。';
 
   @override
   String get scheduledTasksPreparationAttemptsTip =>
@@ -12520,7 +12725,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scheduledTasksUnavailableTip =>
-      '到期时没有可用结果、也无法运行任务，就发送提醒或跳过本次。提醒不包含模型生成的回答，且需要开启通知。如果到期时 Kelivo 正在打开运行，可直接执行任务。';
+      '到期时没有可用结果、也无法运行任务，就发送提醒或跳过本次。提醒不包含模型生成的回答，且需要开启通知。如果到期时 Nova 正在打开运行，可直接执行任务。';
 
   @override
   String get scheduledTasksNotifyTip =>
@@ -12696,14 +12901,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get phoneControlAssistantHint =>
-      '需要同时完成两项设置：在系统无障碍设置中启用“Kelivo 手机控制”，并在要使用的助手 → 本地工具中开启“手机控制”（也可从对话工具菜单开启）。每个助手单独配置，执行任务时请保持手机解锁。';
+      '需要同时完成两项设置：在系统无障碍设置中启用“Nova 手机控制”，并在要使用的助手 → 本地工具中开启“手机控制”（也可从对话工具菜单开启）。每个助手单独配置，执行任务时请保持手机解锁。';
 
   @override
   String get phoneControlRestrictedTitle => '无法开启无障碍？';
 
   @override
   String get phoneControlRestrictedHint =>
-      '部分下载的 APK 需要先在应用信息右上角菜单中选择“允许受限制的设置”。点击打开 Kelivo 应用信息，完成后再返回无障碍设置。';
+      '部分下载的 APK 需要先在应用信息右上角菜单中选择“允许受限制的设置”。点击打开 Nova 应用信息，完成后再返回无障碍设置。';
 
   @override
   String get phoneControlEnableAssistant => '允许此助手使用手机控制';
@@ -12893,7 +13098,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recoveryMissingDataBody =>
-      '暂时找不到当前聊天数据库，Kelivo 已暂停载入，没有新建空数据库。我们会在下方查找旧副本，现有文件会保留。';
+      '暂时找不到当前聊天数据库，Nova 已暂停载入，没有新建空数据库。我们会在下方查找旧副本，现有文件会保留。';
 
   @override
   String get recoveryEmptyDataTitle => '当前聊天记录为空';
@@ -12934,7 +13139,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recoveryStorageFailureBody =>
-      '数据更新暂时未能完成，原数据已保留。可以尝试重新打开 Kelivo，或选择下方的本地副本恢复。';
+      '数据更新暂时未能完成，原数据已保留。可以尝试重新打开 Nova，或选择下方的本地副本恢复。';
 
   @override
   String get recoveryProtectingTitle => '正在保护聊天数据库';
@@ -12958,7 +13163,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recoveryStorageInsufficientSpaceBody =>
-      '存储空间不足，暂时无法安全地准备数据。请到系统设置释放一些空间，再重新打开 Kelivo，或重新检查下方的副本。请保留 Kelivo，不要删除它的数据和本地副本。';
+      '存储空间不足，暂时无法安全地准备数据。请到系统设置释放一些空间，再重新打开 Nova，或重新检查下方的副本。请保留 Nova，不要删除它的数据和本地副本。';
 
   @override
   String get migrationFreshStartTitle => '已重新开始';
@@ -13035,7 +13240,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupEncryptionInvalid => '加密备份不完整或格式无效。';
 
   @override
-  String get backupEncryptionUnsupported => '此加密备份需要更新版本的 Kelivo。';
+  String get backupEncryptionUnsupported => '此加密备份需要更新版本的 Nova。';
 
   @override
   String get backupProgressEncrypting => '正在加密备份';
@@ -13197,7 +13402,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browserRestoreTabs => '恢复标签页';
 
   @override
-  String get browserRestoreTabsDescription => '启动 Kelivo 时恢复上次的标签页。';
+  String get browserRestoreTabsDescription => '启动 Nova 时恢复上次的标签页。';
 
   @override
   String get browserSaveHistory => '保存浏览记录';
@@ -14830,7 +15035,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '确定清理以下目录中的原数据副本？当前目录中的数据会保留，搬迁后发生变化的文件不会被删除。';
 
   @override
-  String get dataDirectoryMoving => '正在搬迁并校验数据…请保持 Kelivo 开启。';
+  String get dataDirectoryMoving => '正在搬迁并校验数据…请保持 Nova 开启。';
 
   @override
   String get dataDirectoryStartupFailed => '无法打开数据目录';
@@ -14869,7 +15074,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dataDirectoryGenericError =>
-      '操作未完成。请检查磁盘剩余空间、文件夹权限，以及是否有其他 Kelivo 进程运行，然后重试。已有数据已保留。';
+      '操作未完成。请检查磁盘剩余空间、文件夹权限，以及是否有其他 Nova 进程运行，然后重试。已有数据已保留。';
 
   @override
   String get dataDirectoryCancelHint => '取消搬迁会保留目标目录中已复制的文件，你可以检查后手动清理这些副本。';
@@ -15113,7 +15318,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recoveryGuideBody =>
-      'Kelivo 暂时无法载入数据，已暂停操作。我们会查找本地副本，供你选择恢复。现有文件会保留。';
+      'Nova 暂时无法载入数据，已暂停操作。我们会查找本地副本，供你选择恢复。现有文件会保留。';
 
   @override
   String get recoverySpaceTitle => '需要一些存储空间';
@@ -15134,7 +15339,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recoveryRestoreRetryBody =>
-      '这次恢复尚未完成，选中的副本已保留。可以重新检查本地副本，或重新打开 Kelivo 继续。';
+      '这次恢复尚未完成，选中的副本已保留。可以重新检查本地副本，或重新打开 Nova 继续。';
 
   @override
   String recoverySpaceAmount(String required, String available) {
@@ -15143,7 +15348,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recoveryCopiesNeedUpdate =>
-      '部分副本来自更新版本的 Kelivo，请升级 App 后再恢复。这些副本仍然保留。';
+      '部分副本来自更新版本的 Nova，请升级 App 后再恢复。这些副本仍然保留。';
 
   @override
   String get imageContextAllowRecall => '允许模型回读历史图片';
@@ -15754,22 +15959,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String requestBudgetSingleError(int index, String actual, String limit) {
-    return 'Kelivo 本地预检：本次请求第 $index 张图片编码后为 $actual，超过单张预算 $limit。';
+    return 'Nova 本地预检：本次请求第 $index 张图片编码后为 $actual，超过单张预算 $limit。';
   }
 
   @override
   String requestBudgetTotalError(String actual, String limit) {
-    return 'Kelivo 本地预检：图片编码后合计 $actual，超过图片总预算 $limit。';
+    return 'Nova 本地预检：图片编码后合计 $actual，超过图片总预算 $limit。';
   }
 
   @override
   String requestBudgetCountError(String actual, int limit) {
-    return 'Kelivo 本地预检：本次请求包含 $actual 张图片，超过数量上限 $limit 张。';
+    return 'Nova 本地预检：本次请求包含 $actual 张图片，超过数量上限 $limit 张。';
   }
 
   @override
   String requestBudgetBodyError(String actual, String limit) {
-    return 'Kelivo 本地预检：完整请求体为 $actual，超过请求体预算 $limit。';
+    return 'Nova 本地预检：完整请求体为 $actual，超过请求体预算 $limit。';
   }
 
   @override
@@ -15965,20 +16170,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopAutostartTitle => '开机自启动';
 
   @override
-  String get desktopAutostartDescription => '登录这台电脑后自动启动 Kelivo。';
+  String get desktopAutostartDescription => '登录这台电脑后自动启动 Nova。';
 
   @override
   String get desktopAutostartHiddenTitle => '自启动后隐藏到托盘';
 
   @override
   String get desktopAutostartHiddenDescription =>
-      '需要开启自启动和托盘图标。手动打开 Kelivo 时仍会显示窗口。';
+      '需要开启自启动和托盘图标。手动打开 Nova 时仍会显示窗口。';
 
   @override
   String get desktopAutostartUnsupported => '开机自启动需要 macOS 13 或更高版本。';
 
   @override
-  String get desktopAutostartError => '无法应用启动设置。请检查系统启动项或登录项中的 Kelivo 设置后重试。';
+  String get desktopAutostartError => '无法应用启动设置。请检查系统启动项或登录项中的 Nova 设置后重试。';
 
   @override
   String get compressionOutputBudget => '总输出上限（tokens）';
@@ -16376,7 +16581,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupAutoKeychainUnavailable =>
-      'Kelivo 暂时无法访问系统钥匙串来保存或读取备份密码。你仍可手动备份。';
+      'Nova 暂时无法访问系统钥匙串来保存或读取备份密码。你仍可手动备份。';
 
   @override
   String get backupAutoSucceeded => '已完成自动备份';
@@ -16412,14 +16617,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupMacKeychainNeedsUnlock =>
-      'macOS 无法解锁登录钥匙串。请打开「钥匙串访问」，解锁「登录」，再回到 Kelivo 重试。';
+      'macOS 无法解锁登录钥匙串。请打开「钥匙串访问」，解锁「登录」，再回到 Nova 重试。';
 
   @override
   String get backupMacOpenKeychainAccess => '打开钥匙串访问';
 
   @override
   String get backupMacKeychainAccessDenied =>
-      'macOS 拒绝访问备份密码。如果出现系统提示，请允许 Kelivo 访问。你也可以在「钥匙串访问」中检查默认钥匙串和备份密码项目的权限。';
+      'macOS 拒绝访问备份密码。如果出现系统提示，请允许 Nova 访问。你也可以在「钥匙串访问」中检查默认钥匙串和备份密码项目的权限。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -16596,7 +16801,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get storageSpaceClearDisplacedDatabasesConfirmMessage =>
-      '确定删除这些保留的旧数据库吗？它们是 Kelivo 重建数据库时留下的，可能是那些聊天记录和设置仅存的一份。删除后无法恢复。';
+      '确定删除这些保留的旧数据库吗？它们是 Nova 重建数据库时留下的，可能是那些聊天记录和设置仅存的一份。删除后无法恢复。';
 
   @override
   String get storageSpaceRestoreTracesHint => '恢复完成后保留的旧数据快照。清理不会影响当前应用数据。';
@@ -17650,6 +17855,212 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get multiKeyPageDelete => '删除';
 
   @override
+  String get novaPromptYes => '是';
+
+  @override
+  String get novaPromptNo => '否';
+
+  @override
+  String get novaPromptNeverShow => '不再弹出';
+
+  @override
+  String get novaPromptNeverRemind => '不再提醒';
+
+  @override
+  String get novaPromptAuthorize => '授权';
+
+  @override
+  String get novaWelcomeQuestion =>
+      '您是否第一次使用\nNova / Nova / RikkaHub / Chatbox？';
+
+  @override
+  String get novaWelcomeNewbie => '我是新手';
+
+  @override
+  String get novaWelcomeNewbieSub => '进入 NOVA 引导';
+
+  @override
+  String get novaWelcomeVeteran => '我是老手';
+
+  @override
+  String get novaWelcomeVeteranSub => 'You\'re SuperNova';
+
+  @override
+  String get novaWelcomeDoneTitle => '一切就绪';
+
+  @override
+  String get novaWelcomeDoneBody =>
+      '完整的新手教程还在路上。在此之前，可以在 设置 → 引导 里查看各项功能的说明，也可以随时从那里重放这段引导。';
+
+  @override
+  String get novaWelcomeDoneStep1 => '添加供应商并填入 API Key';
+
+  @override
+  String get novaWelcomeDoneStep2 => '在聊天输入框下方选择模型';
+
+  @override
+  String get novaWelcomeDoneStep3 => '开始第一次对话';
+
+  @override
+  String get novaWelcomeDoneButton => '开始使用 Nova';
+
+  @override
+  String get novaGuidePageTitle => '引导';
+
+  @override
+  String get novaGuideReplayButton => '新手引导';
+
+  @override
+  String get novaGuideSectionTopics => '功能说明';
+
+  @override
+  String get novaGuideSectionPrompts => '提示与授权';
+
+  @override
+  String get novaGuideResetPrompts => '重置所有\"不再提醒\"';
+
+  @override
+  String get novaGuideResetPromptsSubtitle => '被关掉的提示会重新出现';
+
+  @override
+  String get novaGuideResetPromptsDone => '提示已恢复';
+
+  @override
+  String get novaGuideMultiKeyTitle => '多 Key 模式';
+
+  @override
+  String get novaGuideMultiKeySubtitle => '一个供应商配多个 Key，自动轮换和回退';
+
+  @override
+  String get novaGuideAutoRetryTitle => '自动重试';
+
+  @override
+  String get novaGuideAutoRetrySubtitle => '请求失败时自动再试几次';
+
+  @override
+  String get novaGuideKeySwitchTitle => '在聊天中切换 Key';
+
+  @override
+  String get novaGuideKeySwitchSubtitle => '在输入框旁指定用哪个 Key';
+
+  @override
+  String get novaGuideOverloadTitle => '线路过载与自动换 Key';
+
+  @override
+  String get novaGuideOverloadSubtitle => '中转站繁忙或限流时会发生什么';
+
+  @override
+  String get novaGuideNext => '下一步';
+
+  @override
+  String get novaGuideBack => '上一步';
+
+  @override
+  String get novaGuideDone => '完成';
+
+  @override
+  String get novaGuideEnableMultiKey => '开启多 Key 模式';
+
+  @override
+  String get novaGuideMultiKeyStep1Title => '这是什么';
+
+  @override
+  String get novaGuideMultiKeyStep1Body =>
+      '中转站通常会给你多个 Key（不同分组、不同倍率）。多 Key 模式把它们都存在同一个供应商下，每次请求自动挑一个来用。';
+
+  @override
+  String get novaGuideMultiKeyStep2Title => '添加并标注 Key';
+
+  @override
+  String get novaGuideMultiKeyStep2Body =>
+      '在供应商设置里打开「多Key管理」，可以添加 Key，并设置别名、倍率和请求格式。点「获取」拉取模型时，Nova 会记住每个 Key 能用哪些模型。';
+
+  @override
+  String get novaGuideMultiKeyStep3Title => '随时切换';
+
+  @override
+  String get novaGuideMultiKeyStep3Body =>
+      '聊天输入框里模型按钮旁的钥匙按钮可以指定用哪个 Key。它在回复前出错时，Nova 会自动改用其他 Key。';
+
+  @override
+  String get novaGuideAutoRetryStep1Title => '这是什么';
+
+  @override
+  String get novaGuideAutoRetryStep1Body =>
+      '中转站偶尔会遇到限流、并发过高或上游繁忙。开启自动重试后，请求在还没有输出内容时失败，会等一会儿再自动重试。';
+
+  @override
+  String get novaGuideAutoRetryStep2Title => '可以调整什么';
+
+  @override
+  String get novaGuideAutoRetryStep2Body =>
+      '在 设置 → 偏好设置 → 自动重试 里可以修改重试次数、等待时间和触发关键字。余额不足、Key 无效这类错误不会重试。';
+
+  @override
+  String get novaRelayPromptTitle => '您是否在使用中转站？';
+
+  @override
+  String get novaRelayPromptBody => '一些设置可能会帮助您更便捷地使用。';
+
+  @override
+  String get novaOverloadPromptTitle => '线路可能过载';
+
+  @override
+  String get novaOverloadPromptBody => '您所使用的供应商当前可能出现了线路过载/限流等问题，是否快捷重试？';
+
+  @override
+  String get novaAutoRetryPromptBody => '您可以尝试打开自动重试。';
+
+  @override
+  String get novaKeySwitchPromptTitle => '自动切换 Key';
+
+  @override
+  String get novaKeySwitchPromptBody => '当遇到此类情况时，您是否允许 Nova 自动切换到其他 Key？';
+
+  @override
+  String get novaKeySwitchToast => '没关系，您随时可以进入设置撤销或重新授权';
+
+  @override
+  String get novaOverloadKeySwitchLabel => '过载时自动切换 Key';
+
+  @override
+  String get novaOverloadKeySwitchSubtitle =>
+      '报错提到\"并发\"\"上游\"\"limit\"等时，也改用其他 Key（仅多 Key 模式）';
+
+  @override
+  String get chatInputBarSwitchKeyTooltip => '切换 Key';
+
+  @override
+  String get chatInputBarSwitchKeyHint => '选中的 Key 出错时，会自动改用其他 Key。';
+
+  @override
+  String get multiKeyPageRequestFormatFollow => '跟随供应商';
+
+  @override
+  String get multiKeyPagePinnedKey => '优先使用的 Key';
+
+  @override
+  String get multiKeyPagePinnedKeyAuto => '自动（按策略）';
+
+  @override
+  String get multiKeyPagePinnedKeyHint => '优先使用这个 Key；它失败或被禁用时，再用其他 Key。';
+
+  @override
+  String get multiKeyPageMultiplier => '价格倍率（0–10，可选）';
+
+  @override
+  String get multiKeyPageMultiplierInvalid => '倍率必须是 0 到 10 之间的数字';
+
+  @override
+  String get multiKeyPageAliasTooLong => '别名最多 10 个字';
+
+  @override
+  String get multiKeyPageRequestFormat => '请求格式';
+
+  @override
+  String get multiKeyPageRequestFormatHint => '这个 Key 使用的接口协议，可以和供应商类型不同';
+
+  @override
   String get assistantEditSystemPromptTitle => '系统提示词';
 
   @override
@@ -18048,7 +18459,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupPageChooseExternalFolder =>
-      '请选择 iCloud 云盘或“我的 iPhone > Kelivo”之外的文件夹。Kelivo 文件夹会随 App 卸载而删除，本次备份尚未保存。';
+      '请选择 iCloud 云盘或“我的 iPhone > Nova”之外的文件夹。Nova 文件夹会随 App 卸载而删除，本次备份尚未保存。';
 
   @override
   String get backupPageFilesLabel => '文件与图片';
@@ -18114,21 +18525,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get backupPageRestartRequired => '需要重启应用';
 
   @override
-  String get backupPageRestartContent => '导入成功。重启 Kelivo 后将安全应用。';
+  String get backupPageRestartContent => '导入成功。重启 Nova 后将安全应用。';
 
   @override
   String backupPageRestartContentWithSkipped(int count) {
-    return '导入已完成，但已跳过 $count 个消息顺序非法的会话。重启 Kelivo 后将安全应用已导入的数据。';
+    return '导入已完成，但已跳过 $count 个消息顺序非法的会话。重启 Nova 后将安全应用已导入的数据。';
   }
 
   @override
-  String get restartAppFailedMessage => 'Kelivo 无法自动重启，请完全关闭后重新打开。';
+  String get restartAppFailedMessage => 'Nova 无法自动重启，请完全关闭后重新打开。';
 
   @override
   String get backupRestoreRolledBackTitle => '恢复已回滚';
 
   @override
-  String get backupRestoreRolledBackContent => '恢复未能完成。Kelivo 已验证并保留原有数据。';
+  String get backupRestoreRolledBackContent => '恢复未能完成。Nova 已验证并保留原有数据。';
 
   @override
   String get backupRestoreDirectoryBlockedTitle => '还原正在等待目录释放';
@@ -18145,20 +18556,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupRestoreFailureContent =>
-      'Kelivo 无法验证完整的原有或新数据，因此未打开聊天数据。请关闭 Kelivo 后重试；若问题反复出现，请保留诊断码以便支持人员排查。';
+      'Nova 无法验证完整的原有或新数据，因此未打开聊天数据。请关闭 Nova 后重试；若问题反复出现，请保留诊断码以便支持人员排查。';
 
   @override
-  String get backupRestoreBusinessLeaseUnavailableTitle => 'Kelivo 已在运行';
+  String get backupRestoreBusinessLeaseUnavailableTitle => 'Nova 已在运行';
 
   @override
   String get backupRestoreBusinessLeaseUnavailableContent =>
-      'Kelivo 的数据仍被另一个应用进程占用。请关闭其他 Kelivo 窗口后重新启动；当前进程尚未打开聊天数据。';
+      'Nova 的数据仍被另一个应用进程占用。请关闭其他 Nova 窗口后重新启动；当前进程尚未打开聊天数据。';
 
   @override
   String get restoreProgressTitle => '正在恢复备份';
 
   @override
-  String get restoreProgressWarning => '请保持 Kelivo 开启直到完成。此时关闭应用，下次启动会从头再来一次。';
+  String get restoreProgressWarning => '请保持 Nova 开启直到完成。此时关闭应用，下次启动会从头再来一次。';
 
   @override
   String get restoreProgressStageCheckingBackup => '正在校验备份';
@@ -18179,7 +18590,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get restoreProgressStageFinishing => '即将完成';
 
   @override
-  String get backupRestoreFailureRestartButton => '重启 Kelivo';
+  String get backupRestoreFailureRestartButton => '重启 Nova';
 
   @override
   String get backupRestoreFailureCopyButton => '复制诊断码';
@@ -18218,14 +18629,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '修复未能完成。数据已保留，可以选择通过校验的副本恢复，或导出数据进一步排查。';
 
   @override
-  String get startupRecoveryResetFailed => '重置失败。请彻底关闭 Kelivo 后重新打开。';
+  String get startupRecoveryResetFailed => '重置失败。请彻底关闭 Nova 后重新打开。';
 
   @override
   String get startupRecoveryResetDialogTitle => '确定从空列表重新开始？';
 
   @override
   String get startupRecoveryResetDialogContent =>
-      '这不会找回之前的聊天。Kelivo 会保留当前数据库和已有副本，建立新的空聊天列表。想找回聊天，请取消并选择本地副本恢复。';
+      '这不会找回之前的聊天。Nova 会保留当前数据库和已有副本，建立新的空聊天列表。想找回聊天，请取消并选择本地副本恢复。';
 
   @override
   String get startupRecoveryResetDialogConfirm => '保留副本并重新开始';
@@ -18336,17 +18747,17 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get startupRecoveryDangerBody =>
-      '重新开始后，当前数据将不再显示。Kelivo 会保留旧数据库和已有副本以供恢复，建议先导出一份数据副本。';
+      '重新开始后，当前数据将不再显示。Nova 会保留旧数据库和已有副本以供恢复，建议先导出一份数据副本。';
 
   @override
   String get startupRecoveryResetAcknowledge => '我确认暂不恢复聊天，继续使用空聊天列表。';
 
   @override
-  String get startupDatabaseUpdateRequiredTitle => '请更新 Kelivo 以继续';
+  String get startupDatabaseUpdateRequiredTitle => '请更新 Nova 以继续';
 
   @override
   String get startupDatabaseUpdateRequiredContent =>
-      '本设备上的聊天数据库由更新版本的 Kelivo 创建，当前版本无法打开。数据未被改动。请安装最新版 Kelivo 后重新打开。';
+      '本设备上的聊天数据库由更新版本的 Nova 创建，当前版本无法打开。数据未被改动。请安装最新版 Nova 后重新打开。';
 
   @override
   String get startupDatabaseUpdateRequiredDowngradeTitle => '若要改用旧版';
@@ -18357,7 +18768,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get startupDatabaseUpdateRequiredDowngradeStep1 =>
-      '先安装并打开最新版 Kelivo，在「设置 → 数据备份」导出一份备份文件。';
+      '先安装并打开最新版 Nova，在「设置 → 数据备份」导出一份备份文件。';
 
   @override
   String startupDatabaseUpdateRequiredDowngradeStep2(String url) {
@@ -18416,7 +18827,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String backupPageForwardCompatBody(int backupVersion, int currentVersion) {
-    return '这份备份由更新版本的 Kelivo 创建（数据格式 $backupVersion，当前版本支持 $currentVersion），且未声明旧版本能否读取。\n\n你可以继续导入：当前版本不认识的内容会被跳过，备份文件本身不会被修改。但如果新版本改变了已有数据的存储方式，部分内容可能会被错误导入。\n\n更稳妥的做法是先升级 Kelivo。';
+    return '这份备份由更新版本的 Nova 创建（数据格式 $backupVersion，当前版本支持 $currentVersion），且未声明旧版本能否读取。\n\n你可以继续导入：当前版本不认识的内容会被跳过，备份文件本身不会被修改。但如果新版本改变了已有数据的存储方式，部分内容可能会被错误导入。\n\n更稳妥的做法是先升级 Nova。';
   }
 
   @override
@@ -18427,7 +18838,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupPageSchemaTooNewMessage =>
-      '这份备份由更新版本的 Kelivo 创建，当前版本无法读取。请先升级 Kelivo 后重试。';
+      '这份备份由更新版本的 Nova 创建，当前版本无法读取。请先升级 Nova 后重试。';
 
   @override
   String get backupPageBackupUploaded => '已上传备份';
@@ -18618,14 +19029,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupPageIosSystemBackupNote =>
-      'Kelivo 的本地数据不参与 iCloud 系统备份。换机或卸载 App 前，请将备份保存到 iCloud 云盘或 Kelivo 之外的文件夹。“我的 iPhone > Kelivo”中的文件会随 App 卸载而删除。';
+      'Nova 的本地数据不参与 iCloud 系统备份。换机或卸载 App 前，请将备份保存到 iCloud 云盘或 Nova 之外的文件夹。“我的 iPhone > Nova”中的文件会随 App 卸载而删除。';
 
   @override
   String get backupPageImportFromCherryStudio => '从 Cherry Studio 导入';
 
   @override
   String backupPageCherryStudioUnsupportedBackupVersion(String version) {
-    return '此备份使用 Cherry Studio 格式版本 $version，Kelivo 目前尚无法导入。请改用 Cherry Studio v1 导出备份，或等待后续版本支持 Cherry Studio v2。';
+    return '此备份使用 Cherry Studio 格式版本 $version，Nova 目前尚无法导入。请改用 Cherry Studio v1 导出备份，或等待后续版本支持 Cherry Studio v2。';
   }
 
   @override
@@ -21539,7 +21950,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get aboutPageKelivoSearchAlreadyUnlocked => '这扇门你已经推开过了。';
 
   @override
-  String get aboutPageAppName => 'Kelivo';
+  String get aboutPageAppName => 'Nova';
 
   @override
   String get aboutPageAppDescription => '开源AI 助手';
@@ -22636,7 +23047,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get settingsShare => 'Kelivo - 开源AI助手';
+  String get settingsShare => 'Nova - 开源AI助手';
 
   @override
   String get searchProviderBingLocalDescription =>
@@ -23122,7 +23533,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get healthDataSettingsDescription =>
-      '当前助手在日常对话中可使用的 HealthKit 信号。开关表示 Kelivo 可以尝试读取该范围，实际授权仍由 iOS 管理。';
+      '当前助手在日常对话中可使用的 HealthKit 信号。开关表示 Nova 可以尝试读取该范围，实际授权仍由 iOS 管理。';
 
   @override
   String healthDataSettingsBadge(int selected, int total) {
@@ -24427,7 +24838,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get legacyMemoryExport => '导出';
 
   @override
-  String get legacyMemoryExportTitle => 'Kelivo 旧版记忆导出';
+  String get legacyMemoryExportTitle => 'Nova 旧版记忆导出';
 
   @override
   String legacyMemoryAssistantHeader(String name) {
@@ -25036,7 +25447,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get migrationIntroSubtitle =>
-      'Kelivo 将聊天记录迁移到更快的 SQLite 数据库。升级会在应用打开前完成，避免新旧数据同时写入。';
+      'Nova 将聊天记录迁移到更快的 SQLite 数据库。升级会在应用打开前完成，避免新旧数据同时写入。';
 
   @override
   String get migrationBackupNote => '迁移开始前，会先导出包含设置、聊天记录和本地文件的 ZIP 备份。';
@@ -25078,14 +25489,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get migrationBackingUpSubtitle =>
-      '正在导出设置、聊天记录、上传文件、图片和字体。请保持 Kelivo 开启，等待备份完成。';
+      '正在导出设置、聊天记录、上传文件、图片和字体。请保持 Nova 开启，等待备份完成。';
 
   @override
   String get migrationMigratingTitle => '正在迁移到 SQLite';
 
   @override
   String get migrationMigratingSubtitle =>
-      '正在分批写入会话和消息，避免超大聊天记录占满内存。请保持 Kelivo 在前台，等待迁移完成。';
+      '正在分批写入会话和消息，避免超大聊天记录占满内存。请保持 Nova 在前台，等待迁移完成。';
 
   @override
   String migrationBackingUpDetail(String fileName) {
@@ -25144,7 +25555,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get migrationCompleteSubtitle =>
-      '你的聊天记录已迁移到 SQLite。请重启 Kelivo 进入升级后的应用。';
+      '你的聊天记录已迁移到 SQLite。请重启 Nova 进入升级后的应用。';
 
   @override
   String get migrationConversationCount => '对话';
@@ -25162,7 +25573,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get migrationMissingFilesCount => '缺失文件';
 
   @override
-  String get migrationRestartButton => '重启 Kelivo';
+  String get migrationRestartButton => '重启 Nova';
 
   @override
   String get migrationFailedTitle => '迁移失败';
@@ -25188,7 +25599,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get migrationSkipDialogMessage =>
-      'Kelivo 将以空的聊天数据库启动。旧的聊天记录会保留在磁盘上（重命名为 .retired 后缀），但不会被迁移，也不会在应用中显示。之后如需找回，请使用已保存的备份 ZIP。';
+      'Nova 将以空的聊天数据库启动。旧的聊天记录会保留在磁盘上（重命名为 .retired 后缀），但不会被迁移，也不会在应用中显示。之后如需找回，请使用已保存的备份 ZIP。';
 
   @override
   String get migrationSkipDialogCancel => '取消';
@@ -25603,7 +26014,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get localSnapshotEnabledTitle => '保留本地副本';
 
   @override
-  String get localSnapshotEnabledSubtitle => 'Kelivo 会定期在本机存一份数据库副本，让数据不只有一份。';
+  String get localSnapshotEnabledSubtitle => 'Nova 会定期在本机存一份数据库副本，让数据不只有一份。';
 
   @override
   String get localSnapshotIntervalTitle => '备份频率';
@@ -26400,7 +26811,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get workspaceEnvUpToDate => '已是最新';
 
   @override
-  String get workspaceEnvRestartBanner => '请重启 Kelivo 以完成安装';
+  String get workspaceEnvRestartBanner => '请重启 Nova 以完成安装';
 
   @override
   String get workspaceEnvDetectingMirrors => '正在检测最快镜像…';
@@ -26488,7 +26899,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvRepairRestartBanner =>
-      '未能在限定时间内确认沙盒修复已停止。请完全退出并重新打开 Kelivo 后重试。现有沙盒已保留。';
+      '未能在限定时间内确认沙盒修复已停止。请完全退出并重新打开 Nova 后重试。现有沙盒已保留。';
 
   @override
   String get workspaceEnvErrorCancelled => '安装已取消。';
@@ -26514,8 +26925,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get workspaceEnvChipRestart => '需要重启';
 
   @override
-  String get workspaceEnvNativeExplanation =>
-      '在桌面端，Kelivo 使用系统终端，而不是 Linux 沙箱。';
+  String get workspaceEnvNativeExplanation => '在桌面端，Nova 使用系统终端，而不是 Linux 沙箱。';
 
   @override
   String workspaceEnvNativeShellPath(String path) {
@@ -27419,7 +27829,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get workspaceDesktopFolderMissing => '请选择已存在的文件夹，或输入它的绝对路径。';
 
   @override
-  String get workspaceDesktopManagedHint => '由 Kelivo 为此项目创建并管理文件夹。';
+  String get workspaceDesktopManagedHint => '由 Nova 为此项目创建并管理文件夹。';
 
   @override
   String get workspaceDesktopHostHint => '在本机访问文件和执行命令。';
@@ -27652,7 +28062,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspaceExternalStorageMessage =>
-      '工作区和 Shell 需要直接读写外部文件夹，请在 Android 系统设置中允许 Kelivo 访问文件。Android 11 及以上需开启“所有文件访问权限”，然后选择要挂载的本地文件夹。';
+      '工作区和 Shell 需要直接读写外部文件夹，请在 Android 系统设置中允许 Nova 访问文件。Android 11 及以上需开启“所有文件访问权限”，然后选择要挂载的本地文件夹。';
 
   @override
   String get workspaceExternalGrantAccess => '前往授权';
@@ -27868,7 +28278,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get backgroundSettingsTitle => '后台任务';
 
   @override
-  String get backgroundTaskTitle => 'Kelivo 任务';
+  String get backgroundTaskTitle => 'Nova 任务';
 
   @override
   String get backgroundCompleted => '生成完成';
@@ -27997,7 +28407,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get backgroundOverlayIcon => '悬浮窗图标';
 
   @override
-  String get backgroundIconDefault => 'Kelivo 图标';
+  String get backgroundIconDefault => 'Nova 图标';
 
   @override
   String get backgroundIconImage => '选择图片';
@@ -28206,7 +28616,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get startupRecoverySnapshotBody =>
-      '即使数据库无法打开，也可以选择本机快照恢复聊天和设置。请勿卸载 Kelivo，卸载会一并删除这些快照。';
+      '即使数据库无法打开，也可以选择本机快照恢复聊天和设置。请勿卸载 Nova，卸载会一并删除这些快照。';
 
   @override
   String get startupRecoverySnapshotEmpty => '未在本机找到数据库快照。请先导出数据，再尝试其他恢复操作。';
@@ -28216,7 +28626,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String startupRecoverySnapshotConfirm(String when) {
-    return '将聊天和设置恢复到 $when 的快照？快照之后的更改不会包含在内。现有附件文件和快照会保留，Kelivo 将重启以完成恢复。';
+    return '将聊天和设置恢复到 $when 的快照？快照之后的更改不会包含在内。现有附件文件和快照会保留，Nova 将重启以完成恢复。';
   }
 
   @override
@@ -28225,7 +28635,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get startupRecoverySnapshotReady => '快照已准备好，请重启 Kelivo 完成恢复。';
+  String get startupRecoverySnapshotReady => '快照已准备好，请重启 Nova 完成恢复。';
 
   @override
   String get scheduledTasksTitle => '定时任务';
@@ -28296,7 +28706,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksReliability =>
-      '建议在电池设置中允许 Kelivo 后台运行。强行停止后需重新打开应用。错过的任务不会补跑，执行时间跟随设备时区。';
+      '建议在电池设置中允许 Nova 后台运行。强行停止后需重新打开应用。错过的任务不会补跑，执行时间跟随设备时区。';
 
   @override
   String get scheduledTasksExecutionDetail =>
@@ -28473,7 +28883,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksDesktopReliability =>
-      '仅在 Kelivo 运行时执行，最小化或驻留托盘时也会继续。退出或电脑休眠期间错过的任务不会补运行，也不会自动启动应用。';
+      '仅在 Nova 运行时执行，最小化或驻留托盘时也会继续。退出或电脑休眠期间错过的任务不会补运行，也不会自动启动应用。';
 
   @override
   String get scheduledTasksDesktopExecutionDetail =>
@@ -28840,7 +29250,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksIOSDetail =>
-      '受 iOS 后台限制，Kelivo 不能在指定时间自动唤醒并运行模型。此功能会在 App 可运行时提前准备内容，由系统到点展示通知。每次仅准备下一次结果；离开 App 后不保证准备完成，后续任务需再次打开 Kelivo 才能补充。';
+      '受 iOS 后台限制，Nova 不能在指定时间自动唤醒并运行模型。此功能会在 App 可运行时提前准备内容，由系统到点展示通知。每次仅准备下一次结果；离开 App 后不保证准备完成，后续任务需再次打开 Nova 才能补充。';
 
   @override
   String get scheduledTasksContextPolicy => '对话上下文';
@@ -28904,7 +29314,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get scheduledTasksCancelled => '已取消';
 
   @override
-  String get scheduledTasksReminderBody => '定时任务已到期，打开 Kelivo 继续。';
+  String get scheduledTasksReminderBody => '定时任务已到期，打开 Nova 继续。';
 
   @override
   String get scheduledTasksResultBody => '定时任务结果已准备好。';
@@ -28918,7 +29328,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksAllowPreparationTip =>
-      '在 Kelivo 可运行时，提前生成下一次任务的结果，到期前不会显示在聊天中。仅使用文字，不使用工具、附件或自定义请求体；调用模型可能产生费用。';
+      '在 Nova 可运行时，提前生成下一次任务的结果，到期前不会显示在聊天中。仅使用文字，不使用工具、附件或自定义请求体；调用模型可能产生费用。';
 
   @override
   String get scheduledTasksContextPolicyTip =>
@@ -28926,7 +29336,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksPreparationWindowTip =>
-      '允许在任务到期前多久开始准备，最长 24 小时。例如第二天早上提醒，前一天中午打开 Kelivo 时就有机会准备。时间越长，准备机会越多，但内容也可能更早过时。不会改变任务时间，也不代表能在后台定时运行。「立刻准备」不受这项自动等待和准备次数上限限制。';
+      '允许在任务到期前多久开始准备，最长 24 小时。例如第二天早上提醒，前一天中午打开 Nova 时就有机会准备。时间越长，准备机会越多，但内容也可能更早过时。不会改变任务时间，也不代表能在后台定时运行。「立刻准备」不受这项自动等待和准备次数上限限制。';
 
   @override
   String get scheduledTasksPreparationAttemptsTip =>
@@ -28938,7 +29348,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksUnavailableTip =>
-      '到期时没有可用结果、也无法运行任务，就发送提醒或跳过本次。提醒不包含模型生成的回答，且需要开启通知。如果到期时 Kelivo 正在打开运行，可直接执行任务。';
+      '到期时没有可用结果、也无法运行任务，就发送提醒或跳过本次。提醒不包含模型生成的回答，且需要开启通知。如果到期时 Nova 正在打开运行，可直接执行任务。';
 
   @override
   String get scheduledTasksNotifyTip =>
@@ -29114,14 +29524,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get phoneControlAssistantHint =>
-      '需要同时完成两项设置：在系统无障碍设置中启用“Kelivo 手机控制”，并在要使用的助手 → 本地工具中开启“手机控制”（也可从对话工具菜单开启）。每个助手单独配置，执行任务时请保持手机解锁。';
+      '需要同时完成两项设置：在系统无障碍设置中启用“Nova 手机控制”，并在要使用的助手 → 本地工具中开启“手机控制”（也可从对话工具菜单开启）。每个助手单独配置，执行任务时请保持手机解锁。';
 
   @override
   String get phoneControlRestrictedTitle => '无法开启无障碍？';
 
   @override
   String get phoneControlRestrictedHint =>
-      '部分下载的 APK 需要先在应用信息右上角菜单中选择“允许受限制的设置”。点击打开 Kelivo 应用信息，完成后再返回无障碍设置。';
+      '部分下载的 APK 需要先在应用信息右上角菜单中选择“允许受限制的设置”。点击打开 Nova 应用信息，完成后再返回无障碍设置。';
 
   @override
   String get phoneControlEnableAssistant => '允许此助手使用手机控制';
@@ -29311,7 +29721,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get recoveryMissingDataBody =>
-      '暂时找不到当前聊天数据库，Kelivo 已暂停载入，没有新建空数据库。我们会在下方查找旧副本，现有文件会保留。';
+      '暂时找不到当前聊天数据库，Nova 已暂停载入，没有新建空数据库。我们会在下方查找旧副本，现有文件会保留。';
 
   @override
   String get recoveryEmptyDataTitle => '当前聊天记录为空';
@@ -29352,7 +29762,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get recoveryStorageFailureBody =>
-      '数据更新暂时未能完成，原数据已保留。可以尝试重新打开 Kelivo，或选择下方的本地副本恢复。';
+      '数据更新暂时未能完成，原数据已保留。可以尝试重新打开 Nova，或选择下方的本地副本恢复。';
 
   @override
   String get recoveryProtectingTitle => '正在保护聊天数据库';
@@ -29376,7 +29786,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get recoveryStorageInsufficientSpaceBody =>
-      '存储空间不足，暂时无法安全地准备数据。请到系统设置释放一些空间，再重新打开 Kelivo，或重新检查下方的副本。请保留 Kelivo，不要删除它的数据和本地副本。';
+      '存储空间不足，暂时无法安全地准备数据。请到系统设置释放一些空间，再重新打开 Nova，或重新检查下方的副本。请保留 Nova，不要删除它的数据和本地副本。';
 
   @override
   String get migrationFreshStartTitle => '已重新开始';
@@ -29453,7 +29863,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get backupEncryptionInvalid => '加密备份不完整或格式无效。';
 
   @override
-  String get backupEncryptionUnsupported => '此加密备份需要更新版本的 Kelivo。';
+  String get backupEncryptionUnsupported => '此加密备份需要更新版本的 Nova。';
 
   @override
   String get backupProgressEncrypting => '正在加密备份';
@@ -29615,7 +30025,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get browserRestoreTabs => '恢复标签页';
 
   @override
-  String get browserRestoreTabsDescription => '启动 Kelivo 时恢复上次的标签页。';
+  String get browserRestoreTabsDescription => '启动 Nova 时恢复上次的标签页。';
 
   @override
   String get browserSaveHistory => '保存浏览记录';
@@ -31248,7 +31658,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '确定清理以下目录中的原数据副本？当前目录中的数据会保留，搬迁后发生变化的文件不会被删除。';
 
   @override
-  String get dataDirectoryMoving => '正在搬迁并校验数据…请保持 Kelivo 开启。';
+  String get dataDirectoryMoving => '正在搬迁并校验数据…请保持 Nova 开启。';
 
   @override
   String get dataDirectoryStartupFailed => '无法打开数据目录';
@@ -31287,7 +31697,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get dataDirectoryGenericError =>
-      '操作未完成。请检查磁盘剩余空间、文件夹权限，以及是否有其他 Kelivo 进程运行，然后重试。已有数据已保留。';
+      '操作未完成。请检查磁盘剩余空间、文件夹权限，以及是否有其他 Nova 进程运行，然后重试。已有数据已保留。';
 
   @override
   String get dataDirectoryCancelHint => '取消搬迁会保留目标目录中已复制的文件，你可以检查后手动清理这些副本。';
@@ -31531,7 +31941,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get recoveryGuideBody =>
-      'Kelivo 暂时无法载入数据，已暂停操作。我们会查找本地副本，供你选择恢复。现有文件会保留。';
+      'Nova 暂时无法载入数据，已暂停操作。我们会查找本地副本，供你选择恢复。现有文件会保留。';
 
   @override
   String get recoverySpaceTitle => '需要一些存储空间';
@@ -31552,7 +31962,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get recoveryRestoreRetryBody =>
-      '这次恢复尚未完成，选中的副本已保留。可以重新检查本地副本，或重新打开 Kelivo 继续。';
+      '这次恢复尚未完成，选中的副本已保留。可以重新检查本地副本，或重新打开 Nova 继续。';
 
   @override
   String recoverySpaceAmount(String required, String available) {
@@ -31561,7 +31971,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get recoveryCopiesNeedUpdate =>
-      '部分副本来自更新版本的 Kelivo，请升级 App 后再恢复。这些副本仍然保留。';
+      '部分副本来自更新版本的 Nova，请升级 App 后再恢复。这些副本仍然保留。';
 
   @override
   String get imageContextAllowRecall => '允许模型回读历史图片';
@@ -32172,22 +32582,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String requestBudgetSingleError(int index, String actual, String limit) {
-    return 'Kelivo 本地预检：本次请求第 $index 张图片编码后为 $actual，超过单张预算 $limit。';
+    return 'Nova 本地预检：本次请求第 $index 张图片编码后为 $actual，超过单张预算 $limit。';
   }
 
   @override
   String requestBudgetTotalError(String actual, String limit) {
-    return 'Kelivo 本地预检：图片编码后合计 $actual，超过图片总预算 $limit。';
+    return 'Nova 本地预检：图片编码后合计 $actual，超过图片总预算 $limit。';
   }
 
   @override
   String requestBudgetCountError(String actual, int limit) {
-    return 'Kelivo 本地预检：本次请求包含 $actual 张图片，超过数量上限 $limit 张。';
+    return 'Nova 本地预检：本次请求包含 $actual 张图片，超过数量上限 $limit 张。';
   }
 
   @override
   String requestBudgetBodyError(String actual, String limit) {
-    return 'Kelivo 本地预检：完整请求体为 $actual，超过请求体预算 $limit。';
+    return 'Nova 本地预检：完整请求体为 $actual，超过请求体预算 $limit。';
   }
 
   @override
@@ -32383,20 +32793,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get desktopAutostartTitle => '开机自启动';
 
   @override
-  String get desktopAutostartDescription => '登录这台电脑后自动启动 Kelivo。';
+  String get desktopAutostartDescription => '登录这台电脑后自动启动 Nova。';
 
   @override
   String get desktopAutostartHiddenTitle => '自启动后隐藏到托盘';
 
   @override
   String get desktopAutostartHiddenDescription =>
-      '需要开启自启动和托盘图标。手动打开 Kelivo 时仍会显示窗口。';
+      '需要开启自启动和托盘图标。手动打开 Nova 时仍会显示窗口。';
 
   @override
   String get desktopAutostartUnsupported => '开机自启动需要 macOS 13 或更高版本。';
 
   @override
-  String get desktopAutostartError => '无法应用启动设置。请检查系统启动项或登录项中的 Kelivo 设置后重试。';
+  String get desktopAutostartError => '无法应用启动设置。请检查系统启动项或登录项中的 Nova 设置后重试。';
 
   @override
   String get compressionOutputBudget => '总输出上限（tokens）';
@@ -32794,7 +33204,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupAutoKeychainUnavailable =>
-      'Kelivo 暂时无法访问系统钥匙串来保存或读取备份密码。你仍可手动备份。';
+      'Nova 暂时无法访问系统钥匙串来保存或读取备份密码。你仍可手动备份。';
 
   @override
   String get backupAutoSucceeded => '已完成自动备份';
@@ -32830,14 +33240,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupMacKeychainNeedsUnlock =>
-      'macOS 无法解锁登录钥匙串。请打开「钥匙串访问」，解锁「登录」，再回到 Kelivo 重试。';
+      'macOS 无法解锁登录钥匙串。请打开「钥匙串访问」，解锁「登录」，再回到 Nova 重试。';
 
   @override
   String get backupMacOpenKeychainAccess => '打开钥匙串访问';
 
   @override
   String get backupMacKeychainAccessDenied =>
-      'macOS 拒绝访问备份密码。如果出现系统提示，请允许 Kelivo 访问。你也可以在「钥匙串访问」中检查默认钥匙串和备份密码项目的权限。';
+      'macOS 拒绝访问备份密码。如果出现系统提示，请允许 Nova 访问。你也可以在「钥匙串访问」中检查默认钥匙串和备份密码项目的权限。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -33014,7 +33424,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get storageSpaceClearDisplacedDatabasesConfirmMessage =>
-      '確定刪除這些保留的舊資料庫嗎？它們是 Kelivo 重建資料庫時留下的，可能是那些聊天記錄和設定僅存的一份。刪除後無法復原。';
+      '確定刪除這些保留的舊資料庫嗎？它們是 Nova 重建資料庫時留下的，可能是那些聊天記錄和設定僅存的一份。刪除後無法復原。';
 
   @override
   String get storageSpaceRestoreTracesHint => '還原完成後保留的舊資料快照。清理不會影響目前的應用程式資料。';
@@ -34073,6 +34483,212 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get multiKeyPageDelete => '刪除';
 
   @override
+  String get novaPromptYes => '是';
+
+  @override
+  String get novaPromptNo => '否';
+
+  @override
+  String get novaPromptNeverShow => '不再彈出';
+
+  @override
+  String get novaPromptNeverRemind => '不再提醒';
+
+  @override
+  String get novaPromptAuthorize => '授權';
+
+  @override
+  String get novaWelcomeQuestion =>
+      '您是否第一次使用\nNova / Nova / RikkaHub / Chatbox？';
+
+  @override
+  String get novaWelcomeNewbie => '我是新手';
+
+  @override
+  String get novaWelcomeNewbieSub => '進入 NOVA 引導';
+
+  @override
+  String get novaWelcomeVeteran => '我是老手';
+
+  @override
+  String get novaWelcomeVeteranSub => 'You\'re SuperNova';
+
+  @override
+  String get novaWelcomeDoneTitle => '一切就緒';
+
+  @override
+  String get novaWelcomeDoneBody =>
+      '完整的新手教學還在路上。在此之前，可以在 設定 → 引導 裡查看各項功能的說明，也可以隨時從那裡重播這段引導。';
+
+  @override
+  String get novaWelcomeDoneStep1 => '新增供應商並填入 API Key';
+
+  @override
+  String get novaWelcomeDoneStep2 => '在聊天輸入框下方選擇模型';
+
+  @override
+  String get novaWelcomeDoneStep3 => '開始第一次對話';
+
+  @override
+  String get novaWelcomeDoneButton => '開始使用 Nova';
+
+  @override
+  String get novaGuidePageTitle => '引導';
+
+  @override
+  String get novaGuideReplayButton => '新手引導';
+
+  @override
+  String get novaGuideSectionTopics => '功能說明';
+
+  @override
+  String get novaGuideSectionPrompts => '提示與授權';
+
+  @override
+  String get novaGuideResetPrompts => '重設所有「不再提醒」';
+
+  @override
+  String get novaGuideResetPromptsSubtitle => '被關掉的提示會重新出現';
+
+  @override
+  String get novaGuideResetPromptsDone => '提示已恢復';
+
+  @override
+  String get novaGuideMultiKeyTitle => '多 Key 模式';
+
+  @override
+  String get novaGuideMultiKeySubtitle => '一個供應商配多個 Key，自動輪換和回退';
+
+  @override
+  String get novaGuideAutoRetryTitle => '自動重試';
+
+  @override
+  String get novaGuideAutoRetrySubtitle => '請求失敗時自動再試幾次';
+
+  @override
+  String get novaGuideKeySwitchTitle => '在聊天中切換 Key';
+
+  @override
+  String get novaGuideKeySwitchSubtitle => '在輸入框旁指定用哪個 Key';
+
+  @override
+  String get novaGuideOverloadTitle => '線路過載與自動換 Key';
+
+  @override
+  String get novaGuideOverloadSubtitle => '中轉站繁忙或限流時會發生什麼';
+
+  @override
+  String get novaGuideNext => '下一步';
+
+  @override
+  String get novaGuideBack => '上一步';
+
+  @override
+  String get novaGuideDone => '完成';
+
+  @override
+  String get novaGuideEnableMultiKey => '開啟多 Key 模式';
+
+  @override
+  String get novaGuideMultiKeyStep1Title => '這是什麼';
+
+  @override
+  String get novaGuideMultiKeyStep1Body =>
+      '中轉站通常會給你多個 Key（不同分組、不同倍率）。多 Key 模式把它們都存在同一個供應商下，每次請求自動挑一個來用。';
+
+  @override
+  String get novaGuideMultiKeyStep2Title => '新增並標註 Key';
+
+  @override
+  String get novaGuideMultiKeyStep2Body =>
+      '在供應商設定裡打開「多Key管理」，可以新增 Key，並設定別名、倍率和請求格式。點「取得」拉取模型時，Nova 會記住每個 Key 能用哪些模型。';
+
+  @override
+  String get novaGuideMultiKeyStep3Title => '隨時切換';
+
+  @override
+  String get novaGuideMultiKeyStep3Body =>
+      '聊天輸入框裡模型按鈕旁的鑰匙按鈕可以指定用哪個 Key。它在回覆前出錯時，Nova 會自動改用其他 Key。';
+
+  @override
+  String get novaGuideAutoRetryStep1Title => '這是什麼';
+
+  @override
+  String get novaGuideAutoRetryStep1Body =>
+      '中轉站偶爾會遇到限流、並發過高或上游繁忙。開啟自動重試後，請求在還沒有輸出內容時失敗，會等一會兒再自動重試。';
+
+  @override
+  String get novaGuideAutoRetryStep2Title => '可以調整什麼';
+
+  @override
+  String get novaGuideAutoRetryStep2Body =>
+      '在 設定 → 偏好設定 → 自動重試 裡可以修改重試次數、等待時間和觸發關鍵字。餘額不足、Key 無效這類錯誤不會重試。';
+
+  @override
+  String get novaRelayPromptTitle => '您是否在使用中轉站？';
+
+  @override
+  String get novaRelayPromptBody => '一些設定可能會幫助您更便捷地使用。';
+
+  @override
+  String get novaOverloadPromptTitle => '線路可能過載';
+
+  @override
+  String get novaOverloadPromptBody => '您所使用的供應商目前可能出現了線路過載/限流等問題，是否快捷重試？';
+
+  @override
+  String get novaAutoRetryPromptBody => '您可以嘗試打開自動重試。';
+
+  @override
+  String get novaKeySwitchPromptTitle => '自動切換 Key';
+
+  @override
+  String get novaKeySwitchPromptBody => '當遇到此類情況時，您是否允許 Nova 自動切換到其他 Key？';
+
+  @override
+  String get novaKeySwitchToast => '沒關係，您隨時可以進入設定撤銷或重新授權';
+
+  @override
+  String get novaOverloadKeySwitchLabel => '過載時自動切換 Key';
+
+  @override
+  String get novaOverloadKeySwitchSubtitle =>
+      '報錯提到「並發」「上游」「limit」等時，也改用其他 Key（僅多 Key 模式）';
+
+  @override
+  String get chatInputBarSwitchKeyTooltip => '切換 Key';
+
+  @override
+  String get chatInputBarSwitchKeyHint => '選中的 Key 出錯時，會自動改用其他 Key。';
+
+  @override
+  String get multiKeyPageRequestFormatFollow => '跟隨供應商';
+
+  @override
+  String get multiKeyPagePinnedKey => '優先使用的 Key';
+
+  @override
+  String get multiKeyPagePinnedKeyAuto => '自動（依策略）';
+
+  @override
+  String get multiKeyPagePinnedKeyHint => '優先使用這個 Key；它失敗或被停用時，再用其他 Key。';
+
+  @override
+  String get multiKeyPageMultiplier => '價格倍率（0–10，可選）';
+
+  @override
+  String get multiKeyPageMultiplierInvalid => '倍率必須是 0 到 10 之間的數字';
+
+  @override
+  String get multiKeyPageAliasTooLong => '別名最多 10 個字';
+
+  @override
+  String get multiKeyPageRequestFormat => '請求格式';
+
+  @override
+  String get multiKeyPageRequestFormatHint => '這個 Key 使用的介面協定，可以和供應商類型不同';
+
+  @override
   String get assistantEditSystemPromptTitle => '系統提示詞';
 
   @override
@@ -34471,7 +35087,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupPageChooseExternalFolder =>
-      '請選擇 iCloud 雲碟或「我的 iPhone > Kelivo」以外的資料夾。Kelivo 資料夾會隨 App 解除安裝而刪除，本次備份尚未儲存。';
+      '請選擇 iCloud 雲碟或「我的 iPhone > Nova」以外的資料夾。Nova 資料夾會隨 App 解除安裝而刪除，本次備份尚未儲存。';
 
   @override
   String get backupPageFilesLabel => '檔案與圖片';
@@ -34537,21 +35153,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backupPageRestartRequired => '需要重啟應用程式';
 
   @override
-  String get backupPageRestartContent => '匯入成功。重新啟動 Kelivo 後將安全套用。';
+  String get backupPageRestartContent => '匯入成功。重新啟動 Nova 後將安全套用。';
 
   @override
   String backupPageRestartContentWithSkipped(int count) {
-    return '匯入已完成，但已略過 $count 個訊息順序無效的會話。重新啟動 Kelivo 後將安全套用已匯入的資料。';
+    return '匯入已完成，但已略過 $count 個訊息順序無效的會話。重新啟動 Nova 後將安全套用已匯入的資料。';
   }
 
   @override
-  String get restartAppFailedMessage => 'Kelivo 無法自動重新啟動，請完全關閉後再重新開啟。';
+  String get restartAppFailedMessage => 'Nova 無法自動重新啟動，請完全關閉後再重新開啟。';
 
   @override
   String get backupRestoreRolledBackTitle => '已保留原有資料';
 
   @override
-  String get backupRestoreRolledBackContent => '還原未能完成。Kelivo 已驗證並保留先前的資料。';
+  String get backupRestoreRolledBackContent => '還原未能完成。Nova 已驗證並保留先前的資料。';
 
   @override
   String get backupRestoreDirectoryBlockedTitle => '還原正在等待資料夾釋放';
@@ -34568,21 +35184,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupRestoreFailureContent =>
-      'Kelivo 無法驗證完整的原有或新資料，因此未開啟聊天資料。請關閉 Kelivo 後重試；若問題持續發生，請保留診斷碼以供支援人員排查。';
+      'Nova 無法驗證完整的原有或新資料，因此未開啟聊天資料。請關閉 Nova 後重試；若問題持續發生，請保留診斷碼以供支援人員排查。';
 
   @override
-  String get backupRestoreBusinessLeaseUnavailableTitle => 'Kelivo 已在執行';
+  String get backupRestoreBusinessLeaseUnavailableTitle => 'Nova 已在執行';
 
   @override
   String get backupRestoreBusinessLeaseUnavailableContent =>
-      'Kelivo 的資料仍由另一個應用程式程序使用。請關閉其他 Kelivo 視窗後重新啟動；目前程序尚未開啟聊天資料。';
+      'Nova 的資料仍由另一個應用程式程序使用。請關閉其他 Nova 視窗後重新啟動；目前程序尚未開啟聊天資料。';
 
   @override
   String get restoreProgressTitle => '正在還原備份';
 
   @override
-  String get restoreProgressWarning =>
-      '請保持 Kelivo 開啟直到完成。此時關閉應用程式，下次啟動會從頭再來一次。';
+  String get restoreProgressWarning => '請保持 Nova 開啟直到完成。此時關閉應用程式，下次啟動會從頭再來一次。';
 
   @override
   String get restoreProgressStageCheckingBackup => '正在驗證備份';
@@ -34603,7 +35218,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get restoreProgressStageFinishing => '即將完成';
 
   @override
-  String get backupRestoreFailureRestartButton => '重新啟動 Kelivo';
+  String get backupRestoreFailureRestartButton => '重新啟動 Nova';
 
   @override
   String get backupRestoreFailureCopyButton => '複製診斷碼';
@@ -34642,14 +35257,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '修復未能完成。資料已保留，可選擇通過驗證的副本還原，或匯出資料進一步檢查。';
 
   @override
-  String get startupRecoveryResetFailed => '重設失敗。請完全關閉 Kelivo 後再重新開啟。';
+  String get startupRecoveryResetFailed => '重設失敗。請完全關閉 Nova 後再重新開啟。';
 
   @override
   String get startupRecoveryResetDialogTitle => '確定從空清單重新開始？';
 
   @override
   String get startupRecoveryResetDialogContent =>
-      '這不會找回之前的聊天。Kelivo 會保留目前的資料庫和已有副本，建立新的空聊天清單。想找回聊天，請取消並選擇本機副本還原。';
+      '這不會找回之前的聊天。Nova 會保留目前的資料庫和已有副本，建立新的空聊天清單。想找回聊天，請取消並選擇本機副本還原。';
 
   @override
   String get startupRecoveryResetDialogConfirm => '保留副本並重新開始';
@@ -34760,17 +35375,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get startupRecoveryDangerBody =>
-      '重新開始後，目前資料將不再顯示。Kelivo 會保留舊資料庫與既有副本以供還原，建議先匯出一份資料副本。';
+      '重新開始後，目前資料將不再顯示。Nova 會保留舊資料庫與既有副本以供還原，建議先匯出一份資料副本。';
 
   @override
   String get startupRecoveryResetAcknowledge => '我確認暫不還原聊天，繼續使用空聊天清單。';
 
   @override
-  String get startupDatabaseUpdateRequiredTitle => '請更新 Kelivo 以繼續';
+  String get startupDatabaseUpdateRequiredTitle => '請更新 Nova 以繼續';
 
   @override
   String get startupDatabaseUpdateRequiredContent =>
-      '本裝置上的聊天資料庫由更新版本的 Kelivo 建立，目前版本無法開啟。資料未被改動。請安裝最新版 Kelivo 後重新開啟。';
+      '本裝置上的聊天資料庫由更新版本的 Nova 建立，目前版本無法開啟。資料未被改動。請安裝最新版 Nova 後重新開啟。';
 
   @override
   String get startupDatabaseUpdateRequiredDowngradeTitle => '若要改用舊版';
@@ -34781,7 +35396,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get startupDatabaseUpdateRequiredDowngradeStep1 =>
-      '先安裝並開啟最新版 Kelivo，在「設定 → 資料備份」匯出一份備份檔。';
+      '先安裝並開啟最新版 Nova，在「設定 → 資料備份」匯出一份備份檔。';
 
   @override
   String startupDatabaseUpdateRequiredDowngradeStep2(String url) {
@@ -34840,7 +35455,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String backupPageForwardCompatBody(int backupVersion, int currentVersion) {
-    return '這份備份由更新版本的 Kelivo 建立（資料格式 $backupVersion，目前版本支援 $currentVersion），且未聲明舊版本能否讀取。\n\n你可以繼續匯入：目前版本不認識的內容會被略過，備份檔案本身不會被修改。但如果新版本改變了既有資料的儲存方式，部分內容可能會被錯誤匯入。\n\n更穩妥的做法是先升級 Kelivo。';
+    return '這份備份由更新版本的 Nova 建立（資料格式 $backupVersion，目前版本支援 $currentVersion），且未聲明舊版本能否讀取。\n\n你可以繼續匯入：目前版本不認識的內容會被略過，備份檔案本身不會被修改。但如果新版本改變了既有資料的儲存方式，部分內容可能會被錯誤匯入。\n\n更穩妥的做法是先升級 Nova。';
   }
 
   @override
@@ -34851,7 +35466,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupPageSchemaTooNewMessage =>
-      '這份備份由更新版本的 Kelivo 建立，目前版本無法讀取。請先升級 Kelivo 後重試。';
+      '這份備份由更新版本的 Nova 建立，目前版本無法讀取。請先升級 Nova 後重試。';
 
   @override
   String get backupPageBackupUploaded => '已上傳備份';
@@ -35042,14 +35657,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupPageIosSystemBackupNote =>
-      'Kelivo 的本機資料不參與 iCloud 系統備份。更換裝置或解除安裝 App 前，請將備份儲存到 iCloud 雲碟或 Kelivo 以外的資料夾。「我的 iPhone > Kelivo」中的檔案會隨 App 解除安裝而刪除。';
+      'Nova 的本機資料不參與 iCloud 系統備份。更換裝置或解除安裝 App 前，請將備份儲存到 iCloud 雲碟或 Nova 以外的資料夾。「我的 iPhone > Nova」中的檔案會隨 App 解除安裝而刪除。';
 
   @override
   String get backupPageImportFromCherryStudio => '從 Cherry Studio 匯入';
 
   @override
   String backupPageCherryStudioUnsupportedBackupVersion(String version) {
-    return '此備份使用 Cherry Studio 格式版本 $version，Kelivo 目前尚無法匯入。請改用 Cherry Studio v1 匯出備份，或等待後續版本支援 Cherry Studio v2。';
+    return '此備份使用 Cherry Studio 格式版本 $version，Nova 目前尚無法匯入。請改用 Cherry Studio v1 匯出備份，或等待後續版本支援 Cherry Studio v2。';
   }
 
   @override
@@ -37961,7 +38576,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aboutPageKelivoSearchAlreadyUnlocked => '這扇門你已經推開過了。';
 
   @override
-  String get aboutPageAppName => 'Kelivo';
+  String get aboutPageAppName => 'Nova';
 
   @override
   String get aboutPageAppDescription => '開源 AI 助理';
@@ -39058,7 +39673,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get settingsShare => 'Kelivo - 開源AI助理';
+  String get settingsShare => 'Nova - 開源AI助理';
 
   @override
   String get searchProviderBingLocalDescription =>
@@ -39546,7 +40161,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get healthDataSettingsDescription =>
-      '目前助手在日常對話中可使用的 HealthKit 訊號。開關表示 Kelivo 可以嘗試讀取該範圍，實際授權仍由 iOS 管理。';
+      '目前助手在日常對話中可使用的 HealthKit 訊號。開關表示 Nova 可以嘗試讀取該範圍，實際授權仍由 iOS 管理。';
 
   @override
   String healthDataSettingsBadge(int selected, int total) {
@@ -40851,7 +41466,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get legacyMemoryExport => '匯出';
 
   @override
-  String get legacyMemoryExportTitle => 'Kelivo 舊版記憶匯出';
+  String get legacyMemoryExportTitle => 'Nova 舊版記憶匯出';
 
   @override
   String legacyMemoryAssistantHeader(String name) {
@@ -41460,7 +42075,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get migrationIntroSubtitle =>
-      'Kelivo 將聊天記錄遷移到更快的 SQLite 資料庫。升級會在應用程式開啟前完成，避免新舊資料同時寫入。';
+      'Nova 將聊天記錄遷移到更快的 SQLite 資料庫。升級會在應用程式開啟前完成，避免新舊資料同時寫入。';
 
   @override
   String get migrationBackupNote => '遷移開始前，會先匯出包含設定、聊天記錄和本地檔案的 ZIP 備份。';
@@ -41502,14 +42117,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get migrationBackingUpSubtitle =>
-      '正在匯出設定、聊天記錄、上傳檔案、圖片和字體。請保持 Kelivo 開啟，等待備份完成。';
+      '正在匯出設定、聊天記錄、上傳檔案、圖片和字體。請保持 Nova 開啟，等待備份完成。';
 
   @override
   String get migrationMigratingTitle => '正在遷移到 SQLite';
 
   @override
   String get migrationMigratingSubtitle =>
-      '正在分批寫入對話和訊息，避免超大聊天記錄占滿記憶體。請保持 Kelivo 在前台，等待遷移完成。';
+      '正在分批寫入對話和訊息，避免超大聊天記錄占滿記憶體。請保持 Nova 在前台，等待遷移完成。';
 
   @override
   String migrationBackingUpDetail(String fileName) {
@@ -41568,7 +42183,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get migrationCompleteSubtitle =>
-      '你的聊天記錄已遷移到 SQLite。請重啟 Kelivo 進入升級後的應用程式。';
+      '你的聊天記錄已遷移到 SQLite。請重啟 Nova 進入升級後的應用程式。';
 
   @override
   String get migrationConversationCount => '對話';
@@ -41586,7 +42201,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get migrationMissingFilesCount => '缺失檔案';
 
   @override
-  String get migrationRestartButton => '重啟 Kelivo';
+  String get migrationRestartButton => '重啟 Nova';
 
   @override
   String get migrationFailedTitle => '遷移失敗';
@@ -41612,7 +42227,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get migrationSkipDialogMessage =>
-      'Kelivo 將以空的聊天資料庫啟動。舊的聊天記錄會保留在磁碟上（重新命名為 .retired 後綴），但不會被遷移，也不會在應用程式中顯示。之後如需找回，請使用已儲存的備份 ZIP。';
+      'Nova 將以空的聊天資料庫啟動。舊的聊天記錄會保留在磁碟上（重新命名為 .retired 後綴），但不會被遷移，也不會在應用程式中顯示。之後如需找回，請使用已儲存的備份 ZIP。';
 
   @override
   String get migrationSkipDialogCancel => '取消';
@@ -42027,7 +42642,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get localSnapshotEnabledTitle => '保留本機副本';
 
   @override
-  String get localSnapshotEnabledSubtitle => 'Kelivo 會定期在本機存一份資料庫副本，讓資料不只有一份。';
+  String get localSnapshotEnabledSubtitle => 'Nova 會定期在本機存一份資料庫副本，讓資料不只有一份。';
 
   @override
   String get localSnapshotIntervalTitle => '備份頻率';
@@ -42824,7 +43439,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspaceEnvUpToDate => '已是最新';
 
   @override
-  String get workspaceEnvRestartBanner => '請重新啟動 Kelivo 以完成安裝';
+  String get workspaceEnvRestartBanner => '請重新啟動 Nova 以完成安裝';
 
   @override
   String get workspaceEnvDetectingMirrors => '正在偵測最快鏡像…';
@@ -42912,7 +43527,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvRepairRestartBanner =>
-      '未能在限定時間內確認沙盒修復已停止。請完全關閉並重新開啟 Kelivo 後重試。現有沙盒已保留。';
+      '未能在限定時間內確認沙盒修復已停止。請完全關閉並重新開啟 Nova 後重試。現有沙盒已保留。';
 
   @override
   String get workspaceEnvErrorCancelled => '安裝已取消。';
@@ -42938,8 +43553,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspaceEnvChipRestart => '需要重新啟動';
 
   @override
-  String get workspaceEnvNativeExplanation =>
-      '在桌面端，Kelivo 使用系統終端機，而不是 Linux 沙箱。';
+  String get workspaceEnvNativeExplanation => '在桌面端，Nova 使用系統終端機，而不是 Linux 沙箱。';
 
   @override
   String workspaceEnvNativeShellPath(String path) {
@@ -43843,7 +44457,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspaceDesktopFolderMissing => '請選擇已存在的資料夾，或輸入它的絕對路徑。';
 
   @override
-  String get workspaceDesktopManagedHint => '由 Kelivo 為此專案建立並管理資料夾。';
+  String get workspaceDesktopManagedHint => '由 Nova 為此專案建立並管理資料夾。';
 
   @override
   String get workspaceDesktopHostHint => '在本機存取檔案和執行命令。';
@@ -44077,7 +44691,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceExternalStorageMessage =>
-      '工作區和 Shell 需要直接讀寫外部資料夾，請在 Android 系統設定中允許 Kelivo 存取檔案。Android 11 及以上需開啟「所有檔案存取權限」，然後選擇要掛載的本機資料夾。';
+      '工作區和 Shell 需要直接讀寫外部資料夾，請在 Android 系統設定中允許 Nova 存取檔案。Android 11 及以上需開啟「所有檔案存取權限」，然後選擇要掛載的本機資料夾。';
 
   @override
   String get workspaceExternalGrantAccess => '前往授權';
@@ -44293,7 +44907,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backgroundSettingsTitle => '背景任務';
 
   @override
-  String get backgroundTaskTitle => 'Kelivo 任務';
+  String get backgroundTaskTitle => 'Nova 任務';
 
   @override
   String get backgroundCompleted => '生成完成';
@@ -44424,7 +45038,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backgroundOverlayIcon => '懸浮視窗圖示';
 
   @override
-  String get backgroundIconDefault => 'Kelivo 圖示';
+  String get backgroundIconDefault => 'Nova 圖示';
 
   @override
   String get backgroundIconImage => '選擇圖片';
@@ -44633,7 +45247,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get startupRecoverySnapshotBody =>
-      '即使資料庫無法開啟，也可以選擇本機快照還原聊天和設定。請勿解除安裝 Kelivo，解除安裝會一併刪除這些快照。';
+      '即使資料庫無法開啟，也可以選擇本機快照還原聊天和設定。請勿解除安裝 Nova，解除安裝會一併刪除這些快照。';
 
   @override
   String get startupRecoverySnapshotEmpty => '未在本機找到資料庫快照。請先匯出資料，再嘗試其他還原操作。';
@@ -44643,7 +45257,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String startupRecoverySnapshotConfirm(String when) {
-    return '將聊天和設定還原到 $when 的快照？快照之後的變更不會包含在內。現有附件檔案和快照會保留，Kelivo 將重新啟動以完成還原。';
+    return '將聊天和設定還原到 $when 的快照？快照之後的變更不會包含在內。現有附件檔案和快照會保留，Nova 將重新啟動以完成還原。';
   }
 
   @override
@@ -44652,7 +45266,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get startupRecoverySnapshotReady => '快照已準備好，請重新啟動 Kelivo 完成還原。';
+  String get startupRecoverySnapshotReady => '快照已準備好，請重新啟動 Nova 完成還原。';
 
   @override
   String get scheduledTasksTitle => '定時任務';
@@ -44723,7 +45337,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksReliability =>
-      '建議在電池設定中允許 Kelivo 背景執行。強制停止後需重新開啟應用程式。錯過的任務不會補跑，執行時間跟隨裝置時區。';
+      '建議在電池設定中允許 Nova 背景執行。強制停止後需重新開啟應用程式。錯過的任務不會補跑，執行時間跟隨裝置時區。';
 
   @override
   String get scheduledTasksExecutionDetail =>
@@ -44900,7 +45514,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksDesktopReliability =>
-      '僅在 Kelivo 執行時運作，最小化或常駐系統匣時也會繼續。結束或電腦休眠期間錯過的任務不會補執行，也不會自動啟動應用程式。';
+      '僅在 Nova 執行時運作，最小化或常駐系統匣時也會繼續。結束或電腦休眠期間錯過的任務不會補執行，也不會自動啟動應用程式。';
 
   @override
   String get scheduledTasksDesktopExecutionDetail =>
@@ -45267,7 +45881,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksIOSDetail =>
-      '受 iOS 背景限制，Kelivo 不能在指定時間自動喚醒並執行模型。此功能會在 App 可執行時提前準備內容，由系統到點顯示通知。每次僅準備下一次結果；離開 App 後不保證準備完成，後續任務需再次開啟 Kelivo 才能補充。';
+      '受 iOS 背景限制，Nova 不能在指定時間自動喚醒並執行模型。此功能會在 App 可執行時提前準備內容，由系統到點顯示通知。每次僅準備下一次結果；離開 App 後不保證準備完成，後續任務需再次開啟 Nova 才能補充。';
 
   @override
   String get scheduledTasksContextPolicy => '對話上下文';
@@ -45331,7 +45945,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get scheduledTasksCancelled => '已取消';
 
   @override
-  String get scheduledTasksReminderBody => '定時任務已到期，開啟 Kelivo 繼續。';
+  String get scheduledTasksReminderBody => '定時任務已到期，開啟 Nova 繼續。';
 
   @override
   String get scheduledTasksResultBody => '定時任務結果已準備好。';
@@ -45345,7 +45959,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksAllowPreparationTip =>
-      '在 Kelivo 可執行時，提前產生下一次任務的結果，到期前不會顯示在聊天中。僅使用文字，不使用工具、附件或自訂請求內容；呼叫模型可能產生費用。';
+      '在 Nova 可執行時，提前產生下一次任務的結果，到期前不會顯示在聊天中。僅使用文字，不使用工具、附件或自訂請求內容；呼叫模型可能產生費用。';
 
   @override
   String get scheduledTasksContextPolicyTip =>
@@ -45353,7 +45967,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksPreparationWindowTip =>
-      '允許在任務到期前多久開始準備，最長 24 小時。例如第二天早上提醒，前一天中午開啟 Kelivo 時就有機會準備。時間越長，準備機會越多，但內容也可能更早過時。不會改變任務時間，也不代表能在背景定時執行。「立刻準備」不受這項自動等待和準備次數上限限制。';
+      '允許在任務到期前多久開始準備，最長 24 小時。例如第二天早上提醒，前一天中午開啟 Nova 時就有機會準備。時間越長，準備機會越多，但內容也可能更早過時。不會改變任務時間，也不代表能在背景定時執行。「立刻準備」不受這項自動等待和準備次數上限限制。';
 
   @override
   String get scheduledTasksPreparationAttemptsTip =>
@@ -45365,7 +45979,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get scheduledTasksUnavailableTip =>
-      '到期時沒有可用結果、也無法執行任務，就傳送提醒或略過本次。提醒不包含模型產生的回答，且需要開啟通知。如果到期時 Kelivo 正在開啟執行，可直接執行任務。';
+      '到期時沒有可用結果、也無法執行任務，就傳送提醒或略過本次。提醒不包含模型產生的回答，且需要開啟通知。如果到期時 Nova 正在開啟執行，可直接執行任務。';
 
   @override
   String get scheduledTasksNotifyTip =>
@@ -45541,14 +46155,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get phoneControlAssistantHint =>
-      '需要同時完成兩項設定：在系統無障礙設定中啟用「Kelivo 手機控制」，並在要使用的助手 → 本地工具中開啟「手機控制」（也可從對話工具選單開啟）。每個助手單獨設定，執行任務時請保持手機解鎖。';
+      '需要同時完成兩項設定：在系統無障礙設定中啟用「Nova 手機控制」，並在要使用的助手 → 本地工具中開啟「手機控制」（也可從對話工具選單開啟）。每個助手單獨設定，執行任務時請保持手機解鎖。';
 
   @override
   String get phoneControlRestrictedTitle => '無法開啟無障礙？';
 
   @override
   String get phoneControlRestrictedHint =>
-      '部分下載的 APK 需要先在應用程式資訊右上角選單中選擇「允許受限制的設定」。點擊開啟 Kelivo 應用程式資訊，完成後再返回無障礙設定。';
+      '部分下載的 APK 需要先在應用程式資訊右上角選單中選擇「允許受限制的設定」。點擊開啟 Nova 應用程式資訊，完成後再返回無障礙設定。';
 
   @override
   String get phoneControlEnableAssistant => '允許此助手使用手機控制';
@@ -45738,7 +46352,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get recoveryMissingDataBody =>
-      '暫時找不到目前的聊天資料庫，Kelivo 已暫停載入，沒有建立空資料庫。我們會在下方尋找舊副本，現有檔案會保留。';
+      '暫時找不到目前的聊天資料庫，Nova 已暫停載入，沒有建立空資料庫。我們會在下方尋找舊副本，現有檔案會保留。';
 
   @override
   String get recoveryEmptyDataTitle => '目前聊天記錄為空';
@@ -45779,7 +46393,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get recoveryStorageFailureBody =>
-      '資料更新暫時未能完成，原資料已保留。可以嘗試重新開啟 Kelivo，或選擇下方的本機副本還原。';
+      '資料更新暫時未能完成，原資料已保留。可以嘗試重新開啟 Nova，或選擇下方的本機副本還原。';
 
   @override
   String get recoveryProtectingTitle => '正在保護聊天資料庫';
@@ -45803,7 +46417,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get recoveryStorageInsufficientSpaceBody =>
-      '儲存空間不足，暫時無法安全地準備資料。請到系統設定釋放一些空間，再重新開啟 Kelivo，或重新檢查下方的副本。請保留 Kelivo，不要刪除它的資料和本機副本。';
+      '儲存空間不足，暫時無法安全地準備資料。請到系統設定釋放一些空間，再重新開啟 Nova，或重新檢查下方的副本。請保留 Nova，不要刪除它的資料和本機副本。';
 
   @override
   String get migrationFreshStartTitle => '已重新開始';
@@ -45881,7 +46495,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backupEncryptionInvalid => '加密備份不完整或格式無效。';
 
   @override
-  String get backupEncryptionUnsupported => '此加密備份需要更新版本的 Kelivo。';
+  String get backupEncryptionUnsupported => '此加密備份需要更新版本的 Nova。';
 
   @override
   String get backupProgressEncrypting => '正在加密備份';
@@ -46043,7 +46657,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get browserRestoreTabs => '還原分頁';
 
   @override
-  String get browserRestoreTabsDescription => '啟動 Kelivo 時還原上次的分頁。';
+  String get browserRestoreTabsDescription => '啟動 Nova 時還原上次的分頁。';
 
   @override
   String get browserSaveHistory => '儲存瀏覽記錄';
@@ -47676,7 +48290,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '確定清理以下目錄中的原資料副本？目前目錄中的資料會保留，搬遷後發生變化的檔案不會被刪除。';
 
   @override
-  String get dataDirectoryMoving => '正在搬遷並驗證資料…請保持 Kelivo 開啟。';
+  String get dataDirectoryMoving => '正在搬遷並驗證資料…請保持 Nova 開啟。';
 
   @override
   String get dataDirectoryStartupFailed => '無法開啟資料目錄';
@@ -47716,7 +48330,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get dataDirectoryGenericError =>
-      '操作未完成。請檢查磁碟剩餘空間、資料夾權限，以及是否有其他 Kelivo 處理程序執行，然後重試。現有資料已保留。';
+      '操作未完成。請檢查磁碟剩餘空間、資料夾權限，以及是否有其他 Nova 處理程序執行，然後重試。現有資料已保留。';
 
   @override
   String get dataDirectoryCancelHint => '取消搬遷會保留目標目錄中已複製的檔案，你可以檢查後手動清理這些副本。';
@@ -47960,7 +48574,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get recoveryGuideBody =>
-      'Kelivo 暫時無法載入資料，已暫停操作。我們會尋找本機副本，供你選擇還原。現有檔案會保留。';
+      'Nova 暫時無法載入資料，已暫停操作。我們會尋找本機副本，供你選擇還原。現有檔案會保留。';
 
   @override
   String get recoverySpaceTitle => '需要一些儲存空間';
@@ -47981,7 +48595,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get recoveryRestoreRetryBody =>
-      '這次還原尚未完成，選取的副本已保留。可以重新檢查本機副本，或重新開啟 Kelivo 繼續。';
+      '這次還原尚未完成，選取的副本已保留。可以重新檢查本機副本，或重新開啟 Nova 繼續。';
 
   @override
   String recoverySpaceAmount(String required, String available) {
@@ -47990,7 +48604,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get recoveryCopiesNeedUpdate =>
-      '部分副本來自更新版本的 Kelivo，請升級 App 後再還原。這些副本仍然保留。';
+      '部分副本來自更新版本的 Nova，請升級 App 後再還原。這些副本仍然保留。';
 
   @override
   String get imageContextAllowRecall => '允許模型回讀歷史圖片';
@@ -48601,22 +49215,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String requestBudgetSingleError(int index, String actual, String limit) {
-    return 'Kelivo 本機預檢：本次請求第 $index 張圖片編碼後為 $actual，超過單張預算 $limit。';
+    return 'Nova 本機預檢：本次請求第 $index 張圖片編碼後為 $actual，超過單張預算 $limit。';
   }
 
   @override
   String requestBudgetTotalError(String actual, String limit) {
-    return 'Kelivo 本機預檢：圖片編碼後合計 $actual，超過圖片總預算 $limit。';
+    return 'Nova 本機預檢：圖片編碼後合計 $actual，超過圖片總預算 $limit。';
   }
 
   @override
   String requestBudgetCountError(String actual, int limit) {
-    return 'Kelivo 本機預檢：本次請求包含 $actual 張圖片，超過數量上限 $limit 張。';
+    return 'Nova 本機預檢：本次請求包含 $actual 張圖片，超過數量上限 $limit 張。';
   }
 
   @override
   String requestBudgetBodyError(String actual, String limit) {
-    return 'Kelivo 本機預檢：完整請求體為 $actual，超過請求體預算 $limit。';
+    return 'Nova 本機預檢：完整請求體為 $actual，超過請求體預算 $limit。';
   }
 
   @override
@@ -48812,21 +49426,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get desktopAutostartTitle => '開機時啟動';
 
   @override
-  String get desktopAutostartDescription => '登入這台電腦後自動啟動 Kelivo。';
+  String get desktopAutostartDescription => '登入這台電腦後自動啟動 Nova。';
 
   @override
   String get desktopAutostartHiddenTitle => '自動啟動後隱藏至系統匣';
 
   @override
   String get desktopAutostartHiddenDescription =>
-      '需要開啟開機時啟動及系統匣圖示。手動開啟 Kelivo 時仍會顯示視窗。';
+      '需要開啟開機時啟動及系統匣圖示。手動開啟 Nova 時仍會顯示視窗。';
 
   @override
   String get desktopAutostartUnsupported => '開機時啟動需要 macOS 13 或以上版本。';
 
   @override
-  String get desktopAutostartError =>
-      '無法套用啟動設定。請檢查系統啟動項目或登入項目中的 Kelivo 設定後再試一次。';
+  String get desktopAutostartError => '無法套用啟動設定。請檢查系統啟動項目或登入項目中的 Nova 設定後再試一次。';
 
   @override
   String get compressionOutputBudget => '總輸出上限（tokens）';
@@ -49234,7 +49847,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupAutoKeychainUnavailable =>
-      'Kelivo 暫時無法存取系統鑰匙圈來儲存或讀取備份密碼。你仍可手動備份。';
+      'Nova 暫時無法存取系統鑰匙圈來儲存或讀取備份密碼。你仍可手動備份。';
 
   @override
   String get backupAutoSucceeded => '已完成自動備份';
@@ -49270,12 +49883,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupMacKeychainNeedsUnlock =>
-      'macOS 無法解鎖登入鑰匙圈。請開啟「鑰匙串存取」，解鎖「登入」，再回到 Kelivo 重試。';
+      'macOS 無法解鎖登入鑰匙圈。請開啟「鑰匙串存取」，解鎖「登入」，再回到 Nova 重試。';
 
   @override
   String get backupMacOpenKeychainAccess => '開啟鑰匙圈存取';
 
   @override
   String get backupMacKeychainAccessDenied =>
-      'macOS 拒絕存取備份密碼。如果出現系統提示，請允許 Kelivo 存取。你也可以在「鑰匙串存取」中檢查預設鑰匙串和備份密碼項目的權限。';
+      'macOS 拒絕存取備份密碼。如果出現系統提示，請允許 Nova 存取。你也可以在「鑰匙串存取」中檢查預設鑰匙串和備份密碼項目的權限。';
 }

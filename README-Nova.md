@@ -1,37 +1,69 @@
 # Nova
 
-Nova 是基于 [Kelivo](https://github.com/Chevey339/kelivo) 的 Flutter LLM 聊天客户端。
+Nova 是基于 [Kelivo](https://github.com/Chevey339/kelivo) 的 Flutter LLM 聊天客户端，当前基于上游 **v1.3.1**。
 
 ## 与 Kelivo 的关系
 
-本项目保持 [AGPL-3.0](LICENSE) 许可证，遵循原项目条款。主要改动：
-- 品牌名称和 Android 包名（`fork.star.nova`）
-- 部分功能增强（见 CHANGELOG）
-- 定期合并上游更新
+- 许可证：沿用 [AGPL-3.0](LICENSE)。发布安装包就必须公开对应源码，并保留原作者署名。
+- 定期合并上游更新，所以 Nova 的改动尽量做成"小补丁"，不大面积改上游代码。
+- 上游文档：[README.md](README.md) / [README_ZH_CN.md](README_ZH_CN.md)
 
-上游文档：[README.md](README.md) / [README_ZH_CN.md](README_ZH_CN.md)
+## 包名和内部标识说明（重要）
+
+用户能看到的名字都是 **Nova**，但代码内部有一部分标识**故意保留**上游的 Kelivo 写法：
+
+| 位置 | 值 | 说明 |
+|---|---|---|
+| Android `applicationId`（安装包身份） | `fork.star.nova` | 已改。可以和 Kelivo、旧 Celix 同时装在一台手机上 |
+| Android `namespace` / Kotlin 包路径 | `com.psyche.kelivo` | **保留**。原生代码里有 `Java_com_psyche_kelivo_*` 这类 JNI 绑定名，改包路径必须同步改它们，风险高、以后合并上游也更难 |
+| OAuth 回调 scheme（Android / iOS） | `fork.star.nova` | 已改，避免和同机的 Kelivo 抢回调 |
+| Dart 包名（`import 'package:Kelivo/...'`） | `Kelivo` | **保留**。改它要动上千个文件 |
+| 数据库文件名 | `kelivo.db` | **保留**。备份格式依赖它，改了会破坏和 Kelivo 的备份互通 |
+| Windows 可执行文件名 | `nova.exe` | 已改（`windows/CMakeLists.txt` 的 `BINARY_NAME`）。上游 CI 安装脚本里写的是 `kelivo.exe`，以后用上游 CI 发版前要同步改 |
+| iOS / macOS bundle id、App Group | `psyche.kelivo` 等 | **暂时保留**。改了要重新配置 Apple 签名，等真的要发 iOS / macOS 版时再改 |
+
+换句话说：在 Android 系统里看到的包名是 `fork.star.nova`，但在源码里看到 `com.psyche.kelivo` 是正常的，不是漏改。
+
+## Nova 新增功能
+
+- **多 Key 增强**：Key 别名、价格倍率、单独的请求格式；按 Key 记录能用哪些模型；Key 被拒时自动换下一个。
+- **聊天中切换 Key**：输入框模型按钮旁的钥匙按钮。选中的 Key 在回复前出任何错，都会自动改用其他 Key。
+- **引导**（设置 → 引导）：
+  - 首次启动全屏欢迎页，可在引导页右上角"新手引导"重放；
+  - 手动添加供应商后询问"是否在使用中转站"，选"是"进入多 Key 和自动重试的分步引导；
+  - 聊天报错含"并发 / 频繁 / 429 / limit / 上游"时，询问是否快捷重试、开启自动重试、授权过载时自动换 Key；
+  - 各功能的说明文档在 `assets/guides/{zh,en}/`。
+- "不再提醒"的选择和"过载时自动换 Key"的授权**只保存在本机**（SharedPreferences），不进备份。
 
 ## 构建
 
-参考上游 README 的环境要求（Flutter 3.44.9+），然后：
+需要 Flutter 3.44.9 或更新的版本，然后：
 
 ```bash
 flutter pub get
 flutter gen-l10n
 flutter build apk --release --split-per-abi
-# Windows
 flutter build windows --release
 ```
 
+## 合并上游后要做的事
+
+上游的翻译文件会把文案改回 "Kelivo"，合并后重新跑一遍：
+
+```bash
+python tool/nova_brand_l10n.py Kelivo Nova
+flutter gen-l10n
+```
+
+脚本只替换翻译的"值"。QQ 群名、上游搜索服务名这类指向上游的条目会保持原样。
+
 ## 从旧版本迁移
 
-如果你使用过包名 `fork.star.celix` 的旧版本，需要：
-1. 旧版应用内导出备份（设置 → 备份）
-2. 安装 Nova（新包名，可与旧版共存）
-3. Nova 内导入备份
+如果你用过包名 `fork.star.celix` 的旧版 Celix：
+1. 在旧版里导出备份（设置 → 备份）；
+2. 安装 Nova，它是新包名，可以和旧版共存；
+3. 在 Nova 里导入备份。
 
-## 许可证与贡献
+## 贡献
 
-- 继承 Kelivo 的 AGPL-3.0 许可证
-- 欢迎提交 issue 和 PR
-- 贡献时请遵守 [CLAUDE.md](CLAUDE.md) 中的规范
+开发规范见 [CLAUDE.md](CLAUDE.md)。

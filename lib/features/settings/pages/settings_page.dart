@@ -37,6 +37,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/services/haptics.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
+import '../../guide/pages/guide_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -408,6 +409,18 @@ class SettingsPage extends StatelessWidget {
           header(l10n.settingsPageAboutSection),
           SectionCard(
             children: [
+              // Nova: Settings → Guides.
+              _iosNavRow(
+                context,
+                icon: Lucide.Compass,
+                label: l10n.novaGuidePageTitle,
+                onTap: () {
+                  Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => const GuidePage()));
+                },
+              ),
+              _iosDivider(context),
               _iosNavRow(
                 context,
                 icon: Lucide.BadgeInfo,

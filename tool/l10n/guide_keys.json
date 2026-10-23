@@ -1,0 +1,332 @@
+{
+  "novaPromptYes": {
+    "en": "Yes",
+    "zh": "是",
+    "zh_Hans": "是",
+    "zh_Hant": "是"
+  },
+  "novaPromptNo": {
+    "en": "No",
+    "zh": "否",
+    "zh_Hans": "否",
+    "zh_Hant": "否"
+  },
+  "novaPromptNeverShow": {
+    "en": "Don't show again",
+    "zh": "不再弹出",
+    "zh_Hans": "不再弹出",
+    "zh_Hant": "不再彈出"
+  },
+  "novaPromptNeverRemind": {
+    "en": "Don't remind me",
+    "zh": "不再提醒",
+    "zh_Hans": "不再提醒",
+    "zh_Hant": "不再提醒"
+  },
+  "novaPromptAuthorize": {
+    "en": "Allow",
+    "zh": "授权",
+    "zh_Hans": "授权",
+    "zh_Hant": "授權"
+  },
+  "novaWelcomeQuestion": {
+    "en": "Is this your first time using\nNova / Kelivo / RikkaHub / Chatbox?",
+    "zh": "您是否第一次使用\nNova / Kelivo / RikkaHub / Chatbox？",
+    "zh_Hans": "您是否第一次使用\nNova / Kelivo / RikkaHub / Chatbox？",
+    "zh_Hant": "您是否第一次使用\nNova / Kelivo / RikkaHub / Chatbox？"
+  },
+  "novaWelcomeNewbie": {
+    "en": "I'm new here",
+    "zh": "我是新手",
+    "zh_Hans": "我是新手",
+    "zh_Hant": "我是新手"
+  },
+  "novaWelcomeNewbieSub": {
+    "en": "Start the NOVA guide",
+    "zh": "进入 NOVA 引导",
+    "zh_Hans": "进入 NOVA 引导",
+    "zh_Hant": "進入 NOVA 引導"
+  },
+  "novaWelcomeVeteran": {
+    "en": "I know my way around",
+    "zh": "我是老手",
+    "zh_Hans": "我是老手",
+    "zh_Hant": "我是老手"
+  },
+  "novaWelcomeVeteranSub": {
+    "en": "You're SuperNova",
+    "zh": "You're SuperNova",
+    "zh_Hans": "You're SuperNova",
+    "zh_Hant": "You're SuperNova"
+  },
+  "novaWelcomeDoneTitle": {
+    "en": "You're all set",
+    "zh": "一切就绪",
+    "zh_Hans": "一切就绪",
+    "zh_Hant": "一切就緒"
+  },
+  "novaWelcomeDoneBody": {
+    "en": "The full beginner tutorial is on its way. Meanwhile, Settings → Guides explains each feature, and you can replay this welcome from there any time.",
+    "zh": "完整的新手教程还在路上。在此之前，可以在 设置 → 引导 里查看各项功能的说明，也可以随时从那里重放这段引导。",
+    "zh_Hans": "完整的新手教程还在路上。在此之前，可以在 设置 → 引导 里查看各项功能的说明，也可以随时从那里重放这段引导。",
+    "zh_Hant": "完整的新手教學還在路上。在此之前，可以在 設定 → 引導 裡查看各項功能的說明，也可以隨時從那裡重播這段引導。"
+  },
+  "novaWelcomeDoneStep1": {
+    "en": "Add a provider and your API key",
+    "zh": "添加供应商并填入 API Key",
+    "zh_Hans": "添加供应商并填入 API Key",
+    "zh_Hant": "新增供應商並填入 API Key"
+  },
+  "novaWelcomeDoneStep2": {
+    "en": "Pick a model at the bottom of the chat",
+    "zh": "在聊天输入框下方选择模型",
+    "zh_Hans": "在聊天输入框下方选择模型",
+    "zh_Hant": "在聊天輸入框下方選擇模型"
+  },
+  "novaWelcomeDoneStep3": {
+    "en": "Say hello",
+    "zh": "开始第一次对话",
+    "zh_Hans": "开始第一次对话",
+    "zh_Hant": "開始第一次對話"
+  },
+  "novaWelcomeDoneButton": {
+    "en": "Start using Nova",
+    "zh": "开始使用 Nova",
+    "zh_Hans": "开始使用 Nova",
+    "zh_Hant": "開始使用 Nova"
+  },
+  "novaGuidePageTitle": {
+    "en": "Guides",
+    "zh": "引导",
+    "zh_Hans": "引导",
+    "zh_Hant": "引導"
+  },
+  "novaGuideReplayButton": {
+    "en": "Welcome guide",
+    "zh": "新手引导",
+    "zh_Hans": "新手引导",
+    "zh_Hant": "新手引導"
+  },
+  "novaGuideSectionTopics": {
+    "en": "Topics",
+    "zh": "功能说明",
+    "zh_Hans": "功能说明",
+    "zh_Hant": "功能說明"
+  },
+  "novaGuideSectionPrompts": {
+    "en": "Prompts & permissions",
+    "zh": "提示与授权",
+    "zh_Hans": "提示与授权",
+    "zh_Hant": "提示與授權"
+  },
+  "novaGuideResetPrompts": {
+    "en": "Reset \"don't show\" choices",
+    "zh": "重置所有\"不再提醒\"",
+    "zh_Hans": "重置所有\"不再提醒\"",
+    "zh_Hant": "重設所有「不再提醒」"
+  },
+  "novaGuideResetPromptsSubtitle": {
+    "en": "Hidden prompts will appear again",
+    "zh": "被关掉的提示会重新出现",
+    "zh_Hans": "被关掉的提示会重新出现",
+    "zh_Hant": "被關掉的提示會重新出現"
+  },
+  "novaGuideResetPromptsDone": {
+    "en": "Prompts will show again",
+    "zh": "提示已恢复",
+    "zh_Hans": "提示已恢复",
+    "zh_Hant": "提示已恢復"
+  },
+  "novaGuideMultiKeyTitle": {
+    "en": "Multi-key mode",
+    "zh": "多 Key 模式",
+    "zh_Hans": "多 Key 模式",
+    "zh_Hant": "多 Key 模式"
+  },
+  "novaGuideMultiKeySubtitle": {
+    "en": "Several keys per provider, rotated and swapped automatically",
+    "zh": "一个供应商配多个 Key，自动轮换和回退",
+    "zh_Hans": "一个供应商配多个 Key，自动轮换和回退",
+    "zh_Hant": "一個供應商配多個 Key，自動輪換和回退"
+  },
+  "novaGuideAutoRetryTitle": {
+    "en": "Auto-retry",
+    "zh": "自动重试",
+    "zh_Hans": "自动重试",
+    "zh_Hant": "自動重試"
+  },
+  "novaGuideAutoRetrySubtitle": {
+    "en": "Try again by itself when a request fails",
+    "zh": "请求失败时自动再试几次",
+    "zh_Hans": "请求失败时自动再试几次",
+    "zh_Hant": "請求失敗時自動再試幾次"
+  },
+  "novaGuideKeySwitchTitle": {
+    "en": "Switch keys in chat",
+    "zh": "在聊天中切换 Key",
+    "zh_Hans": "在聊天中切换 Key",
+    "zh_Hant": "在聊天中切換 Key"
+  },
+  "novaGuideKeySwitchSubtitle": {
+    "en": "Pick which key answers, from the input bar",
+    "zh": "在输入框旁指定用哪个 Key",
+    "zh_Hans": "在输入框旁指定用哪个 Key",
+    "zh_Hant": "在輸入框旁指定用哪個 Key"
+  },
+  "novaGuideOverloadTitle": {
+    "en": "Overload & automatic key switch",
+    "zh": "线路过载与自动换 Key",
+    "zh_Hans": "线路过载与自动换 Key",
+    "zh_Hant": "線路過載與自動換 Key"
+  },
+  "novaGuideOverloadSubtitle": {
+    "en": "What happens when a relay is busy or rate limited",
+    "zh": "中转站繁忙或限流时会发生什么",
+    "zh_Hans": "中转站繁忙或限流时会发生什么",
+    "zh_Hant": "中轉站繁忙或限流時會發生什麼"
+  },
+  "novaGuideNext": {
+    "en": "Next",
+    "zh": "下一步",
+    "zh_Hans": "下一步",
+    "zh_Hant": "下一步"
+  },
+  "novaGuideBack": {
+    "en": "Back",
+    "zh": "上一步",
+    "zh_Hans": "上一步",
+    "zh_Hant": "上一步"
+  },
+  "novaGuideDone": {
+    "en": "Done",
+    "zh": "完成",
+    "zh_Hans": "完成",
+    "zh_Hant": "完成"
+  },
+  "novaGuideEnableMultiKey": {
+    "en": "Turn on multi-key mode",
+    "zh": "开启多 Key 模式",
+    "zh_Hans": "开启多 Key 模式",
+    "zh_Hant": "開啟多 Key 模式"
+  },
+  "novaGuideMultiKeyStep1Title": {
+    "en": "What it does",
+    "zh": "这是什么",
+    "zh_Hans": "这是什么",
+    "zh_Hant": "這是什麼"
+  },
+  "novaGuideMultiKeyStep1Body": {
+    "en": "Relays often give you several keys (different groups, different prices). Multi-key mode stores them all under one provider and picks one for each request.",
+    "zh": "中转站通常会给你多个 Key（不同分组、不同倍率）。多 Key 模式把它们都存在同一个供应商下，每次请求自动挑一个来用。",
+    "zh_Hans": "中转站通常会给你多个 Key（不同分组、不同倍率）。多 Key 模式把它们都存在同一个供应商下，每次请求自动挑一个来用。",
+    "zh_Hant": "中轉站通常會給你多個 Key（不同分組、不同倍率）。多 Key 模式把它們都存在同一個供應商下，每次請求自動挑一個來用。"
+  },
+  "novaGuideMultiKeyStep2Title": {
+    "en": "Add and label keys",
+    "zh": "添加并标注 Key",
+    "zh_Hans": "添加并标注 Key",
+    "zh_Hant": "新增並標註 Key"
+  },
+  "novaGuideMultiKeyStep2Body": {
+    "en": "Open \"Manage Keys\" in the provider settings to add keys and give them a name, price multiplier and request format. When you tap \"Fetch\" to load models, Nova remembers which key can use which model.",
+    "zh": "在供应商设置里打开「多Key管理」，可以添加 Key，并设置别名、倍率和请求格式。点「获取」拉取模型时，Nova 会记住每个 Key 能用哪些模型。",
+    "zh_Hans": "在供应商设置里打开「多Key管理」，可以添加 Key，并设置别名、倍率和请求格式。点「获取」拉取模型时，Nova 会记住每个 Key 能用哪些模型。",
+    "zh_Hant": "在供應商設定裡打開「多Key管理」，可以新增 Key，並設定別名、倍率和請求格式。點「取得」拉取模型時，Nova 會記住每個 Key 能用哪些模型。"
+  },
+  "novaGuideMultiKeyStep3Title": {
+    "en": "Switch any time",
+    "zh": "随时切换",
+    "zh_Hans": "随时切换",
+    "zh_Hant": "隨時切換"
+  },
+  "novaGuideMultiKeyStep3Body": {
+    "en": "The key button next to the model button in the chat lets you choose a key. If it fails before answering, Nova moves on to the other keys.",
+    "zh": "聊天输入框里模型按钮旁的钥匙按钮可以指定用哪个 Key。它在回复前出错时，Nova 会自动改用其他 Key。",
+    "zh_Hans": "聊天输入框里模型按钮旁的钥匙按钮可以指定用哪个 Key。它在回复前出错时，Nova 会自动改用其他 Key。",
+    "zh_Hant": "聊天輸入框裡模型按鈕旁的鑰匙按鈕可以指定用哪個 Key。它在回覆前出錯時，Nova 會自動改用其他 Key。"
+  },
+  "novaGuideAutoRetryStep1Title": {
+    "en": "What it does",
+    "zh": "这是什么",
+    "zh_Hans": "这是什么",
+    "zh_Hant": "這是什麼"
+  },
+  "novaGuideAutoRetryStep1Body": {
+    "en": "Relays sometimes hit rate limits, too many concurrent requests or a busy upstream. With auto-retry on, a request that fails before any output waits a moment and tries again.",
+    "zh": "中转站偶尔会遇到限流、并发过高或上游繁忙。开启自动重试后，请求在还没有输出内容时失败，会等一会儿再自动重试。",
+    "zh_Hans": "中转站偶尔会遇到限流、并发过高或上游繁忙。开启自动重试后，请求在还没有输出内容时失败，会等一会儿再自动重试。",
+    "zh_Hant": "中轉站偶爾會遇到限流、並發過高或上游繁忙。開啟自動重試後，請求在還沒有輸出內容時失敗，會等一會兒再自動重試。"
+  },
+  "novaGuideAutoRetryStep2Title": {
+    "en": "Fine-tune it",
+    "zh": "可以调整什么",
+    "zh_Hans": "可以调整什么",
+    "zh_Hant": "可以調整什麼"
+  },
+  "novaGuideAutoRetryStep2Body": {
+    "en": "Settings → Preferences → Auto Retry sets the number of tries, the waiting time and the trigger words. Errors like low balance or an invalid key are never retried.",
+    "zh": "在 设置 → 偏好设置 → 自动重试 里可以修改重试次数、等待时间和触发关键字。余额不足、Key 无效这类错误不会重试。",
+    "zh_Hans": "在 设置 → 偏好设置 → 自动重试 里可以修改重试次数、等待时间和触发关键字。余额不足、Key 无效这类错误不会重试。",
+    "zh_Hant": "在 設定 → 偏好設定 → 自動重試 裡可以修改重試次數、等待時間和觸發關鍵字。餘額不足、Key 無效這類錯誤不會重試。"
+  },
+  "novaRelayPromptTitle": {
+    "en": "Are you using a relay?",
+    "zh": "您是否在使用中转站？",
+    "zh_Hans": "您是否在使用中转站？",
+    "zh_Hant": "您是否在使用中轉站？"
+  },
+  "novaRelayPromptBody": {
+    "en": "A few settings can make relays easier to use.",
+    "zh": "一些设置可能会帮助您更便捷地使用。",
+    "zh_Hans": "一些设置可能会帮助您更便捷地使用。",
+    "zh_Hant": "一些設定可能會幫助您更便捷地使用。"
+  },
+  "novaOverloadPromptTitle": {
+    "en": "The line may be overloaded",
+    "zh": "线路可能过载",
+    "zh_Hans": "线路可能过载",
+    "zh_Hant": "線路可能過載"
+  },
+  "novaOverloadPromptBody": {
+    "en": "Your provider may be overloaded or rate limiting right now. Retry now?",
+    "zh": "您所使用的供应商当前可能出现了线路过载/限流等问题，是否快捷重试？",
+    "zh_Hans": "您所使用的供应商当前可能出现了线路过载/限流等问题，是否快捷重试？",
+    "zh_Hant": "您所使用的供應商目前可能出現了線路過載/限流等問題，是否快捷重試？"
+  },
+  "novaAutoRetryPromptBody": {
+    "en": "You can try turning on auto-retry.",
+    "zh": "您可以尝试打开自动重试。",
+    "zh_Hans": "您可以尝试打开自动重试。",
+    "zh_Hant": "您可以嘗試打開自動重試。"
+  },
+  "novaKeySwitchPromptTitle": {
+    "en": "Switch keys automatically",
+    "zh": "自动切换 Key",
+    "zh_Hans": "自动切换 Key",
+    "zh_Hant": "自動切換 Key"
+  },
+  "novaKeySwitchPromptBody": {
+    "en": "When this happens, may Nova switch to another key automatically?",
+    "zh": "当遇到此类情况时，您是否允许 Nova 自动切换到其他 Key？",
+    "zh_Hans": "当遇到此类情况时，您是否允许 Nova 自动切换到其他 Key？",
+    "zh_Hant": "當遇到此類情況時，您是否允許 Nova 自動切換到其他 Key？"
+  },
+  "novaKeySwitchToast": {
+    "en": "No problem — you can revoke or grant this in Settings any time",
+    "zh": "没关系，您随时可以进入设置撤销或重新授权",
+    "zh_Hans": "没关系，您随时可以进入设置撤销或重新授权",
+    "zh_Hant": "沒關係，您隨時可以進入設定撤銷或重新授權"
+  },
+  "novaOverloadKeySwitchLabel": {
+    "en": "Switch keys on overload",
+    "zh": "过载时自动切换 Key",
+    "zh_Hans": "过载时自动切换 Key",
+    "zh_Hant": "過載時自動切換 Key"
+  },
+  "novaOverloadKeySwitchSubtitle": {
+    "en": "Also use another key when the error mentions concurrency, upstream or limits (multi-key mode only)",
+    "zh": "报错提到\"并发\"\"上游\"\"limit\"等时，也改用其他 Key（仅多 Key 模式）",
+    "zh_Hans": "报错提到\"并发\"\"上游\"\"limit\"等时，也改用其他 Key（仅多 Key 模式）",
+    "zh_Hant": "報錯提到「並發」「上游」「limit」等時，也改用其他 Key（僅多 Key 模式）"
+  }
+}

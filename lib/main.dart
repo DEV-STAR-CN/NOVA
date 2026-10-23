@@ -122,6 +122,8 @@ import 'core/services/browser/browser_workspace_resources.dart';
 import 'core/services/workspace/workspace_file_access.dart';
 import 'core/services/workspace/workspace_paths.dart';
 import 'core/services/conversation_tool_permissions.dart';
+import 'features/guide/pages/nova_welcome_page.dart';
+import 'features/guide/services/nova_prefs.dart';
 
 final RouteObserver<ModalRoute<dynamic>> routeObserver =
     RouteObserver<ModalRoute<dynamic>>();
@@ -505,6 +507,15 @@ Future<void> main(List<String> arguments) async {
         // Best-effort trim of archived restore runs after a few cold starts.
         unawaited(_pruneRestoreArchive(appDataDirectory));
         unawaited(ModelCatalogService.instance.maybeAutoRefresh());
+        // Nova: guide flags and the overload key-switch permission (device-local).
+        final novaLocal = await SharedPreferences.getInstance();
+        NovaPrefs.instance.attach(
+          NovaPrefsStore(
+            getBool: novaLocal.getBool,
+            setBool: novaLocal.setBool,
+            remove: novaLocal.remove,
+          ),
+        );
         // Enable edge-to-edge to allow content under system bars (Android)
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
         // Start app (Flutter log capture is toggleable and off by default)
@@ -610,7 +621,7 @@ Future<void> _initRestoreFailureWindow() async {
       return;
     }
     await windowManager.waitUntilReadyToShow(
-      const WindowOptions(title: 'Kelivo'),
+      const WindowOptions(title: 'Nova'),
       () async {
         await windowManager.show();
         await windowManager.focus();
@@ -635,7 +646,7 @@ class _RestoreProgressApp extends StatelessWidget {
     final palette = ThemePalettes.defaultPalette;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Kelivo',
+      title: 'Nova',
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: buildLightThemeForScheme(palette.light),
@@ -666,7 +677,7 @@ class _RestoreFailureApp extends StatelessWidget {
     final palette = ThemePalettes.defaultPalette;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Kelivo',
+      title: 'Nova',
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: buildLightThemeForScheme(palette.light),
@@ -700,7 +711,7 @@ Future<void> _initDesktopWindow() async {
             false);
     // Initialize and show desktop window with persisted size/position
     await DesktopWindowController.instance.initializeAndShow(
-      title: 'Kelivo',
+      title: 'Nova',
       linuxHideTitleBar: linuxHideTitleBar,
       show: !DesktopStartupService.deferWindow,
     );
@@ -781,7 +792,7 @@ class MigrationApp extends StatelessWidget {
     final palette = ThemePalettes.defaultPalette;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Kelivo',
+      title: 'Nova',
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: buildLightThemeForScheme(palette.light),
@@ -1238,7 +1249,7 @@ class MyApp extends StatelessWidget {
               // debugPrint('[Theme/App] Dark scaffoldBg=${dark.colorScheme.surface.value.toRadixString(16)} card≈${dark.colorScheme.surface.value.toRadixString(16)} shadow=${dark.colorScheme.shadow.value.toRadixString(16)}');
               return MaterialApp(
                 debugShowCheckedModeBanner: false,
-                title: 'Kelivo',
+                title: 'Nova',
                 navigatorKey: rootNavigatorKey,
                 // App UI language; null = follow system (respects iOS per-app language)
                 locale: settings.appLocaleForMaterialApp,
@@ -1250,7 +1261,7 @@ class MyApp extends StatelessWidget {
                 navigatorObservers: <NavigatorObserver>[routeObserver],
                 home: RestoreOutcomeNotice(
                   outcome: restoreOutcome,
-                  child: _selectHome(),
+                  child: NovaWelcomeGate(child: _selectHome()),
                 ),
                 builder: (ctx, child) {
                   final appTheme = Theme.of(ctx);

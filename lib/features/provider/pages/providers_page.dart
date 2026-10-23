@@ -28,6 +28,7 @@ import '../widgets/provider_group_select_sheet.dart';
 import '../../../utils/provider_grouping_logic.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
+import '../../guide/widgets/nova_prompts.dart' show maybeShowRelayPrompt;
 
 class ProvidersPage extends StatefulWidget {
   const ProvidersPage({super.key});
@@ -98,6 +99,8 @@ class _ProvidersPageState extends State<ProvidersPage> {
       message: l10n.providersPageProviderAddedSnackbar,
       type: NotificationType.success,
     );
+    // Nova: offer the relay guides for providers added by hand.
+    await maybeShowRelayPrompt(context, createdKey);
   }
 
   @override

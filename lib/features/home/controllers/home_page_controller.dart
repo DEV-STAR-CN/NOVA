@@ -78,6 +78,7 @@ import '../utils/chat_layout_constants.dart';
 import '../widgets/chat_input_bar.dart';
 import '../widgets/share_destination_sheet.dart';
 import '../../model/widgets/model_select_sheet.dart';
+import '../../guide/widgets/nova_prompts.dart' show maybeShowOverloadPrompt;
 
 /// Translation data for UI state (expanded/collapsed).
 class TranslationData {
@@ -977,6 +978,7 @@ class HomePageController extends ChangeNotifier {
             ? () => showCompressionErrorDetails(_context, error)
             : null,
       );
+      _offerOverloadRetry(error);
     };
     _viewModel.onWarning = (warning) {
       final l10n = AppLocalizations.of(_context)!;
@@ -1035,6 +1037,25 @@ class HomePageController extends ChangeNotifier {
       return l10n.contextBudgetExceeded;
     }
     return '${l10n.generationInterrupted}: $error';
+  }
+
+  // Nova: when the failure looks like overload or rate limiting, offer a
+  // quick retry of the failed reply (see nova_prompts.dart). The error only
+  // arrives as text, so the reply is identified by its content (a reply that
+  // failed before any output holds exactly the error text). Failures in
+  // another conversation, or after partial output, are left alone.
+  void _offerOverloadRetry(String error) {
+    if (messages.isEmpty) return;
+    final failed = messages.last;
+    if (failed.role != 'assistant' || failed.content != error) return;
+    unawaited(
+      maybeShowOverloadPrompt(
+        _context,
+        error: error,
+        providerKey: failed.providerId,
+        retry: () => regenerateAtMessage(failed),
+      ),
+    );
   }
 
   void _initializeScrollController() {

@@ -772,6 +772,9 @@ class _DesktopProvidersBodyState extends State<_DesktopProvidersBody> {
                           _selectedKey = created;
                           _showDetail = true;
                         });
+                        // Nova: offer the relay guides for providers added by hand.
+                        if (!context.mounted) return;
+                        await maybeShowRelayPrompt(context, created);
                       }
                     },
                   ),
@@ -3998,7 +4001,9 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
 
   bool _supportsClaudePromptCaching(ProviderConfig cfg, ProviderKind kind) {
     return kind == ProviderKind.claude ||
-        (kind == ProviderKind.openai && _isOpenRouter(cfg));
+        (kind == ProviderKind.openai && _isOpenRouter(cfg)) ||
+        // Nova: a key may send with the Anthropic protocol on its own.
+        hasAnthropicFormatKey(cfg);
   }
 
   Future<void> _showMultiKeyDialog(BuildContext context) async {
@@ -4017,6 +4022,19 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
           );
           final km = (old.keyManagement ?? const KeyManagementConfig())
               .copyWith(strategy: s);
+          await sp.setProviderConfig(
+            widget.providerKey,
+            old.copyWith(keyManagement: km),
+          );
+        }
+
+        Future<void> savePinnedKey(String? keyId) async {
+          final old = sp.getProviderConfig(
+            widget.providerKey,
+            defaultName: widget.displayName,
+          );
+          final km = (old.keyManagement ?? const KeyManagementConfig())
+              .withSelectedKeyId(keyId);
           await sp.setProviderConfig(
             widget.providerKey,
             old.copyWith(keyManagement: km),
@@ -4050,13 +4068,14 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
           String modelId,
           ApiKeyConfig key,
         ) async {
-          // Force using the specific key by disabling multi-key selection
-          final cfg2 = baseCfg.copyWith(
-            apiKey: key.key,
-            multiKeyEnabled: false,
-            apiKeys: const [],
+          // Force using the specific key (and its own request format) on a
+          // model this key can see, so a narrow relay group is not misread as
+          // a broken key.
+          final cfg2 = configForKey(baseCfg, key).copyWith(apiKeys: const []);
+          await ProviderManager.testConnection(
+            cfg2,
+            ModelKeyGrouping.testModelForKey(baseCfg, key.id, modelId),
           );
-          await ProviderManager.testConnection(cfg2, modelId);
         }
 
         Future<void> testKeysAndSave(
@@ -4253,6 +4272,15 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
           final aliasCtrl = TextEditingController(text: k.name ?? '');
           final keyCtrl = TextEditingController(text: k.key);
           final priCtrl = TextEditingController(text: k.priority.toString());
+          final multCtrl = TextEditingController(
+            text: k.multiplier == null
+                ? ''
+                : ApiKeyLabel.formatMultiplier(
+                    k.multiplier,
+                  ).replaceAll('×', ''),
+          );
+          var format = k.requestFormat;
+          String? errorText;
           final res = await showDialog<ApiKeyConfig?>(
             context: dctx,
             barrierDismissible: true,
@@ -4331,6 +4359,60 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                   cc,
                                 ).copyWith(hintText: '1-10'),
                               ),
+                              const SizedBox(height: 12),
+                              _sectionLabel(cc, l10n2.multiKeyPageMultiplier),
+                              const SizedBox(height: 6),
+                              TextField(
+                                controller: multCtrl,
+                                style: TextStyle(fontSize: 13),
+                                decoration: _inputDecoration(
+                                  cc,
+                                ).copyWith(hintText: '1.5'),
+                              ),
+                              const SizedBox(height: 12),
+                              _sectionLabel(
+                                cc,
+                                l10n2.multiKeyPageRequestFormat,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                l10n2.multiKeyPageRequestFormatHint,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: cs2.onSurface.withValues(alpha: 0.6),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 8,
+                                children: [
+                                  for (final f in <KeyRequestFormat?>[
+                                    null,
+                                    ...KeyRequestFormat.values,
+                                  ])
+                                    ChoiceChip(
+                                      label: Text(
+                                        f == null
+                                            ? l10n2
+                                                  .multiKeyPageRequestFormatFollow
+                                            : ApiKeyLabel.requestFormatLabel(f),
+                                      ),
+                                      selected: format == f,
+                                      onSelected: (_) =>
+                                          setCC(() => format = f),
+                                    ),
+                                ],
+                              ),
+                              if (errorText != null) ...[
+                                const SizedBox(height: 10),
+                                Text(
+                                  errorText!,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: cs2.error,
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 14),
                               Align(
                                 alignment: Alignment.centerRight,
@@ -4338,19 +4420,35 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                   label: l10n2.multiKeyPageEdit,
                                   filled: true,
                                   onTap: () {
+                                    final alias = aliasCtrl.text.trim();
+                                    if (!ApiKeyLabel.isValidName(alias)) {
+                                      setCC(
+                                        () => errorText =
+                                            l10n2.multiKeyPageAliasTooLong,
+                                      );
+                                      return;
+                                    }
+                                    final multText = multCtrl.text.trim();
+                                    final mult = ApiKeyLabel.parseMultiplier(
+                                      multText,
+                                    );
+                                    if (multText.isNotEmpty && mult == null) {
+                                      setCC(
+                                        () => errorText =
+                                            l10n2.multiKeyPageMultiplierInvalid,
+                                      );
+                                      return;
+                                    }
                                     final p =
                                         int.tryParse(priCtrl.text.trim()) ??
                                         k.priority;
-                                    final clamped = p.clamp(1, 10);
                                     Navigator.of(c2).pop(
-                                      k.copyWith(
-                                        name: aliasCtrl.text.trim().isEmpty
-                                            ? null
-                                            : aliasCtrl.text.trim(),
+                                      k.withLabel(
+                                        name: alias.isEmpty ? null : alias,
+                                        multiplier: mult,
                                         key: keyCtrl.text.trim(),
-                                        priority: clamped,
-                                        updatedAt: DateTime.now()
-                                            .millisecondsSinceEpoch,
+                                        priority: p.clamp(1, 10),
+                                        requestFormat: format,
                                       ),
                                     );
                                   },
@@ -4445,6 +4543,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                 final currentStrat =
                     cfg2.keyManagement?.strategy ??
                     LoadBalanceStrategy.roundRobin;
+                final pinnedKeyId = cfg2.keyManagement?.selectedKeyId;
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -4531,6 +4630,58 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                               value: currentStrat,
                               onChanged: (s) async {
                                 await saveStrategy(s);
+                                setD(() {});
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Tooltip(
+                              message: l10n.multiKeyPagePinnedKeyHint,
+                              child: Text(
+                                l10n.multiKeyPagePinnedKey,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: cs.onSurface.withValues(alpha: 0.9),
+                                  fontWeight: AppFontWeights.semibold,
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 220,
+                            // '' = automatic (no pinned key).
+                            child: DesktopSelectDropdown<String>(
+                              value:
+                                  keyList.any(
+                                    (k) => k.id == pinnedKeyId && k.isEnabled,
+                                  )
+                                  ? pinnedKeyId!
+                                  : '',
+                              options: [
+                                DesktopSelectOption(
+                                  value: '',
+                                  label: l10n.multiKeyPagePinnedKeyAuto,
+                                ),
+                                for (final k in keyList.where(
+                                  (k) => k.isEnabled,
+                                ))
+                                  DesktopSelectOption(
+                                    value: k.id,
+                                    label: ApiKeyLabel.displayName(
+                                      k.name,
+                                      k.key,
+                                    ),
+                                  ),
+                              ],
+                              onSelected: (id) async {
+                                await savePinnedKey(id.isEmpty ? null : id);
                                 setD(() {});
                               },
                             ),
@@ -6765,14 +6916,37 @@ class _DesktopKeyRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: AppFontWeights.semibold,
-                  ),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: AppFontWeights.semibold,
+                        ),
+                      ),
+                    ),
+                    for (final tag in ApiKeyLabel.badges(keyConfig)) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cs.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          tag,
+                          style: TextStyle(color: cs.primary, fontSize: 11),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               const SizedBox(width: 8),

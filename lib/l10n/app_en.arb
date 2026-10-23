@@ -77,7 +77,7 @@
   "storageSpaceCategoryRestoreTraces": "Restore Traces",
   "storageSpaceCategoryDisplacedDatabases": "Set-Aside Databases",
   "storageSpaceSubDisplacedDatabases": "Kept before an automatic rebuild",
-  "storageSpaceClearDisplacedDatabasesConfirmMessage": "Delete these set-aside databases? Kelivo kept them when it rebuilt its database, and they may be the only surviving copy of those chats and settings. This cannot be undone.",
+  "storageSpaceClearDisplacedDatabasesConfirmMessage": "Delete these set-aside databases? Nova kept them when it rebuilt its database, and they may be the only surviving copy of those chats and settings. This cannot be undone.",
   "storageSpaceRestoreTracesHint": "Previous data snapshots kept after completed restores. Clearing them does not affect the current app data.",
   "storageSpaceClearRestoreTracesButton": "Clear Restore Traces",
   "storageSpaceClearDisplacedDatabasesButton": "Delete Set-Aside Databases",
@@ -548,6 +548,72 @@
   "multiKeyPageCancel": "Cancel",
   "multiKeyPageSave": "Save",
   "multiKeyPageDelete": "Delete",
+  "novaPromptYes": "Yes",
+  "novaPromptNo": "No",
+  "novaPromptNeverShow": "Don't show again",
+  "novaPromptNeverRemind": "Don't remind me",
+  "novaPromptAuthorize": "Allow",
+  "novaWelcomeQuestion": "Is this your first time using\nNova / Nova / RikkaHub / Chatbox?",
+  "novaWelcomeNewbie": "I'm new here",
+  "novaWelcomeNewbieSub": "Start the NOVA guide",
+  "novaWelcomeVeteran": "I know my way around",
+  "novaWelcomeVeteranSub": "You're SuperNova",
+  "novaWelcomeDoneTitle": "You're all set",
+  "novaWelcomeDoneBody": "The full beginner tutorial is on its way. Meanwhile, Settings → Guides explains each feature, and you can replay this welcome from there any time.",
+  "novaWelcomeDoneStep1": "Add a provider and your API key",
+  "novaWelcomeDoneStep2": "Pick a model at the bottom of the chat",
+  "novaWelcomeDoneStep3": "Say hello",
+  "novaWelcomeDoneButton": "Start using Nova",
+  "novaGuidePageTitle": "Guides",
+  "novaGuideReplayButton": "Welcome guide",
+  "novaGuideSectionTopics": "Topics",
+  "novaGuideSectionPrompts": "Prompts & permissions",
+  "novaGuideResetPrompts": "Reset \"don't show\" choices",
+  "novaGuideResetPromptsSubtitle": "Hidden prompts will appear again",
+  "novaGuideResetPromptsDone": "Prompts will show again",
+  "novaGuideMultiKeyTitle": "Multi-key mode",
+  "novaGuideMultiKeySubtitle": "Several keys per provider, rotated and swapped automatically",
+  "novaGuideAutoRetryTitle": "Auto-retry",
+  "novaGuideAutoRetrySubtitle": "Try again by itself when a request fails",
+  "novaGuideKeySwitchTitle": "Switch keys in chat",
+  "novaGuideKeySwitchSubtitle": "Pick which key answers, from the input bar",
+  "novaGuideOverloadTitle": "Overload & automatic key switch",
+  "novaGuideOverloadSubtitle": "What happens when a relay is busy or rate limited",
+  "novaGuideNext": "Next",
+  "novaGuideBack": "Back",
+  "novaGuideDone": "Done",
+  "novaGuideEnableMultiKey": "Turn on multi-key mode",
+  "novaGuideMultiKeyStep1Title": "What it does",
+  "novaGuideMultiKeyStep1Body": "Relays often give you several keys (different groups, different prices). Multi-key mode stores them all under one provider and picks one for each request.",
+  "novaGuideMultiKeyStep2Title": "Add and label keys",
+  "novaGuideMultiKeyStep2Body": "Open \"Manage Keys\" in the provider settings to add keys and give them a name, price multiplier and request format. When you tap \"Fetch\" to load models, Nova remembers which key can use which model.",
+  "novaGuideMultiKeyStep3Title": "Switch any time",
+  "novaGuideMultiKeyStep3Body": "The key button next to the model button in the chat lets you choose a key. If it fails before answering, Nova moves on to the other keys.",
+  "novaGuideAutoRetryStep1Title": "What it does",
+  "novaGuideAutoRetryStep1Body": "Relays sometimes hit rate limits, too many concurrent requests or a busy upstream. With auto-retry on, a request that fails before any output waits a moment and tries again.",
+  "novaGuideAutoRetryStep2Title": "Fine-tune it",
+  "novaGuideAutoRetryStep2Body": "Settings → Preferences → Auto Retry sets the number of tries, the waiting time and the trigger words. Errors like low balance or an invalid key are never retried.",
+  "novaRelayPromptTitle": "Are you using a relay?",
+  "novaRelayPromptBody": "A few settings can make relays easier to use.",
+  "novaOverloadPromptTitle": "The line may be overloaded",
+  "novaOverloadPromptBody": "Your provider may be overloaded or rate limiting right now. Retry now?",
+  "novaAutoRetryPromptBody": "You can try turning on auto-retry.",
+  "novaKeySwitchPromptTitle": "Switch keys automatically",
+  "novaKeySwitchPromptBody": "When this happens, may Nova switch to another key automatically?",
+  "novaKeySwitchToast": "No problem — you can revoke or grant this in Settings any time",
+  "novaOverloadKeySwitchLabel": "Switch keys on overload",
+  "novaOverloadKeySwitchSubtitle": "Also use another key when the error mentions concurrency, upstream or limits (multi-key mode only)",
+  "chatInputBarSwitchKeyTooltip": "Switch API key",
+  "chatInputBarSwitchKeyHint": "If the chosen key fails, the other keys are tried automatically.",
+  "multiKeyPageRequestFormatFollow": "Same as provider",
+  "multiKeyPagePinnedKey": "Preferred key",
+  "multiKeyPagePinnedKeyAuto": "Automatic",
+  "multiKeyPagePinnedKeyHint": "The preferred key is tried first; other keys are used if it fails or is disabled.",
+  "multiKeyPageMultiplier": "Price multiplier (0–10, optional)",
+  "multiKeyPageMultiplierInvalid": "Multiplier must be a number between 0 and 10",
+  "multiKeyPageAliasTooLong": "Alias can be at most 10 characters",
+  "multiKeyPageRequestFormat": "Request format",
+  "multiKeyPageRequestFormatHint": "Which API protocol this key uses, independent of the provider type",
   "assistantEditSystemPromptTitle": "System Prompt",
   "assistantEditSystemPromptHint": "Enter system prompt…",
   "assistantEditSystemPromptImportButton": "Import file",
@@ -717,9 +783,9 @@
   "@backupPageChooseBackupFolder": {
     "description": "Title of the iOS folder picker for saving a local backup outside the app container."
   },
-  "backupPageChooseExternalFolder": "Choose iCloud Drive or a folder outside On My iPhone > Kelivo. Files in the Kelivo folder are deleted with the app. The backup was not saved.",
+  "backupPageChooseExternalFolder": "Choose iCloud Drive or a folder outside On My iPhone > Nova. Files in the Nova folder are deleted with the app. The backup was not saved.",
   "@backupPageChooseExternalFolder": {
-    "description": "Error shown when an iOS local backup destination is inside the app container. No file is copied and the backup is not counted as successful. Ask the user to choose a folder that survives deleting Kelivo."
+    "description": "Error shown when an iOS local backup destination is inside the app container. No file is copied and the backup is not counted as successful. Ask the user to choose a folder that survives deleting Nova."
   },
   "backupPageFilesLabel": "Files and Images",
   "backupPageScopeTitle": "Backup and import content",
@@ -752,8 +818,8 @@
   "backupPageTestDone": "Test done",
   "backupPageTestConnection": "Test",
   "backupPageRestartRequired": "Restart Required",
-  "backupPageRestartContent": "Import successful. Restart Kelivo to apply it safely.",
-  "backupPageRestartContentWithSkipped": "Import completed, but {count} conversations with invalid message ordering were skipped. Restart Kelivo to apply the imported data safely.",
+  "backupPageRestartContent": "Import successful. Restart Nova to apply it safely.",
+  "backupPageRestartContentWithSkipped": "Import completed, but {count} conversations with invalid message ordering were skipped. Restart Nova to apply the imported data safely.",
   "@backupPageRestartContentWithSkipped": {
     "placeholders": {
       "count": {
@@ -762,25 +828,25 @@
     },
     "description": "Dialog body after import when some conversations were skipped due to invalid message ordering; {count} is the number skipped."
   },
-  "restartAppFailedMessage": "Kelivo could not restart automatically. Fully close it, then open it again.",
+  "restartAppFailedMessage": "Nova could not restart automatically. Fully close it, then open it again.",
   "backupRestoreRolledBackTitle": "Restore was rolled back",
-  "backupRestoreRolledBackContent": "The restore could not be completed. Kelivo verified and kept your previous data.",
+  "backupRestoreRolledBackContent": "The restore could not be completed. Nova verified and kept your previous data.",
   "backupRestoreDirectoryBlockedTitle": "Restore is waiting for a folder",
   "backupRestoreDirectoryBlockedContent": "Windows could not move the folder below. Close terminals, editors, or other programs using it, then continue restoring. If it is still blocked, check that your account can move the folder. Your restore progress has been kept.",
   "backupRestoreContinueButton": "Continue restore",
   "backupRestoreFailureTitle": "Restore requires attention",
-  "backupRestoreFailureContent": "Kelivo could not verify a complete old or new data set, so chat data was not opened. Close Kelivo and try again. If this repeats, keep the diagnostic code for support.",
-  "backupRestoreBusinessLeaseUnavailableTitle": "Kelivo is already running",
-  "backupRestoreBusinessLeaseUnavailableContent": "Kelivo's data is still in use by another app process. Close any other Kelivo window, then restart. Your chat data has not been opened by this process.",
+  "backupRestoreFailureContent": "Nova could not verify a complete old or new data set, so chat data was not opened. Close Nova and try again. If this repeats, keep the diagnostic code for support.",
+  "backupRestoreBusinessLeaseUnavailableTitle": "Nova is already running",
+  "backupRestoreBusinessLeaseUnavailableContent": "Nova's data is still in use by another app process. Close any other Nova window, then restart. Your chat data has not been opened by this process.",
   "restoreProgressTitle": "Restoring your backup",
-  "restoreProgressWarning": "Keep Kelivo open until this finishes. If you close it now, the next launch starts this over.",
+  "restoreProgressWarning": "Keep Nova open until this finishes. If you close it now, the next launch starts this over.",
   "restoreProgressStageCheckingBackup": "Checking the backup",
   "restoreProgressStagePreservingCurrentData": "Preserving your current data",
   "restoreProgressStageInstallingBackup": "Installing the backup",
   "restoreProgressStageVerifying": "Verifying",
   "restoreProgressStageRollingBack": "Restoring your previous data",
   "restoreProgressStageFinishing": "Finishing up",
-  "backupRestoreFailureRestartButton": "Restart Kelivo",
+  "backupRestoreFailureRestartButton": "Restart Nova",
   "backupRestoreFailureCopyButton": "Copy diagnostic code",
   "backupRestoreFailureCopied": "Diagnostic code copied",
   "backupRestoreFailureDiagnostic": "Diagnostic code: {code}",
@@ -800,9 +866,9 @@
   "startupRecoveryExportSucceeded": "A copy of your data was saved.",
   "startupRecoveryExportFailed": "Could not export a copy of your data.",
   "startupRecoveryRepairFailed": "Repair could not complete. Your data is preserved; choose a validated copy or export your data for further diagnosis.",
-  "startupRecoveryResetFailed": "Reset failed. Fully close Kelivo, then open it again.",
+  "startupRecoveryResetFailed": "Reset failed. Fully close Nova, then open it again.",
   "startupRecoveryResetDialogTitle": "Start with an empty chat list?",
-  "startupRecoveryResetDialogContent": "This will not recover your previous chats. Kelivo will keep the current database and existing copies, and start a new empty chat list. To get your chats back, cancel and choose a local copy.",
+  "startupRecoveryResetDialogContent": "This will not recover your previous chats. Nova will keep the current database and existing copies, and start a new empty chat list. To get your chats back, cancel and choose a local copy.",
   "startupRecoveryResetDialogConfirm": "Keep copies and start fresh",
   "startupRecoveryResetDialogCancel": "Cancel",
   "startupRecoveryWhatFailed": "What failed",
@@ -878,13 +944,13 @@
   "startupRecoveryIntegrityMissing": "No database file was found in the data folder.",
   "startupRecoveryIntegrityFailed": "The integrity check could not run.",
   "startupRecoveryDangerZone": "Other options",
-  "startupRecoveryDangerBody": "A fresh start removes the current data from view. Kelivo will preserve the old database and existing copies for recovery. Export a data copy first if possible.",
+  "startupRecoveryDangerBody": "A fresh start removes the current data from view. Nova will preserve the old database and existing copies for recovery. Export a data copy first if possible.",
   "startupRecoveryResetAcknowledge": "I choose to continue with an empty chat list without recovering my chats now.",
-  "startupDatabaseUpdateRequiredTitle": "Update Kelivo to continue",
-  "startupDatabaseUpdateRequiredContent": "The chat database on this device was created by a newer version of Kelivo and cannot be opened by this version. Your data has not been changed. Install the latest version of Kelivo, then open it again.",
+  "startupDatabaseUpdateRequiredTitle": "Update Nova to continue",
+  "startupDatabaseUpdateRequiredContent": "The chat database on this device was created by a newer version of Nova and cannot be opened by this version. Your data has not been changed. Install the latest version of Nova, then open it again.",
   "startupDatabaseUpdateRequiredDowngradeTitle": "If you need an older version",
   "startupDatabaseUpdateRequiredDowngradeIntro": "This version cannot open the database on this device. If you must keep using an older version, follow the steps below. Do not delete or overwrite the data here until you have a backup.",
-  "startupDatabaseUpdateRequiredDowngradeStep1": "Install and open the latest Kelivo, then export a backup from Settings → Backup.",
+  "startupDatabaseUpdateRequiredDowngradeStep1": "Install and open the latest Nova, then export a backup from Settings → Backup.",
   "startupDatabaseUpdateRequiredDowngradeStep2": "Open {url} and convert that backup to the older version you want to use.",
   "@startupDatabaseUpdateRequiredDowngradeStep2": {
     "placeholders": {
@@ -924,7 +990,7 @@
   "backupPageMergeModeDescription": "Keep local data and add backup data. Identical conversations are skipped and conflicting conversations receive new IDs.",
   "backupPageRestore": "Restore",
   "backupPageForwardCompatTitle": "Backup is from a newer version",
-  "backupPageForwardCompatBody": "This backup was created by a newer version of Kelivo (data format {backupVersion}; this version supports {currentVersion}), and it does not say whether older versions can read it.\n\nYou can continue: anything this version does not recognise will be skipped, and the backup file itself is not modified. But if the newer version changed how existing data is stored, some content may be imported incorrectly.\n\nUpdating Kelivo first is the safer choice.",
+  "backupPageForwardCompatBody": "This backup was created by a newer version of Nova (data format {backupVersion}; this version supports {currentVersion}), and it does not say whether older versions can read it.\n\nYou can continue: anything this version does not recognise will be skipped, and the backup file itself is not modified. But if the newer version changed how existing data is stored, some content may be imported incorrectly.\n\nUpdating Nova first is the safer choice.",
   "@backupPageForwardCompatBody": {
     "placeholders": {
       "backupVersion": {
@@ -938,7 +1004,7 @@
   },
   "backupPageForwardCompatContinue": "Import anyway",
   "backupPageForwardCompatCancel": "Cancel",
-  "backupPageSchemaTooNewMessage": "This backup was created by a newer version of Kelivo and cannot be read by this version. Please update Kelivo and try again.",
+  "backupPageSchemaTooNewMessage": "This backup was created by a newer version of Nova and cannot be read by this version. Please update Nova and try again.",
   "backupPageBackupUploaded": "Backup uploaded",
   "backupPageBackup": "Backup",
   "backupPageExporting": "Exporting...",
@@ -1039,16 +1105,16 @@
   "backupPageSave": "Save",
   "backupPageBackupNow": "Backup Now",
   "backupPageLocalBackup": "Local Backup",
-  "backupPageIosSystemBackupNote": "Kelivo's local data is excluded from iCloud device backups. Before changing devices or deleting the app, back up to iCloud Drive or another folder outside Kelivo. Files in On My iPhone > Kelivo are deleted with the app.",
+  "backupPageIosSystemBackupNote": "Nova's local data is excluded from iCloud device backups. Before changing devices or deleting the app, back up to iCloud Drive or another folder outside Nova. Files in On My iPhone > Nova are deleted with the app.",
   "backupPageImportFromCherryStudio": "Import from Cherry Studio",
-  "backupPageCherryStudioUnsupportedBackupVersion": "This backup uses Cherry Studio format version {version}, which Kelivo cannot import yet. Export from Cherry Studio v1 instead, or wait for a Kelivo update that supports Cherry Studio v2 backups.",
+  "backupPageCherryStudioUnsupportedBackupVersion": "This backup uses Cherry Studio format version {version}, which Nova cannot import yet. Export from Cherry Studio v1 instead, or wait for a Nova update that supports Cherry Studio v2 backups.",
   "@backupPageCherryStudioUnsupportedBackupVersion": {
     "placeholders": {
       "version": {
         "type": "String"
       }
     },
-    "description": "Error message shown when a Cherry Studio backup uses format version {version} that Kelivo cannot import; advises exporting from Cherry Studio v1 or waiting for v2 support."
+    "description": "Error message shown when a Cherry Studio backup uses format version {version} that Nova cannot import; advises exporting from Cherry Studio v1 or waiting for v2 support."
   },
   "backupPageImportFromChatbox": "Import from Chatbox",
   "backupReminderSectionTitle": "Backup Reminder",
@@ -2565,7 +2631,7 @@
   "aboutPageEasterEggButton": "Nice!",
   "aboutPageKelivoSearchUnlocked": "An unnamed door opened a crack. You might find it in Settings.",
   "aboutPageKelivoSearchAlreadyUnlocked": "You've already been through this door.",
-  "aboutPageAppName": "Kelivo",
+  "aboutPageAppName": "Nova",
   "aboutPageAppDescription": "Open-source AI Assistant",
   "aboutPageNoQQGroup": "No QQ group yet",
   "aboutPageVersion": "Version",
@@ -3030,7 +3096,7 @@
     },
     "description": "Error snackbar shown when saving an image fails; {error} is the error detail."
   },
-  "settingsShare": "Kelivo - Open Source AI Assistant",
+  "settingsShare": "Nova - Open Source AI Assistant",
   "searchProviderBingLocalDescription": "Uses web scraping to fetch Bing results. No API key required; may be unstable.",
   "searchProviderDuckDuckGoDescription": "Privacy-focused DuckDuckGo search via DDGS. No API key required; supports region selection.",
   "searchProviderBraveDescription": "Independent search engine by Brave. Privacy-focused with no tracking or profiling.",
@@ -3199,7 +3265,7 @@
     "description": "Status text in the Health tool row showing how many health data types are selected out of the total; {selected} and {total} are counts."
   },
   "healthDataSettingsTitle": "Health Data",
-  "healthDataSettingsDescription": "HealthKit signals available to the current assistant in daily conversation. Switches control what Kelivo may try to read; iOS still manages actual Health access.",
+  "healthDataSettingsDescription": "HealthKit signals available to the current assistant in daily conversation. Switches control what Nova may try to read; iOS still manages actual Health access.",
   "healthDataSettingsBadge": "{selected}/{total} on",
   "@healthDataSettingsBadge": {
     "placeholders": {
@@ -3841,7 +3907,7 @@
   "legacyMemoryCopy": "Copy",
   "legacyMemoryCopied": "Copied",
   "legacyMemoryExport": "Export",
-  "legacyMemoryExportTitle": "Kelivo legacy memory export",
+  "legacyMemoryExportTitle": "Nova legacy memory export",
   "legacyMemoryAssistantHeader": "Assistant: {name}",
   "@legacyMemoryAssistantHeader": {
     "placeholders": {
@@ -4283,8 +4349,8 @@
     "description": "Template for each generated message in the many-messages test; {role} is the sender role and {index} the message number."
   },
   "migrationIntroTitle": "Upgrade Chat Storage",
-  "migrationIntroSubtitle": "Kelivo is moving chat history to a faster SQLite database. The upgrade runs before the app opens so your data stays consistent.",
-  "migrationBackupNote": "Before migration starts, Kelivo exports a ZIP backup with settings, chat history, and local files.",
+  "migrationIntroSubtitle": "Nova is moving chat history to a faster SQLite database. The upgrade runs before the app opens so your data stays consistent.",
+  "migrationBackupNote": "Before migration starts, Nova exports a ZIP backup with settings, chat history, and local files.",
   "migrationPerformanceNote": "After migration, startup, history loading, and search use SQLite indexes for smoother long-chat performance.",
   "migrationSourceDatabaseLabel": "Hive",
   "migrationTargetDatabaseLabel": "SQLite",
@@ -4296,9 +4362,9 @@
   "migrationSkipBackupOption": "Skip this backup",
   "migrationSkipBackupDescription": "Only select this if you already have a verified backup. Migration will start immediately.",
   "migrationBackingUpTitle": "Backing Up",
-  "migrationBackingUpSubtitle": "Exporting settings, chat history, uploaded files, images, and fonts. Keep Kelivo open until this finishes.",
+  "migrationBackingUpSubtitle": "Exporting settings, chat history, uploaded files, images, and fonts. Keep Nova open until this finishes.",
   "migrationMigratingTitle": "Migrating to SQLite",
-  "migrationMigratingSubtitle": "Writing conversations and messages in batches so large histories do not overload memory. Keep Kelivo in the foreground until migration finishes.",
+  "migrationMigratingSubtitle": "Writing conversations and messages in batches so large histories do not overload memory. Keep Nova in the foreground until migration finishes.",
   "migrationBackingUpDetail": "Backing up {fileName}",
   "@migrationBackingUpDetail": {
     "placeholders": {
@@ -4332,13 +4398,13 @@
   "migrationStepMigrate": "Migrate",
   "migrationStepComplete": "Done",
   "migrationCompleteTitle": "Upgrade Complete",
-  "migrationCompleteSubtitle": "Your chat history is now stored in SQLite. Restart Kelivo to enter the upgraded app.",
+  "migrationCompleteSubtitle": "Your chat history is now stored in SQLite. Restart Nova to enter the upgraded app.",
   "migrationConversationCount": "Conversations",
   "migrationMessageCount": "Messages",
   "migrationConvertedCount": "Converted",
   "migrationMalformedCount": "Malformed",
   "migrationMissingFilesCount": "Missing files",
-  "migrationRestartButton": "Restart Kelivo",
+  "migrationRestartButton": "Restart Nova",
   "migrationFailedTitle": "Migration Failed",
   "migrationFailedSubtitle": "The original Hive data is still intact. Any backup that finished earlier is unchanged. Review the reason below, then retry.",
   "migrationUnknownError": "Unknown migration error.",
@@ -4346,7 +4412,7 @@
   "migrationRetryButton": "Retry Migration",
   "migrationSkipButton": "Skip Migration and Start Fresh",
   "migrationSkipDialogTitle": "Skip migration?",
-  "migrationSkipDialogMessage": "Kelivo will start with an empty chat database. Your old chat history stays on disk (renamed with a .retired suffix) but will NOT be migrated and will not appear in the app. Use your backup ZIP if you need to recover it later.",
+  "migrationSkipDialogMessage": "Nova will start with an empty chat database. Your old chat history stays on disk (renamed with a .retired suffix) but will NOT be migrated and will not appear in the app. Use your backup ZIP if you need to recover it later.",
   "migrationSkipDialogCancel": "Cancel",
   "migrationSkipDialogConfirm": "Skip and Start Fresh",
   "migrationChatsExportDegradedNote": "The chats.json export was skipped because of an error. The backup ZIP still contains the raw Hive files with your complete chat history.",
@@ -4524,7 +4590,7 @@
   "messageStyleSettingsPageRoleAssistantHint": "Assistant settings also apply to thinking, tool-call, and translation cards.",
   "localSnapshotSectionTitle": "Local Copies",
   "localSnapshotEnabledTitle": "Keep local copies",
-  "localSnapshotEnabledSubtitle": "Kelivo periodically saves a copy of its database on this device, so it is never the only one.",
+  "localSnapshotEnabledSubtitle": "Nova periodically saves a copy of its database on this device, so it is never the only one.",
   "localSnapshotIntervalTitle": "How often",
   "localSnapshotIntervalAutomatic": "Automatic",
   "localSnapshotIntervalAutomaticDetail": "Daily, less often as the database grows",
@@ -4596,7 +4662,7 @@
   "localSnapshotCopiesTitle": "Local Copies",
   "localSnapshotCopiesEmpty": "No local copies yet",
   "localSnapshotCopiesEmptyHint": "A copy is saved automatically as your data changes, and one is always saved before a restore.",
-  "localSnapshotCopiesScopeNote": "Local copies live on this device only. They protect against damage to your data inside the app, not against losing the device or uninstalling Kelivo — use WebDAV or S3 backup for that.",
+  "localSnapshotCopiesScopeNote": "Local copies live on this device only. They protect against damage to your data inside the app, not against losing the device or uninstalling Nova — use WebDAV or S3 backup for that.",
   "localSnapshotOriginAutomatic": "Automatic",
   "localSnapshotOriginManual": "Saved by you",
   "localSnapshotOriginBeforeRestore": "Before a restore",
@@ -5036,7 +5102,7 @@
     "description": "Message stating a newer sandbox version is available, with {version} substituted."
   },
   "workspaceEnvUpToDate": "You're up to date",
-  "workspaceEnvRestartBanner": "Restart Kelivo to finish",
+  "workspaceEnvRestartBanner": "Restart Nova to finish",
   "workspaceEnvDetectingMirrors": "Detecting fastest mirrors…",
   "workspaceEnvApplyingMirror": "Applying {category} mirror…",
   "@workspaceEnvApplyingMirror": {
@@ -5094,7 +5160,7 @@
   "workspaceEnvErrorPatchFailed": "Could not finish setting up the sandbox.",
   "workspaceEnvErrorRepairInterrupted": "Sandbox repair was interrupted. The existing sandbox has been kept. Retry to finish the repair.",
   "workspaceEnvErrorRepairTimeout": "Sandbox repair timed out. Check your network connection and retry. The existing sandbox has been kept.",
-  "workspaceEnvRepairRestartBanner": "Could not confirm that sandbox repair stopped within the time limit. Fully close and reopen Kelivo before retrying. The existing sandbox has been kept.",
+  "workspaceEnvRepairRestartBanner": "Could not confirm that sandbox repair stopped within the time limit. Fully close and reopen Nova before retrying. The existing sandbox has been kept.",
   "workspaceEnvErrorCancelled": "Installation was cancelled.",
   "workspaceEnvErrorGeneric": "Something went wrong installing the sandbox.",
   "workspaceEnvChipInstall": "Install sandbox",
@@ -5110,7 +5176,7 @@
   "workspaceEnvChipInstallingIndeterminate": "Installing…",
   "workspaceEnvChipError": "Sandbox error",
   "workspaceEnvChipRestart": "Restart required",
-  "workspaceEnvNativeExplanation": "On desktop, Kelivo uses your system shell instead of a Linux sandbox.",
+  "workspaceEnvNativeExplanation": "On desktop, Nova uses your system shell instead of a Linux sandbox.",
   "workspaceEnvNativeShellPath": "Shell: {path}",
   "@workspaceEnvNativeShellPath": {
     "placeholders": {
@@ -5639,7 +5705,7 @@
   },
   "workspaceDesktopFolderPath": "Folder path",
   "workspaceDesktopFolderMissing": "Choose an existing folder or enter its absolute path.",
-  "workspaceDesktopManagedHint": "Kelivo creates and manages a folder for this project.",
+  "workspaceDesktopManagedHint": "Nova creates and manages a folder for this project.",
   "workspaceDesktopHostHint": "Files and commands use this computer.",
   "workspaceDesktopSearch": "Search workspaces",
   "workspaceDesktopNoResults": "No matching workspaces",
@@ -5721,7 +5787,7 @@
   "workspaceExternalMount": "Mount external folder",
   "workspaceExternalMountSubtitle": "Selected folders are mounted at /mounts/<name> and shared across workspaces. AI tools, Shell and the file browser can access them. Up to 10 folders.",
   "workspaceExternalStorageTitle": "Allow file access",
-  "workspaceExternalStorageMessage": "To read and write external folders in the workspace and Shell, allow Kelivo to manage files in Android settings. On Android 11 or later, enable All files access. Then select an on-device folder to mount.",
+  "workspaceExternalStorageMessage": "To read and write external folders in the workspace and Shell, allow Nova to manage files in Android settings. On Android 11 or later, enable All files access. Then select an on-device folder to mount.",
   "workspaceExternalGrantAccess": "Grant access",
   "workspaceExternalLocalOnly": "Android can mount on-device folders only. This document provider does not expose a local folder to Shell.",
   "workspaceExternalUnavailable": "The external folder is unavailable. Check its storage connection and permissions, then select the folder again to restore access.",
@@ -5788,7 +5854,7 @@
   "assistantEditGradientPreview": "Preview",
   "assistantEditGradientNextFrame": "Another frame",
   "backgroundSettingsTitle": "Background tasks",
-  "backgroundTaskTitle": "Kelivo task",
+  "backgroundTaskTitle": "Nova task",
   "backgroundCompleted": "Generation complete",
   "backgroundFailed": "Generation failed. Open the chat for details.",
   "backgroundCancelled": "Generation cancelled",
@@ -5829,7 +5895,7 @@
   "backgroundFinishUntilForeground": "Until returning to the app",
   "backgroundFinishVisibilityDetail": "Applies to the Android capsule and iOS Lock Screen completion card. Returning to the app clears completed status; the maximum is 15 minutes. Cancellation dismisses immediately.",
   "backgroundOverlayIcon": "Floating icon",
-  "backgroundIconDefault": "Kelivo icon",
+  "backgroundIconDefault": "Nova icon",
   "backgroundIconImage": "Choose image",
   "backgroundIconEmoji": "Choose Emoji",
   "backgroundPermissionsTitle": "Permissions and system settings",
@@ -5897,19 +5963,19 @@
   "mcpImportPreview": "Preview",
   "mcpImportConfirm": "Import",
   "startupRecoverySnapshotTitle": "Recover from a local copy",
-  "startupRecoverySnapshotBody": "Choose a snapshot on this device to recover your chats and settings, even when the database cannot open. Do not uninstall Kelivo: uninstalling also removes these snapshots.",
+  "startupRecoverySnapshotBody": "Choose a snapshot on this device to recover your chats and settings, even when the database cannot open. Do not uninstall Nova: uninstalling also removes these snapshots.",
   "startupRecoverySnapshotEmpty": "No database snapshots were found on this device. Export your data before trying other recovery actions.",
   "startupRecoverySnapshotButton": "Choose a copy to recover",
-  "startupRecoverySnapshotConfirm": "Restore chats and settings from {when}? Changes made after this snapshot will not be included. Existing attachment files and the snapshot will be kept. Kelivo will restart to complete the restore.",
+  "startupRecoverySnapshotConfirm": "Restore chats and settings from {when}? Changes made after this snapshot will not be included. Existing attachment files and the snapshot will be kept. Nova will restart to complete the restore.",
   "startupRecoverySnapshotFailed": "Could not prepare the snapshot restore: {reason}",
-  "startupRecoverySnapshotReady": "The snapshot is ready. Restart Kelivo to complete the restore.",
+  "startupRecoverySnapshotReady": "The snapshot is ready. Restart Nova to complete the restore.",
   "@startupRecoverySnapshotConfirm": {
     "placeholders": {
       "when": {
         "type": "String"
       }
     },
-    "description": "Confirmation dialog text asking to restore chats and settings from a snapshot at {when}, noting later changes are excluded and Kelivo will restart."
+    "description": "Confirmation dialog text asking to restore chats and settings from a snapshot at {when}, noting later changes are excluded and Nova will restart."
   },
   "@startupRecoverySnapshotFailed": {
     "placeholders": {
@@ -5941,7 +6007,7 @@
   "scheduledTasksPermission": "Alarms & reminders",
   "scheduledTasksPermissionDetail": "Allow exact alarms to run tasks at your chosen time. Enabled tasks will wait until permission is granted.",
   "scheduledTasksPermissionAction": "Allow",
-  "scheduledTasksReliability": "Keep Kelivo unrestricted in battery settings for more reliable execution. Force stopping the app cancels alarms until you reopen it. Missed runs are skipped; tasks follow the device time zone.",
+  "scheduledTasksReliability": "Keep Nova unrestricted in battery settings for more reliable execution. Force stopping the app cancels alarms until you reopen it. Missed runs are skipped; tasks follow the device time zone.",
   "scheduledTasksExecutionDetail": "Results are saved in chats. A completion notification previews the reply and opens the conversation when tapped. Runs stop after 10 minutes or when user input or tool approval is needed.",
   "scheduledTasksRunNow": "Run now",
   "scheduledTasksHistory": "Run history",
@@ -6006,7 +6072,7 @@
   "scheduledTasksMessageMissing": "The selected question is no longer available.",
   "scheduledTasksChatBusy": "This conversation is generating a reply. The scheduled run was skipped.",
   "scheduledTasksDesktopEmpty": "No scheduled tasks",
-  "scheduledTasksDesktopReliability": "Tasks run only while Kelivo is running, including when minimized or in the system tray. Missed times are skipped after quitting or computer sleep. Kelivo will not start automatically.",
+  "scheduledTasksDesktopReliability": "Tasks run only while Nova is running, including when minimized or in the system tray. Missed times are skipped after quitting or computer sleep. Nova will not start automatically.",
   "scheduledTasksDesktopExecutionDetail": "Results are saved in chats. Open them from the task’s run history. Runs stop after 10 minutes or when user input or tool approval is needed.",
   "worldBookStickyLabel": "Sticky (messages)",
   "worldBookStickyHint": "Keep this entry active for N messages after triggering. Repeated matches do not extend it. 0 disables this effect.",
@@ -6233,7 +6299,7 @@
   "scheduledTasksPreparation": "Execution and notifications",
   "scheduledTasksAllowPreparation": "Allow advance preparation",
   "scheduledTasksPreparationDetail": "Advance preparation is for text tasks that do not need current information. It cannot use tools or attachments, or perform external actions.",
-  "scheduledTasksIOSDetail": "iOS background limits prevent Kelivo from waking at a set time to run a model. Instead, content is prepared while the app can run, and the system shows a notification at the scheduled time. Only the next occurrence is prepared. Preparation may not finish after leaving the app; reopen Kelivo to prepare subsequent occurrences.",
+  "scheduledTasksIOSDetail": "iOS background limits prevent Nova from waking at a set time to run a model. Instead, content is prepared while the app can run, and the system shows a notification at the scheduled time. Only the next occurrence is prepared. Preparation may not finish after leaving the app; reopen Nova to prepare subsequent occurrences.",
   "scheduledTasksContextPolicy": "Conversation context",
   "scheduledTasksContextLatest": "Follow the latest conversation",
   "scheduledTasksContextSnapshot": "Use the prepared snapshot",
@@ -6254,16 +6320,16 @@
   "scheduledTasksReminded": "Due · reminder only",
   "scheduledTasksSkipped": "Skipped",
   "scheduledTasksCancelled": "Cancelled",
-  "scheduledTasksReminderBody": "Your scheduled task is due. Open Kelivo to continue.",
+  "scheduledTasksReminderBody": "Your scheduled task is due. Open Nova to continue.",
   "scheduledTasksResultBody": "Your scheduled task result is ready.",
   "scheduledTasksNotificationPermission": "Allow task notifications",
   "scheduledTasksPreparationCost": "Preparation calls the model and may cost extra. With “Follow latest conversation”, new messages before the due time can invalidate a prepared result. Unused or cancelled output may still be billed, and preparing again makes another model request.",
-  "scheduledTasksAllowPreparationTip": "Generate the next result before its scheduled time, while Kelivo can run. The result stays out of the chat until it is due. Preparation uses text only, without tools, attachments or custom request bodies. It may incur model charges.",
+  "scheduledTasksAllowPreparationTip": "Generate the next result before its scheduled time, while Nova can run. The result stays out of the chat until it is due. Preparation uses text only, without tools, attachments or custom request bodies. It may incur model charges.",
   "scheduledTasksContextPolicyTip": "Follow latest conversation: before the task is due, new messages, edits or switching message versions invalidate the prepared result; preparing again uses another attempt and may cost extra. Once due, the saved notification result is added to the chat unchanged.\n\nUse preparation snapshot: keep the prepared result even if the conversation changes. It will not reflect later messages.",
-  "scheduledTasksPreparationWindowTip": "How far ahead of the scheduled time preparation may begin, up to 24 hours. For example, opening Kelivo at noon can prepare the next morning’s reminder. A larger window gives more chances to prepare, but the result may be less current. It does not change the scheduled time or guarantee background execution. Prepare now bypasses this automatic waiting period and all attempt limits.",
+  "scheduledTasksPreparationWindowTip": "How far ahead of the scheduled time preparation may begin, up to 24 hours. For example, opening Nova at noon can prepare the next morning’s reminder. A larger window gives more chances to prepare, but the result may be less current. It does not change the scheduled time or guarantee background execution. Prepare now bypasses this automatic waiting period and all attempt limits.",
   "scheduledTasksPreparationAttemptsTip": "Automatic preparation pauses when this occurrence reaches the total attempt limit. First attempts, failures, cancellations and manual preparation all count in the record. Prepare now can still run after this limit is reached. More attempts may incur more model charges; this is not a spending limit.",
   "scheduledTasksPreparationCooldownTip": "Minimum time between the start of preparation attempts for the same occurrence. Waiting longer reduces repeated requests. A retry still needs the app to be able to run; it is not a background timer. Prepare now bypasses this automatic waiting period and all attempt limits.",
-  "scheduledTasksUnavailableTip": "If no prepared result is available and the task cannot run when due, send a reminder or skip the occurrence. A reminder contains no generated answer and requires notifications to be enabled. If Kelivo is open when the task is due, it can run the task then.",
+  "scheduledTasksUnavailableTip": "If no prepared result is available and the task cannot run when due, send a reminder or skip the occurrence. A reminder contains no generated answer and requires notifications to be enabled. If Nova is open when the task is due, it can run the task then.",
   "scheduledTasksNotifyTip": "Allow result notifications and fallback reminders. Turning this off does not stop the task or model calls, and does not prevent preparation charges. System notification permission is also required.",
   "scheduledTasksShowPreviewTip": "Show the prepared result text in the notification, including on the lock screen if allowed by system settings. Turn this off to show a generic notice; the full result remains available in the chat. Global notification privacy settings also apply.",
   "scheduledTasksHours": "{count, plural, =1{1 hour} other{{count} hours}}",
@@ -6359,9 +6425,9 @@
   "phoneControlUsageTitle": "How it works",
   "phoneControlDisclosure": "For phone control tasks you request in a conversation, the assistant can read the current screen, tap, enter text, scroll, navigate, and open apps. Screen content is sent to the model provider configured for that conversation and is saved in its tool results. Password fields are hidden. This service does not continuously record screen content. You can turn off this tool for the assistant, or disable the service in system settings at any time.",
   "phoneControlAssistantTitle": "Enable the tool for your assistant",
-  "phoneControlAssistantHint": "Both permissions are required: enable Kelivo phone control in system Accessibility settings, then enable Phone Control under your assistant’s Local Tools (also available in the chat tools menu). Each assistant is configured separately. Keep the phone unlocked while running a task.",
+  "phoneControlAssistantHint": "Both permissions are required: enable Nova phone control in system Accessibility settings, then enable Phone Control under your assistant’s Local Tools (also available in the chat tools menu). Each assistant is configured separately. Keep the phone unlocked while running a task.",
   "phoneControlRestrictedTitle": "Accessibility switch unavailable?",
-  "phoneControlRestrictedHint": "For some downloaded APKs, Android requires “Allow restricted settings” in the app info menu first. Tap to open Kelivo’s app info, then return to Accessibility settings.",
+  "phoneControlRestrictedHint": "For some downloaded APKs, Android requires “Allow restricted settings” in the app info menu first. Tap to open Nova’s app info, then return to Accessibility settings.",
   "phoneControlEnableAssistant": "Allow this assistant to use phone control",
   "composerDraftLabel": "Draft",
   "composerDraftRecovered": "An unsent message was recovered.",
@@ -6441,7 +6507,7 @@
   "markdownCopyRichTextAction": "Copy rich text",
   "markdownCopySelectionFailed": "Could not copy the selected text.",
   "recoveryMissingDataTitle": "Previous data detected",
-  "recoveryMissingDataBody": "Kelivo could not find the current chat database. It has paused loading and has not created an empty database. We’ll look for previous copies below; existing files will be kept.",
+  "recoveryMissingDataBody": "Nova could not find the current chat database. It has paused loading and has not created an empty database. We’ll look for previous copies below; existing files will be kept.",
   "recoveryEmptyDataTitle": "Current chat history is empty",
   "recoveryEmptyDataBody": "The current chat list is empty, and previous copies were found. Choose a copy below to recover your chats. Existing files will be kept.",
   "recoveryKeepCurrent": "Continue with an empty chat list",
@@ -6468,14 +6534,14 @@
   "recoverySearchFailed": "Some data locations could not be read. Your files have been kept; export a data copy before trying other recovery actions.",
   "recoveryDiscoveredCopyBody": "Found outside the managed copy folder. This original is preserved and will be fully validated before recovery.",
   "recoveryStorageFailureTitle": "Data storage needs attention",
-  "recoveryStorageFailureBody": "The data update could not finish. The original data has been kept. Try reopening Kelivo, or choose a local copy below to recover.",
+  "recoveryStorageFailureBody": "The data update could not finish. The original data has been kept. Try reopening Nova, or choose a local copy below to recover.",
   "recoveryProtectingTitle": "Protecting the chat database",
   "recoveryProtectingData": "Copying and verifying the database. Images, attachments and snapshots stay in Documents and are not copied again. The original database will be kept.",
   "recoveryStorageReadyTitle": "Chat database moved to internal storage",
   "recoveryStorageReadyBody": "The database containing chats, assistants and settings now uses internal app storage. Snapshots, images and attachments remain accessible in the Files app under Documents. The original database is retained. If older chats are missing, open Settings → Backup → Local Copies.",
   "recoveryRetainedData": "Retained original data",
   "recoveryNoValidCopies": "Copies were found, but none passed validation. The originals have been kept. You can export your data for further diagnosis.",
-  "recoveryStorageInsufficientSpaceBody": "There is not enough storage to safely prepare your data. Free space in system settings, then reopen Kelivo or recheck the copies below. Keep Kelivo installed and leave its data and local copies in place.",
+  "recoveryStorageInsufficientSpaceBody": "There is not enough storage to safely prepare your data. Free space in system settings, then reopen Nova or recheck the copies below. Keep Nova installed and leave its data and local copies in place.",
   "migrationFreshStartTitle": "Fresh start is ready",
   "migrationFreshStartSubtitle": "A new empty database is ready, and your previous data has been retained. Restart the app to continue.",
   "migrationFreshStartFailedTitle": "Fresh start could not be completed",
@@ -6521,7 +6587,7 @@
   "backupEncryptionUnlock": "Unlock",
   "backupEncryptionFailed": "The password is incorrect, or the backup is damaged. Try again or cancel.",
   "backupEncryptionInvalid": "The encrypted backup is incomplete or invalid.",
-  "backupEncryptionUnsupported": "This encrypted backup requires a newer version of Kelivo.",
+  "backupEncryptionUnsupported": "This encrypted backup requires a newer version of Nova.",
   "backupProgressEncrypting": "Encrypting backup",
   "backupProgressDecrypting": "Decrypting backup",
   "mcpPageStatusFailed": "Connection failed",
@@ -6600,7 +6666,7 @@
   "browserDesktopMode": "Desktop website",
   "browserDesktopModeDescription": "Reload open pages with a desktop user agent.",
   "browserRestoreTabs": "Restore tabs",
-  "browserRestoreTabsDescription": "Reopen your tabs when Kelivo starts.",
+  "browserRestoreTabsDescription": "Reopen your tabs when Nova starts.",
   "browserSaveHistory": "Save history",
   "browserSaveHistoryDescription": "Keep a local record of the pages you visit.",
   "browserClearData": "Clear website data",
@@ -7691,7 +7757,7 @@
   "contextNewConversation": "Create a new chat with the summary",
   "contextUnknownLimit": "unknown limit",
   "browserErrActionTimeout": "Operation timed out; outcome unknown. AI can inspect the page before continuing.",
-  "toolPermissionRequestApprovalDesc": "Kelivo will ask before accessing files outside the workspace, running desktop commands, or using other tools that need approval.",
+  "toolPermissionRequestApprovalDesc": "Nova will ask before accessing files outside the workspace, running desktop commands, or using other tools that need approval.",
   "contextLimitedInputHint": "Only the selected character window is read. The rest of the replaced history is not included in the summary; original messages remain available.",
   "contextTaskCancelled": "Compression cancelled",
   "contextDetailClearTitle": "Context cleared",
@@ -7717,7 +7783,7 @@
   "dataDirectoryPreviousHint": "The original copy was retained. Once the new directory has started successfully, you can remove the old copy to free disk space. Clean it before changing directories again.",
   "dataDirectoryCleanPrevious": "Clean up original copy",
   "dataDirectoryCleanConfirm": "Remove the retained copy from the directory below? Data in the current directory will be kept. Files changed since the move will not be deleted.",
-  "dataDirectoryMoving": "Moving and verifying data… Please keep Kelivo open.",
+  "dataDirectoryMoving": "Moving and verifying data… Please keep Nova open.",
   "dataDirectoryStartupFailed": "Unable to open the data directory",
   "dataDirectoryRetry": "Retry",
   "dataDirectoryUnavailable": "The data directory is unavailable. Reconnect the drive or restore the folder to its original location, then retry. No empty database will be created.",
@@ -7729,7 +7795,7 @@
   "dataDirectoryPendingRestore": "A backup restore is pending. Cancel the directory move and restart to finish restoring, then try the move again.",
   "dataDirectorySourceChanged": "The original data has changed since the copy was made. It has been kept. Cancel the pending move before starting a new one; retained copies can be inspected manually.",
   "dataDirectoryCopyChanged": "The destination contains unexpected or changed files. The original data has been kept. Check the destination before retrying.",
-  "dataDirectoryGenericError": "The operation could not finish. Check available disk space, folder permissions and whether another Kelivo process is running, then retry. Existing data has been kept.",
+  "dataDirectoryGenericError": "The operation could not finish. Check available disk space, folder permissions and whether another Nova process is running, then retry. Existing data has been kept.",
   "dataDirectoryCancelHint": "Cancelling keeps any files already copied to the destination. You can inspect and remove that partial copy yourself.",
   "providerDetailPageBaseUrlExample": "e.g. {url}",
   "@providerDetailPageBaseUrlExample": {
@@ -7912,13 +7978,13 @@
   "translating": "Translating…",
   "retry": "Retry",
   "recoveryGuideTitle": "Let’s recover your chats",
-  "recoveryGuideBody": "Kelivo paused loading your data. We’ll look for local copies so you can choose what to recover. Existing files will be kept.",
+  "recoveryGuideBody": "Nova paused loading your data. We’ll look for local copies so you can choose what to recover. Existing files will be kept.",
   "recoverySpaceTitle": "Some free space is needed",
   "recoveryChecksNeedSpace": "Local copies were found, but there is not enough space to check them. This does not mean they are damaged. Free some space, then check again.",
   "recoveryChecksUnavailable": "Some local copies could not be checked yet. Their files are still available. Check again, or export your data for help.",
   "recoveryRecheckCopies": "Check local copies again",
   "recoveryCopyPreview": "Copy preview",
-  "recoveryRestoreRetryBody": "The restore could not be completed. The selected copy has been kept. Check local copies again or reopen Kelivo to continue.",
+  "recoveryRestoreRetryBody": "The restore could not be completed. The selected copy has been kept. Check local copies again or reopen Nova to continue.",
   "recoverySpaceAmount": "Last check: {available} available; at least {required} of free space is needed to prepare your data safely.",
   "@recoverySpaceAmount": {
     "placeholders": {
@@ -7931,7 +7997,7 @@
     },
     "description": "Message on the restore failure screen showing available space and required free space; {available} and {required} are formatted byte strings."
   },
-  "recoveryCopiesNeedUpdate": "Some copies were made by a newer version of Kelivo. Update Kelivo before restoring them. These copies have been kept.",
+  "recoveryCopiesNeedUpdate": "Some copies were made by a newer version of Nova. Update Nova before restoring them. These copies have been kept.",
   "imageContextAllowRecall": "Allow the model to recall images",
   "imageContextAllowRecallDescription": "Let view_image retrieve historical images from this conversation when needed. Turning this off does not affect images sent directly with messages, automatic image management, or workspace file access.",
   "imageContextTitle": "Image context",
@@ -8278,7 +8344,7 @@
     },
     "description": "Formats a byte size as MiB with two decimals plus the raw byte count, used in budget error messages."
   },
-  "requestBudgetSingleError": "Kelivo local preflight: image {index} has an encoded size of {actual}, exceeding the single-image limit of {limit}.",
+  "requestBudgetSingleError": "Nova local preflight: image {index} has an encoded size of {actual}, exceeding the single-image limit of {limit}.",
   "@requestBudgetSingleError": {
     "placeholders": {
       "index": {
@@ -8293,7 +8359,7 @@
     },
     "description": "Preflight error stating that a specific image's encoded size exceeds the single-image budget."
   },
-  "requestBudgetTotalError": "Kelivo local preflight: encoded images total {actual}, exceeding the image budget of {limit}.",
+  "requestBudgetTotalError": "Nova local preflight: encoded images total {actual}, exceeding the image budget of {limit}.",
   "@requestBudgetTotalError": {
     "placeholders": {
       "actual": {
@@ -8305,7 +8371,7 @@
     },
     "description": "Preflight error stating that the combined encoded size of images exceeds the total image budget."
   },
-  "requestBudgetCountError": "Kelivo local preflight: the request contains {actual} images, exceeding the limit of {limit}.",
+  "requestBudgetCountError": "Nova local preflight: the request contains {actual} images, exceeding the limit of {limit}.",
   "@requestBudgetCountError": {
     "placeholders": {
       "actual": {
@@ -8317,7 +8383,7 @@
     },
     "description": "Preflight error stating that the request contains more images than the allowed count."
   },
-  "requestBudgetBodyError": "Kelivo local preflight: the complete request body is {actual}, exceeding the request budget of {limit}.",
+  "requestBudgetBodyError": "Nova local preflight: the complete request body is {actual}, exceeding the request budget of {limit}.",
   "@requestBudgetBodyError": {
     "placeholders": {
       "actual": {
@@ -9962,10 +10028,10 @@
     "description": "Dialog title telling the user a restart is required after import."
   },
   "@backupPageRestartContent": {
-    "description": "Dialog body shown after a successful import, instructing the user to restart Kelivo to apply changes safely."
+    "description": "Dialog body shown after a successful import, instructing the user to restart Nova to apply changes safely."
   },
   "@restartAppFailedMessage": {
-    "description": "Error message shown when automatic app restart fails, asking the user to fully close and reopen Kelivo."
+    "description": "Error message shown when automatic app restart fails, asking the user to fully close and reopen Nova."
   },
   "@backupRestoreRolledBackTitle": {
     "description": "Dialog title indicating a restore was rolled back."
@@ -9986,19 +10052,19 @@
     "description": "Title for the restore failure state requiring user attention."
   },
   "@backupRestoreFailureContent": {
-    "description": "Body text explaining Kelivo could not verify complete old or new data, so chat data was not opened, and advising restart and keeping the diagnostic code."
+    "description": "Body text explaining Nova could not verify complete old or new data, so chat data was not opened, and advising restart and keeping the diagnostic code."
   },
   "@backupRestoreBusinessLeaseUnavailableTitle": {
-    "description": "Restore failure title shown when another Kelivo process holds the data lock."
+    "description": "Restore failure title shown when another Nova process holds the data lock."
   },
   "@backupRestoreBusinessLeaseUnavailableContent": {
-    "description": "Body explaining Kelivo's data is in use by another process, asking to close other windows and restart, noting chat data was not opened."
+    "description": "Body explaining Nova's data is in use by another process, asking to close other windows and restart, noting chat data was not opened."
   },
   "@restoreProgressTitle": {
     "description": "Title on the restore progress screen shown while a backup is being restored."
   },
   "@restoreProgressWarning": {
-    "description": "Warning on the restore progress screen telling the user to keep Kelivo open or the restore restarts on next launch."
+    "description": "Warning on the restore progress screen telling the user to keep Nova open or the restore restarts on next launch."
   },
   "@restoreProgressStageCheckingBackup": {
     "description": "Progress stage label indicating the backup is being verified."
@@ -10019,7 +10085,7 @@
     "description": "Restore progress stage label shown in the final step of the restore process."
   },
   "@backupRestoreFailureRestartButton": {
-    "description": "Button on the restore failure screen that restarts Kelivo; shown instead of the continue button when the restore cannot be resumed."
+    "description": "Button on the restore failure screen that restarts Nova; shown instead of the continue button when the restore cannot be resumed."
   },
   "@backupRestoreFailureCopyButton": {
     "description": "Button label for copying the restore failure diagnostic code to the clipboard."
@@ -10037,7 +10103,7 @@
     "description": "Action tile that exports a copy of the user's data to a safe location during startup recovery."
   },
   "@startupRecoveryResetButton": {
-    "description": "Button that starts Kelivo with a new empty chat list, keeping the current database and existing copies."
+    "description": "Button that starts Nova with a new empty chat list, keeping the current database and existing copies."
   },
   "@startupRecoveryBusy": {
     "description": "Inline status text shown while a recovery action is in progress."
@@ -10052,7 +10118,7 @@
     "description": "Error message shown when the repair action cannot complete; advises choosing a validated copy or exporting data for diagnosis."
   },
   "@startupRecoveryResetFailed": {
-    "description": "Error message shown when resetting after a startup failure fails; instructs the user to fully close and reopen Kelivo."
+    "description": "Error message shown when resetting after a startup failure fails; instructs the user to fully close and reopen Nova."
   },
   "@startupRecoveryResetDialogTitle": {
     "description": "Title of the confirmation dialog for starting with an empty chat list."
@@ -10148,10 +10214,10 @@
     "description": "Checkbox label on the restore-failure screen confirming the user accepts continuing with an empty chat list without restoring now."
   },
   "@startupDatabaseUpdateRequiredTitle": {
-    "description": "Headline on the update-required screen shown at startup when the local database was created by a newer Kelivo version."
+    "description": "Headline on the update-required screen shown at startup when the local database was created by a newer Nova version."
   },
   "@startupDatabaseUpdateRequiredContent": {
-    "description": "Body text on the update-required screen explaining the database is from a newer version, data is unchanged, and the user should install the latest Kelivo."
+    "description": "Body text on the update-required screen explaining the database is from a newer version, data is unchanged, and the user should install the latest Nova."
   },
   "@startupDatabaseUpdateRequiredDowngradeTitle": {
     "description": "Section heading on the update-required screen introducing instructions for users who must stay on an older version."
@@ -10160,7 +10226,7 @@
     "description": "Introductory paragraph on the update-required screen warning not to delete or overwrite data before backing it up when downgrading."
   },
   "@startupDatabaseUpdateRequiredDowngradeStep1": {
-    "description": "First numbered step on the update-required screen: install latest Kelivo and export a backup from Settings → Backup."
+    "description": "First numbered step on the update-required screen: install latest Nova and export a backup from Settings → Backup."
   },
   "@startupDatabaseUpdateRequiredDowngradeStep3": {
     "description": "Third numbered step on the update-required screen: after confirming a backup, install the older version and import the converted backup."
@@ -10196,7 +10262,7 @@
     "description": "Button label that starts restoring a backup, used in backup settings panes."
   },
   "@backupPageForwardCompatTitle": {
-    "description": "Dialog title warning that the selected backup was created by a newer Kelivo version."
+    "description": "Dialog title warning that the selected backup was created by a newer Nova version."
   },
   "@backupPageForwardCompatContinue": {
     "description": "Destructive-styled button in the forward-compatibility dialog that proceeds with importing the newer backup anyway."
@@ -10205,7 +10271,7 @@
     "description": "Cancel button in the forward-compatibility dialog that aborts the import."
   },
   "@backupPageSchemaTooNewMessage": {
-    "description": "Message shown when a backup's schema is too new to read, advising the user to update Kelivo and retry."
+    "description": "Message shown when a backup's schema is too new to read, advising the user to update Nova and retry."
   },
   "@backupPageBackupUploaded": {
     "description": "Fallback success notification shown after a backup is uploaded to a remote provider when no provider message is supplied."
@@ -10370,7 +10436,7 @@
     "description": "Section header for local backup options."
   },
   "@backupPageIosSystemBackupNote": {
-    "description": "Note below Local Backup on iOS. Distinguishes iCloud device backups from an exported backup in iCloud Drive, and explains that the app-owned Kelivo folder is deleted when the app is deleted."
+    "description": "Note below Local Backup on iOS. Distinguishes iCloud device backups from an exported backup in iCloud Drive, and explains that the app-owned Nova folder is deleted when the app is deleted."
   },
   "@backupPageImportFromCherryStudio": {
     "description": "Button label and task title for importing data from a Cherry Studio backup."
@@ -12857,10 +12923,10 @@
     "description": "Success notification shown when the hidden feature was already unlocked previously."
   },
   "@aboutPageAppName": {
-    "description": "The app name 'Kelivo' displayed in the about page header and desktop home page."
+    "description": "The app name 'Nova' displayed in the about page header and desktop home page."
   },
   "@aboutPageAppDescription": {
-    "description": "Short tagline under the app name on the about page describing Kelivo as an open-source AI assistant."
+    "description": "Short tagline under the app name on the about page describing Nova as an open-source AI assistant."
   },
   "@aboutPageNoQQGroup": {
     "description": "Placeholder text shown when no QQ group is available."
@@ -12893,10 +12959,10 @@
     "description": "Localized display name for the iOS platform in system info."
   },
   "@aboutPageWebsite": {
-    "description": "Row label linking to the Kelivo official website."
+    "description": "Row label linking to the Nova official website."
   },
   "@aboutPageGithub": {
-    "description": "Row label linking to the Kelivo GitHub repository."
+    "description": "Row label linking to the Nova GitHub repository."
   },
   "@aboutPageLicense": {
     "description": "Row label linking to the project's license file."
@@ -12914,7 +12980,7 @@
     "description": "Name of the third QQ group entry in the join sheet."
   },
   "@aboutPageJoinDiscord": {
-    "description": "Row label linking to the Kelivo Discord server invite."
+    "description": "Row label linking to the Nova Discord server invite."
   },
   "@displaySettingsPageShowUserAvatarTitle": {
     "description": "Toggle label in display settings controlling whether the user avatar is shown."
@@ -13852,7 +13918,7 @@
     "description": "Success snackbar shown after an image is saved to the gallery or chosen location."
   },
   "@settingsShare": {
-    "description": "Share message text for the app (Kelivo - Open Source AI Assistant); its share button usage is commented out in settings."
+    "description": "Share message text for the app (Nova - Open Source AI Assistant); its share button usage is commented out in settings."
   },
   "@searchProviderBingLocalDescription": {
     "description": "Description under the Bing (Local) search provider option explaining it scrapes Bing without an API key and may be unstable."
@@ -14041,7 +14107,7 @@
     "description": "Validation error shown under the maximum tokens field when the value is outside the allowed 1024–32768 range."
   },
   "@searchServiceNameKelivo": {
-    "description": "Display name for the built-in Kelivo search provider, returned by a switch on the service type in the search services settings pane and editor page."
+    "description": "Display name for the built-in Nova search provider, returned by a switch on the service type in the search services settings pane and editor page."
   },
   "@searchServicesDialogCountryOptional": {
     "description": "Text field label for an optional country/region filter (gl parameter) in the search service settings."
@@ -14296,7 +14362,7 @@
     "description": "App bar title of the Health Data settings page for an assistant."
   },
   "@healthDataSettingsDescription": {
-    "description": "Introductory description on the Health Data settings page explaining the switches control what Kelivo may try to read while iOS manages actual access."
+    "description": "Introductory description on the Health Data settings page explaining the switches control what Nova may try to read while iOS manages actual access."
   },
   "@healthDataSettingsIosReadTitle": {
     "description": "Title of a system status row on the Health Data page indicating iOS Health read status."
@@ -15967,7 +16033,7 @@
     "description": "Header title on the migration page shown when the upgrade has finished."
   },
   "@migrationCompleteSubtitle": {
-    "description": "Header subtitle after completion telling the user to restart Kelivo to enter the upgraded app."
+    "description": "Header subtitle after completion telling the user to restart Nova to enter the upgraded app."
   },
   "@migrationConversationCount": {
     "description": "Stat label in the migration summary showing the number of conversations."
@@ -15985,7 +16051,7 @@
     "description": "Stat label in the migration summary showing how many referenced files were missing."
   },
   "@migrationRestartButton": {
-    "description": "Primary button on the Hive-to-SQLite migration page that restarts Kelivo; disabled when the onRestart callback is null."
+    "description": "Primary button on the Hive-to-SQLite migration page that restarts Nova; disabled when the onRestart callback is null."
   },
   "@migrationFailedTitle": {
     "description": "Heading shown on the migration page when the migration fails (unless the fresh-start path is selected, which uses a different title)."
@@ -16009,7 +16075,7 @@
     "description": "Title of the confirmation dialog asking whether to skip migration."
   },
   "@migrationSkipDialogMessage": {
-    "description": "Dialog body warning that Kelivo will start with an empty chat database, old history is kept on disk with a .retired suffix but not migrated, and a backup ZIP is needed to recover."
+    "description": "Dialog body warning that Nova will start with an empty chat database, old history is kept on disk with a .retired suffix but not migrated, and a backup ZIP is needed to recover."
   },
   "@migrationSkipDialogCancel": {
     "description": "Cancel button in the skip-migration confirmation dialog; closes it without skipping."
@@ -16390,7 +16456,7 @@
     "description": "Switch label to enable periodic local copies of the database on this device."
   },
   "@localSnapshotEnabledSubtitle": {
-    "description": "Explanation that Kelivo periodically saves a local database copy so data is never stored only once."
+    "description": "Explanation that Nova periodically saves a local database copy so data is never stored only once."
   },
   "@localSnapshotIntervalTitle": {
     "description": "Row label and picker title for how often local snapshots are taken."
@@ -16990,7 +17056,7 @@
     "description": "Info snackbar message shown when no sandbox update is available."
   },
   "@workspaceEnvRestartBanner": {
-    "description": "Banner text prompting the user to restart Kelivo to complete sandbox installation."
+    "description": "Banner text prompting the user to restart Nova to complete sandbox installation."
   },
   "@workspaceEnvDetectingMirrors": {
     "description": "Status text shown while probing mirrors for speed, used on download and mirror pages."
@@ -17077,7 +17143,7 @@
     "description": "Status chip label shown when the workspace environment phase is needsRestart, indicating the sandbox must be restarted before changes take effect."
   },
   "@workspaceEnvNativeExplanation": {
-    "description": "Section footer in the environment pane explaining that on desktop Kelivo uses the system shell rather than a Linux sandbox."
+    "description": "Section footer in the environment pane explaining that on desktop Nova uses the system shell rather than a Linux sandbox."
   },
   "@workspaceEnvNativeShellApproval": {
     "description": "Informational note that the shell tool requires approval when the app is in 'Ask for approval' mode."
@@ -17818,7 +17884,7 @@
     "description": "Validation error shown when the chosen desktop folder does not exist or no absolute path is given."
   },
   "@workspaceDesktopManagedHint": {
-    "description": "Hint in the create dialog explaining Kelivo creates and manages a folder for a managed project."
+    "description": "Hint in the create dialog explaining Nova creates and manages a folder for a managed project."
   },
   "@workspaceDesktopHostHint": {
     "description": "Subtitle indicating files and commands run on this computer, shown for desktop-target workspaces."
@@ -18034,7 +18100,7 @@
     "description": "Explanation that selected folders mount at /mounts/<name>, are shared across workspaces, accessible to AI tools, Shell and file browser, with a limit of 10 folders."
   },
   "@workspaceExternalStorageTitle": {
-    "description": "Title of a confirmation dialog asking the user to allow Kelivo file access before mounting external folders; paired with a message and a confirm button."
+    "description": "Title of a confirmation dialog asking the user to allow Nova file access before mounting external folders; paired with a message and a confirm button."
   },
   "@workspaceExternalStorageMessage": {
     "description": "Dialog body explaining that Android file access (All files access on Android 11+) is needed to read/write external folders, then a local folder is selected to mount. Also returned as an error message for the external_storage_permission code."
@@ -18361,7 +18427,7 @@
     "description": "Section header in the floating overlay appearance page for choosing the overlay icon."
   },
   "@backgroundIconDefault": {
-    "description": "Row action that resets the overlay icon to the default Kelivo app icon."
+    "description": "Row action that resets the overlay icon to the default Nova app icon."
   },
   "@backgroundIconImage": {
     "description": "Row action that opens an image picker to use a custom image as the overlay icon; shows ellipsis while importing."
@@ -18565,7 +18631,7 @@
     "description": "Dialog title and section heading on the restore failure screen for recovering from a local database snapshot."
   },
   "@startupRecoverySnapshotBody": {
-    "description": "Explanatory text describing snapshot recovery and warning that uninstalling Kelivo deletes the snapshots."
+    "description": "Explanatory text describing snapshot recovery and warning that uninstalling Nova deletes the snapshots."
   },
   "@startupRecoverySnapshotEmpty": {
     "description": "Message shown when no database snapshots are found on the device, advising exporting data first."
@@ -18574,7 +18640,7 @@
     "description": "Button label on the restore failure screen to choose a local snapshot copy to recover from."
   },
   "@startupRecoverySnapshotReady": {
-    "description": "Status message indicating the snapshot is prepared and Kelivo must restart to finish restoring."
+    "description": "Status message indicating the snapshot is prepared and Nova must restart to finish restoring."
   },
   "@scheduledTasksTitle": {
     "description": "Page title and settings menu label for the scheduled tasks feature."
@@ -18811,7 +18877,7 @@
     "description": "Empty-state text on the desktop scheduled-tasks page when no tasks exist."
   },
   "@scheduledTasksDesktopReliability": {
-    "description": "Informational note on the desktop scheduled-tasks page explaining that tasks run only while Kelivo is running (including minimized/tray), missed times are skipped, and the app does not auto-start."
+    "description": "Informational note on the desktop scheduled-tasks page explaining that tasks run only while Nova is running (including minimized/tray), missed times are skipped, and the app does not auto-start."
   },
   "@scheduledTasksDesktopExecutionDetail": {
     "description": "Help text in the scheduled-task editor on desktop platforms describing where results are saved and that runs stop after 10 minutes or when user input or tool approval is needed."
@@ -19168,7 +19234,7 @@
     "description": "Status label for a scheduled task occurrence that was cancelled."
   },
   "@scheduledTasksReminderBody": {
-    "description": "Notification body text sent when a scheduled task is due, prompting the user to open Kelivo."
+    "description": "Notification body text sent when a scheduled task is due, prompting the user to open Nova."
   },
   "@scheduledTasksResultBody": {
     "description": "Notification body text indicating a scheduled task's prepared result is ready."
@@ -19561,7 +19627,7 @@
     "description": "Status text stating copies were found but none passed validation, originals kept, and data can be exported for diagnosis."
   },
   "@recoveryStorageInsufficientSpaceBody": {
-    "description": "Warning that storage is insufficient to prepare data, advising freeing space and keeping Kelivo data and copies intact."
+    "description": "Warning that storage is insufficient to prepare data, advising freeing space and keeping Nova data and copies intact."
   },
   "@migrationFreshStartTitle": {
     "description": "Migration page header title shown when a fresh start has completed."
@@ -19774,7 +19840,7 @@
     "description": "Settings switch label controlling whether browser tabs are reopened on app start."
   },
   "@browserRestoreTabsDescription": {
-    "description": "Subtitle under the restore-tabs switch explaining tabs reopen when Kelivo starts."
+    "description": "Subtitle under the restore-tabs switch explaining tabs reopen when Nova starts."
   },
   "@browserSaveHistory": {
     "description": "Settings switch label controlling whether visited pages are recorded locally."
@@ -21037,7 +21103,7 @@
     "description": "Confirmation text asking whether to remove the retained copy in the shown directory; current data is kept and files changed since the move are not deleted."
   },
   "@dataDirectoryMoving": {
-    "description": "Progress message shown during startup while data is being moved and verified, asking the user to keep Kelivo open."
+    "description": "Progress message shown during startup while data is being moved and verified, asking the user to keep Nova open."
   },
   "@dataDirectoryStartupFailed": {
     "description": "Startup error title shown when the data directory cannot be opened."
@@ -21073,7 +21139,7 @@
     "description": "Error message when the destination has unexpected or changed files; originals kept, user should check the destination and retry."
   },
   "@dataDirectoryGenericError": {
-    "description": "Fallback error message for a failed data directory operation; suggests checking disk space, permissions, and other Kelivo processes, noting data was kept."
+    "description": "Fallback error message for a failed data directory operation; suggests checking disk space, permissions, and other Nova processes, noting data was kept."
   },
   "@dataDirectoryCancelHint": {
     "description": "Hint shown in the directory-move cancel dialog explaining that cancelling keeps already-copied files in the destination for manual cleanup."
@@ -21265,7 +21331,7 @@
     "description": "Message on the restore failure screen when a restore did not complete; the selected copy is kept and user can recheck or reopen."
   },
   "@recoveryCopiesNeedUpdate": {
-    "description": "Message on the restore failure screen warning some copies come from a newer Kelivo version and require an app update; copies kept."
+    "description": "Message on the restore failure screen warning some copies come from a newer Nova version and require an app update; copies kept."
   },
   "@imageContextAllowRecall": {
     "description": "Label for the conversation image recall switch in the image context panel and mobile/desktop chat tool menus. Controls the historical-image capability of view_image."
@@ -21900,17 +21966,17 @@
   },
   "desktopAutostartTitle": "Launch at startup",
   "@desktopAutostartTitle": {
-    "description": "Desktop display settings, tray section: switch to register Kelivo to start when the user logs in to this device. Disabled by default."
+    "description": "Desktop display settings, tray section: switch to register Nova to start when the user logs in to this device. Disabled by default."
   },
-  "desktopAutostartDescription": "Start Kelivo when you sign in to this computer.",
+  "desktopAutostartDescription": "Start Nova when you sign in to this computer.",
   "@desktopAutostartDescription": {
     "description": "Tooltip for the desktop launch-at-startup switch. This is a device-local operating system setting."
   },
   "desktopAutostartHiddenTitle": "Hide to tray on automatic startup",
   "@desktopAutostartHiddenTitle": {
-    "description": "Desktop display settings, tray section: switch to keep the main window hidden only when the system starts Kelivo at login."
+    "description": "Desktop display settings, tray section: switch to keep the main window hidden only when the system starts Nova at login."
   },
-  "desktopAutostartHiddenDescription": "Requires launch at startup and the tray icon. Opening Kelivo manually still shows the window.",
+  "desktopAutostartHiddenDescription": "Requires launch at startup and the tray icon. Opening Nova manually still shows the window.",
   "@desktopAutostartHiddenDescription": {
     "description": "Tooltip for hiding the desktop window on automatic startup. Explains prerequisites and that manual launches remain visible."
   },
@@ -22382,9 +22448,9 @@
   "@backupAutoEnableTitle": {
     "description": "Shown in external backup settings or completion notifications. Back up automatically when due"
   },
-  "backupAutoEnableHint": "When the scheduled time arrives, Kelivo backs up while the app is in the foreground. If the app is closed or killed, the backup does not keep running and is not resumed; the next time you open the app, a single full backup runs if it is still due.",
+  "backupAutoEnableHint": "When the scheduled time arrives, Nova backs up while the app is in the foreground. If the app is closed or killed, the backup does not keep running and is not resumed; the next time you open the app, a single full backup runs if it is still due.",
   "@backupAutoEnableHint": {
-    "description": "Shown in external backup settings or completion notifications. When the scheduled time arrives, Kelivo backs up while the app is in the foreground. If the app is closed or killed, the backup does not keep running and is not resumed; the next time you open the app, a single full backup runs if it is still due."
+    "description": "Shown in external backup settings or completion notifications. When the scheduled time arrives, Nova backs up while the app is in the foreground. If the app is closed or killed, the backup does not keep running and is not resumed; the next time you open the app, a single full backup runs if it is still due."
   },
   "backupAutoDestinationTitle": "Automatic backup destination",
   "@backupAutoDestinationTitle": {
@@ -22447,21 +22513,21 @@
   "@backupAutoLocalNow": {
     "description": "Desktop automatic backup folder settings or write result. Back up to this folder now"
   },
-  "backupAutoLocalDirUnavailable": "Can't write to the chosen folder. Check that it is still available, or choose another one. Kelivo won't change the saved location on its own.",
+  "backupAutoLocalDirUnavailable": "Can't write to the chosen folder. Check that it is still available, or choose another one. Nova won't change the saved location on its own.",
   "@backupAutoLocalDirUnavailable": {
-    "description": "Desktop automatic backup folder settings or write result. Can't write to the chosen folder. Check that it is still available, or choose another one. Kelivo won't change the saved location on its own."
+    "description": "Desktop automatic backup folder settings or write result. Can't write to the chosen folder. Check that it is still available, or choose another one. Nova won't change the saved location on its own."
   },
-  "backupAutoLocalDirPermission": "You don't have permission to write to the chosen folder. Please choose the folder again. Kelivo won't change the saved location on its own.",
+  "backupAutoLocalDirPermission": "You don't have permission to write to the chosen folder. Please choose the folder again. Nova won't change the saved location on its own.",
   "@backupAutoLocalDirPermission": {
-    "description": "Desktop automatic backup folder settings or write result. You don't have permission to write to the chosen folder. Please choose the folder again. Kelivo won't change the saved location on its own."
+    "description": "Desktop automatic backup folder settings or write result. You don't have permission to write to the chosen folder. Please choose the folder again. Nova won't change the saved location on its own."
   },
   "backupAutoLocalDirFull": "There isn't enough disk space, so the backup didn't finish. Your earlier backups are still there.",
   "@backupAutoLocalDirFull": {
     "description": "Desktop automatic backup folder settings or write result. There isn't enough disk space, so the backup didn't finish. Your earlier backups are still there."
   },
-  "backupAutoLocalBookmarkLost": "Kelivo can't access the chosen folder. Please choose it again. The saved location won't be changed automatically.",
+  "backupAutoLocalBookmarkLost": "Nova can't access the chosen folder. Please choose it again. The saved location won't be changed automatically.",
   "@backupAutoLocalBookmarkLost": {
-    "description": "Desktop automatic backup folder settings or write result. Kelivo can't access the chosen folder. Please choose it again. The saved location won't be changed automatically."
+    "description": "Desktop automatic backup folder settings or write result. Nova can't access the chosen folder. Please choose it again. The saved location won't be changed automatically."
   },
   "backupAutoNextTitle": "Next automatic backup",
   "@backupAutoNextTitle": {
@@ -22487,7 +22553,7 @@
   "@backupAutoRememberDeclined": {
     "description": "Device-only password consent dialog when enabling encrypted automatic backups. Automatic backup was not turned on. You'll still get a reminder when it's due."
   },
-  "backupAutoKeychainUnavailable": "Kelivo can’t access the system keychain for the backup password. You can still back up manually.",
+  "backupAutoKeychainUnavailable": "Nova can’t access the system keychain for the backup password. You can still back up manually.",
   "@backupAutoKeychainUnavailable": {
     "description": "Backup settings or automatic backup failure when access to the device credential store is unavailable. Manual backups can still prompt for the password."
   },
@@ -22536,7 +22602,7 @@
   "@backupEncryptionChangePassword": {
     "description": "Action in backup encryption settings to choose a new password for future external backups while keeping encryption enabled."
   },
-  "backupMacKeychainNeedsUnlock": "macOS couldn’t unlock the login keychain. Open Keychain Access, unlock “login”, then try again in Kelivo.",
+  "backupMacKeychainNeedsUnlock": "macOS couldn’t unlock the login keychain. Open Keychain Access, unlock “login”, then try again in Nova.",
   "@backupMacKeychainNeedsUnlock": {
     "description": "Shown after macOS denies authorization for the local backup password. Keychain Access is the name of the macOS utility. The user should unlock their login keychain there and retry."
   },
@@ -22544,7 +22610,7 @@
   "@backupMacOpenKeychainAccess": {
     "description": "Button on a backup-password authorization error that opens Apple’s Keychain Access app on macOS so the user can unlock their default keychain."
   },
-  "backupMacKeychainAccessDenied": "macOS denied access to the backup password. If a system prompt appears, allow Kelivo to access it. You can also check the default keychain and the password item’s permissions in Keychain Access.",
+  "backupMacKeychainAccessDenied": "macOS denied access to the backup password. If a system prompt appears, allow Nova to access it. You can also check the default keychain and the password item’s permissions in Keychain Access.",
   "@backupMacKeychainAccessDenied": {
     "description": "Backup password error when macOS denied access even though the default keychain was reported unlocked. Covers access denied by item permissions or an unusable login keychain without assuming that the user cancelled."
   }

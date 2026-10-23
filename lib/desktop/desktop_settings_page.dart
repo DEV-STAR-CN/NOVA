@@ -64,6 +64,9 @@ import '../features/model/widgets/model_select_sheet.dart'
 import 'dart:async';
 import '../shared/widgets/model_tag_wrap.dart';
 import '../core/models/api_keys.dart';
+import '../core/models/api_key_label.dart';
+import '../core/services/api/multi_key_dispatch.dart';
+import '../core/services/api_key_manager.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'desktop_context_menu.dart';
@@ -77,6 +80,8 @@ import 'setting/default_model_pane.dart';
 import 'setting/search_services_pane.dart';
 import 'setting/tool_schemas_pane.dart';
 import 'setting/mcp_pane.dart';
+import 'setting/guide_pane.dart';
+import '../features/guide/widgets/nova_prompts.dart' show maybeShowRelayPrompt;
 import 'setting/workspace_pane.dart';
 import 'setting/skills_settings_pane.dart';
 import 'setting/tts_services_pane.dart';
@@ -147,6 +152,7 @@ enum _SettingsMenuItem {
   scheduledTasks,
   hotkeys,
   stats,
+  guide, // Nova
   about,
 }
 
@@ -393,6 +399,8 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
                       return const DesktopTtsServicesPane(key: ValueKey('tts'));
                     case _SettingsMenuItem.stats:
                       return const DesktopStatsPane(key: ValueKey('stats'));
+                    case _SettingsMenuItem.guide:
+                      return const DesktopGuidePane(key: ValueKey('guide'));
                     case _SettingsMenuItem.about:
                       return const DesktopAboutPane(key: ValueKey('about'));
                   }
@@ -501,6 +509,7 @@ class _SettingsMenu extends StatelessWidget {
         lucide.Lucide.Wrench,
         l10n.toolSchemaSettingsPageTitle,
       ),
+      (_SettingsMenuItem.guide, lucide.Lucide.Compass, l10n.novaGuidePageTitle),
       (
         _SettingsMenuItem.about,
         lucide.Lucide.BadgeInfo,

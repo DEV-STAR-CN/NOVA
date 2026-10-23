@@ -34,6 +34,13 @@ final class BusinessKeyRegistry {
     'flutter_log_enabled_v1',
     'model_catalog_auto_update_v1',
     'ollama_model_metadata_v1',
+    // Nova guides (lib/features/guide/services/nova_prefs.dart).
+    'nova_welcome_seen_v1',
+    'nova_overload_key_switch_v1',
+    'nova_prompt_muted_relay_v1',
+    'nova_prompt_muted_overload_v1',
+    'nova_prompt_muted_autoRetry_v1',
+    'nova_prompt_muted_keySwitch_v1',
   };
 
   static const discardedKeys = <String>{

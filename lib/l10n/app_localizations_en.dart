@@ -191,7 +191,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storageSpaceClearDisplacedDatabasesConfirmMessage =>
-      'Delete these set-aside databases? Kelivo kept them when it rebuilt its database, and they may be the only surviving copy of those chats and settings. This cannot be undone.';
+      'Delete these set-aside databases? Nova kept them when it rebuilt its database, and they may be the only surviving copy of those chats and settings. This cannot be undone.';
 
   @override
   String get storageSpaceRestoreTracesHint =>
@@ -1292,6 +1292,225 @@ class AppLocalizationsEn extends AppLocalizations {
   String get multiKeyPageDelete => 'Delete';
 
   @override
+  String get novaPromptYes => 'Yes';
+
+  @override
+  String get novaPromptNo => 'No';
+
+  @override
+  String get novaPromptNeverShow => 'Don\'t show again';
+
+  @override
+  String get novaPromptNeverRemind => 'Don\'t remind me';
+
+  @override
+  String get novaPromptAuthorize => 'Allow';
+
+  @override
+  String get novaWelcomeQuestion =>
+      'Is this your first time using\nNova / Nova / RikkaHub / Chatbox?';
+
+  @override
+  String get novaWelcomeNewbie => 'I\'m new here';
+
+  @override
+  String get novaWelcomeNewbieSub => 'Start the NOVA guide';
+
+  @override
+  String get novaWelcomeVeteran => 'I know my way around';
+
+  @override
+  String get novaWelcomeVeteranSub => 'You\'re SuperNova';
+
+  @override
+  String get novaWelcomeDoneTitle => 'You\'re all set';
+
+  @override
+  String get novaWelcomeDoneBody =>
+      'The full beginner tutorial is on its way. Meanwhile, Settings → Guides explains each feature, and you can replay this welcome from there any time.';
+
+  @override
+  String get novaWelcomeDoneStep1 => 'Add a provider and your API key';
+
+  @override
+  String get novaWelcomeDoneStep2 => 'Pick a model at the bottom of the chat';
+
+  @override
+  String get novaWelcomeDoneStep3 => 'Say hello';
+
+  @override
+  String get novaWelcomeDoneButton => 'Start using Nova';
+
+  @override
+  String get novaGuidePageTitle => 'Guides';
+
+  @override
+  String get novaGuideReplayButton => 'Welcome guide';
+
+  @override
+  String get novaGuideSectionTopics => 'Topics';
+
+  @override
+  String get novaGuideSectionPrompts => 'Prompts & permissions';
+
+  @override
+  String get novaGuideResetPrompts => 'Reset \"don\'t show\" choices';
+
+  @override
+  String get novaGuideResetPromptsSubtitle =>
+      'Hidden prompts will appear again';
+
+  @override
+  String get novaGuideResetPromptsDone => 'Prompts will show again';
+
+  @override
+  String get novaGuideMultiKeyTitle => 'Multi-key mode';
+
+  @override
+  String get novaGuideMultiKeySubtitle =>
+      'Several keys per provider, rotated and swapped automatically';
+
+  @override
+  String get novaGuideAutoRetryTitle => 'Auto-retry';
+
+  @override
+  String get novaGuideAutoRetrySubtitle =>
+      'Try again by itself when a request fails';
+
+  @override
+  String get novaGuideKeySwitchTitle => 'Switch keys in chat';
+
+  @override
+  String get novaGuideKeySwitchSubtitle =>
+      'Pick which key answers, from the input bar';
+
+  @override
+  String get novaGuideOverloadTitle => 'Overload & automatic key switch';
+
+  @override
+  String get novaGuideOverloadSubtitle =>
+      'What happens when a relay is busy or rate limited';
+
+  @override
+  String get novaGuideNext => 'Next';
+
+  @override
+  String get novaGuideBack => 'Back';
+
+  @override
+  String get novaGuideDone => 'Done';
+
+  @override
+  String get novaGuideEnableMultiKey => 'Turn on multi-key mode';
+
+  @override
+  String get novaGuideMultiKeyStep1Title => 'What it does';
+
+  @override
+  String get novaGuideMultiKeyStep1Body =>
+      'Relays often give you several keys (different groups, different prices). Multi-key mode stores them all under one provider and picks one for each request.';
+
+  @override
+  String get novaGuideMultiKeyStep2Title => 'Add and label keys';
+
+  @override
+  String get novaGuideMultiKeyStep2Body =>
+      'Open \"Manage Keys\" in the provider settings to add keys and give them a name, price multiplier and request format. When you tap \"Fetch\" to load models, Nova remembers which key can use which model.';
+
+  @override
+  String get novaGuideMultiKeyStep3Title => 'Switch any time';
+
+  @override
+  String get novaGuideMultiKeyStep3Body =>
+      'The key button next to the model button in the chat lets you choose a key. If it fails before answering, Nova moves on to the other keys.';
+
+  @override
+  String get novaGuideAutoRetryStep1Title => 'What it does';
+
+  @override
+  String get novaGuideAutoRetryStep1Body =>
+      'Relays sometimes hit rate limits, too many concurrent requests or a busy upstream. With auto-retry on, a request that fails before any output waits a moment and tries again.';
+
+  @override
+  String get novaGuideAutoRetryStep2Title => 'Fine-tune it';
+
+  @override
+  String get novaGuideAutoRetryStep2Body =>
+      'Settings → Preferences → Auto Retry sets the number of tries, the waiting time and the trigger words. Errors like low balance or an invalid key are never retried.';
+
+  @override
+  String get novaRelayPromptTitle => 'Are you using a relay?';
+
+  @override
+  String get novaRelayPromptBody =>
+      'A few settings can make relays easier to use.';
+
+  @override
+  String get novaOverloadPromptTitle => 'The line may be overloaded';
+
+  @override
+  String get novaOverloadPromptBody =>
+      'Your provider may be overloaded or rate limiting right now. Retry now?';
+
+  @override
+  String get novaAutoRetryPromptBody => 'You can try turning on auto-retry.';
+
+  @override
+  String get novaKeySwitchPromptTitle => 'Switch keys automatically';
+
+  @override
+  String get novaKeySwitchPromptBody =>
+      'When this happens, may Nova switch to another key automatically?';
+
+  @override
+  String get novaKeySwitchToast =>
+      'No problem — you can revoke or grant this in Settings any time';
+
+  @override
+  String get novaOverloadKeySwitchLabel => 'Switch keys on overload';
+
+  @override
+  String get novaOverloadKeySwitchSubtitle =>
+      'Also use another key when the error mentions concurrency, upstream or limits (multi-key mode only)';
+
+  @override
+  String get chatInputBarSwitchKeyTooltip => 'Switch API key';
+
+  @override
+  String get chatInputBarSwitchKeyHint =>
+      'If the chosen key fails, the other keys are tried automatically.';
+
+  @override
+  String get multiKeyPageRequestFormatFollow => 'Same as provider';
+
+  @override
+  String get multiKeyPagePinnedKey => 'Preferred key';
+
+  @override
+  String get multiKeyPagePinnedKeyAuto => 'Automatic';
+
+  @override
+  String get multiKeyPagePinnedKeyHint =>
+      'The preferred key is tried first; other keys are used if it fails or is disabled.';
+
+  @override
+  String get multiKeyPageMultiplier => 'Price multiplier (0–10, optional)';
+
+  @override
+  String get multiKeyPageMultiplierInvalid =>
+      'Multiplier must be a number between 0 and 10';
+
+  @override
+  String get multiKeyPageAliasTooLong => 'Alias can be at most 10 characters';
+
+  @override
+  String get multiKeyPageRequestFormat => 'Request format';
+
+  @override
+  String get multiKeyPageRequestFormatHint =>
+      'Which API protocol this key uses, independent of the provider type';
+
+  @override
   String get assistantEditSystemPromptTitle => 'System Prompt';
 
   @override
@@ -1704,7 +1923,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupPageChooseExternalFolder =>
-      'Choose iCloud Drive or a folder outside On My iPhone > Kelivo. Files in the Kelivo folder are deleted with the app. The backup was not saved.';
+      'Choose iCloud Drive or a folder outside On My iPhone > Nova. Files in the Nova folder are deleted with the app. The backup was not saved.';
 
   @override
   String get backupPageFilesLabel => 'Files and Images';
@@ -1771,23 +1990,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupPageRestartContent =>
-      'Import successful. Restart Kelivo to apply it safely.';
+      'Import successful. Restart Nova to apply it safely.';
 
   @override
   String backupPageRestartContentWithSkipped(int count) {
-    return 'Import completed, but $count conversations with invalid message ordering were skipped. Restart Kelivo to apply the imported data safely.';
+    return 'Import completed, but $count conversations with invalid message ordering were skipped. Restart Nova to apply the imported data safely.';
   }
 
   @override
   String get restartAppFailedMessage =>
-      'Kelivo could not restart automatically. Fully close it, then open it again.';
+      'Nova could not restart automatically. Fully close it, then open it again.';
 
   @override
   String get backupRestoreRolledBackTitle => 'Restore was rolled back';
 
   @override
   String get backupRestoreRolledBackContent =>
-      'The restore could not be completed. Kelivo verified and kept your previous data.';
+      'The restore could not be completed. Nova verified and kept your previous data.';
 
   @override
   String get backupRestoreDirectoryBlockedTitle =>
@@ -1805,22 +2024,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupRestoreFailureContent =>
-      'Kelivo could not verify a complete old or new data set, so chat data was not opened. Close Kelivo and try again. If this repeats, keep the diagnostic code for support.';
+      'Nova could not verify a complete old or new data set, so chat data was not opened. Close Nova and try again. If this repeats, keep the diagnostic code for support.';
 
   @override
   String get backupRestoreBusinessLeaseUnavailableTitle =>
-      'Kelivo is already running';
+      'Nova is already running';
 
   @override
   String get backupRestoreBusinessLeaseUnavailableContent =>
-      'Kelivo\'s data is still in use by another app process. Close any other Kelivo window, then restart. Your chat data has not been opened by this process.';
+      'Nova\'s data is still in use by another app process. Close any other Nova window, then restart. Your chat data has not been opened by this process.';
 
   @override
   String get restoreProgressTitle => 'Restoring your backup';
 
   @override
   String get restoreProgressWarning =>
-      'Keep Kelivo open until this finishes. If you close it now, the next launch starts this over.';
+      'Keep Nova open until this finishes. If you close it now, the next launch starts this over.';
 
   @override
   String get restoreProgressStageCheckingBackup => 'Checking the backup';
@@ -1842,7 +2061,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreProgressStageFinishing => 'Finishing up';
 
   @override
-  String get backupRestoreFailureRestartButton => 'Restart Kelivo';
+  String get backupRestoreFailureRestartButton => 'Restart Nova';
 
   @override
   String get backupRestoreFailureCopyButton => 'Copy diagnostic code';
@@ -1883,7 +2102,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupRecoveryResetFailed =>
-      'Reset failed. Fully close Kelivo, then open it again.';
+      'Reset failed. Fully close Nova, then open it again.';
 
   @override
   String get startupRecoveryResetDialogTitle =>
@@ -1891,7 +2110,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupRecoveryResetDialogContent =>
-      'This will not recover your previous chats. Kelivo will keep the current database and existing copies, and start a new empty chat list. To get your chats back, cancel and choose a local copy.';
+      'This will not recover your previous chats. Nova will keep the current database and existing copies, and start a new empty chat list. To get your chats back, cancel and choose a local copy.';
 
   @override
   String get startupRecoveryResetDialogConfirm => 'Keep copies and start fresh';
@@ -2006,18 +2225,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupRecoveryDangerBody =>
-      'A fresh start removes the current data from view. Kelivo will preserve the old database and existing copies for recovery. Export a data copy first if possible.';
+      'A fresh start removes the current data from view. Nova will preserve the old database and existing copies for recovery. Export a data copy first if possible.';
 
   @override
   String get startupRecoveryResetAcknowledge =>
       'I choose to continue with an empty chat list without recovering my chats now.';
 
   @override
-  String get startupDatabaseUpdateRequiredTitle => 'Update Kelivo to continue';
+  String get startupDatabaseUpdateRequiredTitle => 'Update Nova to continue';
 
   @override
   String get startupDatabaseUpdateRequiredContent =>
-      'The chat database on this device was created by a newer version of Kelivo and cannot be opened by this version. Your data has not been changed. Install the latest version of Kelivo, then open it again.';
+      'The chat database on this device was created by a newer version of Nova and cannot be opened by this version. Your data has not been changed. Install the latest version of Nova, then open it again.';
 
   @override
   String get startupDatabaseUpdateRequiredDowngradeTitle =>
@@ -2029,7 +2248,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupDatabaseUpdateRequiredDowngradeStep1 =>
-      'Install and open the latest Kelivo, then export a backup from Settings → Backup.';
+      'Install and open the latest Nova, then export a backup from Settings → Backup.';
 
   @override
   String startupDatabaseUpdateRequiredDowngradeStep2(String url) {
@@ -2088,7 +2307,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupPageForwardCompatBody(int backupVersion, int currentVersion) {
-    return 'This backup was created by a newer version of Kelivo (data format $backupVersion; this version supports $currentVersion), and it does not say whether older versions can read it.\n\nYou can continue: anything this version does not recognise will be skipped, and the backup file itself is not modified. But if the newer version changed how existing data is stored, some content may be imported incorrectly.\n\nUpdating Kelivo first is the safer choice.';
+    return 'This backup was created by a newer version of Nova (data format $backupVersion; this version supports $currentVersion), and it does not say whether older versions can read it.\n\nYou can continue: anything this version does not recognise will be skipped, and the backup file itself is not modified. But if the newer version changed how existing data is stored, some content may be imported incorrectly.\n\nUpdating Nova first is the safer choice.';
   }
 
   @override
@@ -2099,7 +2318,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupPageSchemaTooNewMessage =>
-      'This backup was created by a newer version of Kelivo and cannot be read by this version. Please update Kelivo and try again.';
+      'This backup was created by a newer version of Nova and cannot be read by this version. Please update Nova and try again.';
 
   @override
   String get backupPageBackupUploaded => 'Backup uploaded';
@@ -2292,14 +2511,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupPageIosSystemBackupNote =>
-      'Kelivo\'s local data is excluded from iCloud device backups. Before changing devices or deleting the app, back up to iCloud Drive or another folder outside Kelivo. Files in On My iPhone > Kelivo are deleted with the app.';
+      'Nova\'s local data is excluded from iCloud device backups. Before changing devices or deleting the app, back up to iCloud Drive or another folder outside Nova. Files in On My iPhone > Nova are deleted with the app.';
 
   @override
   String get backupPageImportFromCherryStudio => 'Import from Cherry Studio';
 
   @override
   String backupPageCherryStudioUnsupportedBackupVersion(String version) {
-    return 'This backup uses Cherry Studio format version $version, which Kelivo cannot import yet. Export from Cherry Studio v1 instead, or wait for a Kelivo update that supports Cherry Studio v2 backups.';
+    return 'This backup uses Cherry Studio format version $version, which Nova cannot import yet. Export from Cherry Studio v1 instead, or wait for a Nova update that supports Cherry Studio v2 backups.';
   }
 
   @override
@@ -5322,7 +5541,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'ve already been through this door.';
 
   @override
-  String get aboutPageAppName => 'Kelivo';
+  String get aboutPageAppName => 'Nova';
 
   @override
   String get aboutPageAppDescription => 'Open-source AI Assistant';
@@ -6489,7 +6708,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsShare => 'Kelivo - Open Source AI Assistant';
+  String get settingsShare => 'Nova - Open Source AI Assistant';
 
   @override
   String get searchProviderBingLocalDescription =>
@@ -6991,7 +7210,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthDataSettingsDescription =>
-      'HealthKit signals available to the current assistant in daily conversation. Switches control what Kelivo may try to read; iOS still manages actual Health access.';
+      'HealthKit signals available to the current assistant in daily conversation. Switches control what Nova may try to read; iOS still manages actual Health access.';
 
   @override
   String healthDataSettingsBadge(int selected, int total) {
@@ -8362,7 +8581,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legacyMemoryExport => 'Export';
 
   @override
-  String get legacyMemoryExportTitle => 'Kelivo legacy memory export';
+  String get legacyMemoryExportTitle => 'Nova legacy memory export';
 
   @override
   String legacyMemoryAssistantHeader(String name) {
@@ -9005,11 +9224,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get migrationIntroSubtitle =>
-      'Kelivo is moving chat history to a faster SQLite database. The upgrade runs before the app opens so your data stays consistent.';
+      'Nova is moving chat history to a faster SQLite database. The upgrade runs before the app opens so your data stays consistent.';
 
   @override
   String get migrationBackupNote =>
-      'Before migration starts, Kelivo exports a ZIP backup with settings, chat history, and local files.';
+      'Before migration starts, Nova exports a ZIP backup with settings, chat history, and local files.';
 
   @override
   String get migrationPerformanceNote =>
@@ -9049,14 +9268,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get migrationBackingUpSubtitle =>
-      'Exporting settings, chat history, uploaded files, images, and fonts. Keep Kelivo open until this finishes.';
+      'Exporting settings, chat history, uploaded files, images, and fonts. Keep Nova open until this finishes.';
 
   @override
   String get migrationMigratingTitle => 'Migrating to SQLite';
 
   @override
   String get migrationMigratingSubtitle =>
-      'Writing conversations and messages in batches so large histories do not overload memory. Keep Kelivo in the foreground until migration finishes.';
+      'Writing conversations and messages in batches so large histories do not overload memory. Keep Nova in the foreground until migration finishes.';
 
   @override
   String migrationBackingUpDetail(String fileName) {
@@ -9116,7 +9335,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get migrationCompleteSubtitle =>
-      'Your chat history is now stored in SQLite. Restart Kelivo to enter the upgraded app.';
+      'Your chat history is now stored in SQLite. Restart Nova to enter the upgraded app.';
 
   @override
   String get migrationConversationCount => 'Conversations';
@@ -9134,7 +9353,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get migrationMissingFilesCount => 'Missing files';
 
   @override
-  String get migrationRestartButton => 'Restart Kelivo';
+  String get migrationRestartButton => 'Restart Nova';
 
   @override
   String get migrationFailedTitle => 'Migration Failed';
@@ -9160,7 +9379,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get migrationSkipDialogMessage =>
-      'Kelivo will start with an empty chat database. Your old chat history stays on disk (renamed with a .retired suffix) but will NOT be migrated and will not appear in the app. Use your backup ZIP if you need to recover it later.';
+      'Nova will start with an empty chat database. Your old chat history stays on disk (renamed with a .retired suffix) but will NOT be migrated and will not appear in the app. Use your backup ZIP if you need to recover it later.';
 
   @override
   String get migrationSkipDialogCancel => 'Cancel';
@@ -9596,7 +9815,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localSnapshotEnabledSubtitle =>
-      'Kelivo periodically saves a copy of its database on this device, so it is never the only one.';
+      'Nova periodically saves a copy of its database on this device, so it is never the only one.';
 
   @override
   String get localSnapshotIntervalTitle => 'How often';
@@ -9711,7 +9930,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localSnapshotCopiesScopeNote =>
-      'Local copies live on this device only. They protect against damage to your data inside the app, not against losing the device or uninstalling Kelivo — use WebDAV or S3 backup for that.';
+      'Local copies live on this device only. They protect against damage to your data inside the app, not against losing the device or uninstalling Nova — use WebDAV or S3 backup for that.';
 
   @override
   String get localSnapshotOriginAutomatic => 'Automatic';
@@ -10436,7 +10655,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspaceEnvUpToDate => 'You\'re up to date';
 
   @override
-  String get workspaceEnvRestartBanner => 'Restart Kelivo to finish';
+  String get workspaceEnvRestartBanner => 'Restart Nova to finish';
 
   @override
   String get workspaceEnvDetectingMirrors => 'Detecting fastest mirrors…';
@@ -10537,7 +10756,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceEnvRepairRestartBanner =>
-      'Could not confirm that sandbox repair stopped within the time limit. Fully close and reopen Kelivo before retrying. The existing sandbox has been kept.';
+      'Could not confirm that sandbox repair stopped within the time limit. Fully close and reopen Nova before retrying. The existing sandbox has been kept.';
 
   @override
   String get workspaceEnvErrorCancelled => 'Installation was cancelled.';
@@ -10565,7 +10784,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceEnvNativeExplanation =>
-      'On desktop, Kelivo uses your system shell instead of a Linux sandbox.';
+      'On desktop, Nova uses your system shell instead of a Linux sandbox.';
 
   @override
   String workspaceEnvNativeShellPath(String path) {
@@ -11499,7 +11718,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceDesktopManagedHint =>
-      'Kelivo creates and manages a folder for this project.';
+      'Nova creates and manages a folder for this project.';
 
   @override
   String get workspaceDesktopHostHint =>
@@ -11756,7 +11975,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceExternalStorageMessage =>
-      'To read and write external folders in the workspace and Shell, allow Kelivo to manage files in Android settings. On Android 11 or later, enable All files access. Then select an on-device folder to mount.';
+      'To read and write external folders in the workspace and Shell, allow Nova to manage files in Android settings. On Android 11 or later, enable All files access. Then select an on-device folder to mount.';
 
   @override
   String get workspaceExternalGrantAccess => 'Grant access';
@@ -11980,7 +12199,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backgroundSettingsTitle => 'Background tasks';
 
   @override
-  String get backgroundTaskTitle => 'Kelivo task';
+  String get backgroundTaskTitle => 'Nova task';
 
   @override
   String get backgroundCompleted => 'Generation complete';
@@ -12116,7 +12335,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backgroundOverlayIcon => 'Floating icon';
 
   @override
-  String get backgroundIconDefault => 'Kelivo icon';
+  String get backgroundIconDefault => 'Nova icon';
 
   @override
   String get backgroundIconImage => 'Choose image';
@@ -12337,7 +12556,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupRecoverySnapshotBody =>
-      'Choose a snapshot on this device to recover your chats and settings, even when the database cannot open. Do not uninstall Kelivo: uninstalling also removes these snapshots.';
+      'Choose a snapshot on this device to recover your chats and settings, even when the database cannot open. Do not uninstall Nova: uninstalling also removes these snapshots.';
 
   @override
   String get startupRecoverySnapshotEmpty =>
@@ -12348,7 +12567,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String startupRecoverySnapshotConfirm(String when) {
-    return 'Restore chats and settings from $when? Changes made after this snapshot will not be included. Existing attachment files and the snapshot will be kept. Kelivo will restart to complete the restore.';
+    return 'Restore chats and settings from $when? Changes made after this snapshot will not be included. Existing attachment files and the snapshot will be kept. Nova will restart to complete the restore.';
   }
 
   @override
@@ -12358,7 +12577,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupRecoverySnapshotReady =>
-      'The snapshot is ready. Restart Kelivo to complete the restore.';
+      'The snapshot is ready. Restart Nova to complete the restore.';
 
   @override
   String get scheduledTasksTitle => 'Scheduled tasks';
@@ -12432,7 +12651,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scheduledTasksReliability =>
-      'Keep Kelivo unrestricted in battery settings for more reliable execution. Force stopping the app cancels alarms until you reopen it. Missed runs are skipped; tasks follow the device time zone.';
+      'Keep Nova unrestricted in battery settings for more reliable execution. Force stopping the app cancels alarms until you reopen it. Missed runs are skipped; tasks follow the device time zone.';
 
   @override
   String get scheduledTasksExecutionDetail =>
@@ -12620,7 +12839,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scheduledTasksDesktopReliability =>
-      'Tasks run only while Kelivo is running, including when minimized or in the system tray. Missed times are skipped after quitting or computer sleep. Kelivo will not start automatically.';
+      'Tasks run only while Nova is running, including when minimized or in the system tray. Missed times are skipped after quitting or computer sleep. Nova will not start automatically.';
 
   @override
   String get scheduledTasksDesktopExecutionDetail =>
@@ -13018,7 +13237,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scheduledTasksIOSDetail =>
-      'iOS background limits prevent Kelivo from waking at a set time to run a model. Instead, content is prepared while the app can run, and the system shows a notification at the scheduled time. Only the next occurrence is prepared. Preparation may not finish after leaving the app; reopen Kelivo to prepare subsequent occurrences.';
+      'iOS background limits prevent Nova from waking at a set time to run a model. Instead, content is prepared while the app can run, and the system shows a notification at the scheduled time. Only the next occurrence is prepared. Preparation may not finish after leaving the app; reopen Nova to prepare subsequent occurrences.';
 
   @override
   String get scheduledTasksContextPolicy => 'Conversation context';
@@ -13084,7 +13303,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scheduledTasksReminderBody =>
-      'Your scheduled task is due. Open Kelivo to continue.';
+      'Your scheduled task is due. Open Nova to continue.';
 
   @override
   String get scheduledTasksResultBody => 'Your scheduled task result is ready.';
@@ -13098,7 +13317,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scheduledTasksAllowPreparationTip =>
-      'Generate the next result before its scheduled time, while Kelivo can run. The result stays out of the chat until it is due. Preparation uses text only, without tools, attachments or custom request bodies. It may incur model charges.';
+      'Generate the next result before its scheduled time, while Nova can run. The result stays out of the chat until it is due. Preparation uses text only, without tools, attachments or custom request bodies. It may incur model charges.';
 
   @override
   String get scheduledTasksContextPolicyTip =>
@@ -13106,7 +13325,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scheduledTasksPreparationWindowTip =>
-      'How far ahead of the scheduled time preparation may begin, up to 24 hours. For example, opening Kelivo at noon can prepare the next morning’s reminder. A larger window gives more chances to prepare, but the result may be less current. It does not change the scheduled time or guarantee background execution. Prepare now bypasses this automatic waiting period and all attempt limits.';
+      'How far ahead of the scheduled time preparation may begin, up to 24 hours. For example, opening Nova at noon can prepare the next morning’s reminder. A larger window gives more chances to prepare, but the result may be less current. It does not change the scheduled time or guarantee background execution. Prepare now bypasses this automatic waiting period and all attempt limits.';
 
   @override
   String get scheduledTasksPreparationAttemptsTip =>
@@ -13118,7 +13337,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scheduledTasksUnavailableTip =>
-      'If no prepared result is available and the task cannot run when due, send a reminder or skip the occurrence. A reminder contains no generated answer and requires notifications to be enabled. If Kelivo is open when the task is due, it can run the task then.';
+      'If no prepared result is available and the task cannot run when due, send a reminder or skip the occurrence. A reminder contains no generated answer and requires notifications to be enabled. If Nova is open when the task is due, it can run the task then.';
 
   @override
   String get scheduledTasksNotifyTip =>
@@ -13321,14 +13540,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneControlAssistantHint =>
-      'Both permissions are required: enable Kelivo phone control in system Accessibility settings, then enable Phone Control under your assistant’s Local Tools (also available in the chat tools menu). Each assistant is configured separately. Keep the phone unlocked while running a task.';
+      'Both permissions are required: enable Nova phone control in system Accessibility settings, then enable Phone Control under your assistant’s Local Tools (also available in the chat tools menu). Each assistant is configured separately. Keep the phone unlocked while running a task.';
 
   @override
   String get phoneControlRestrictedTitle => 'Accessibility switch unavailable?';
 
   @override
   String get phoneControlRestrictedHint =>
-      'For some downloaded APKs, Android requires “Allow restricted settings” in the app info menu first. Tap to open Kelivo’s app info, then return to Accessibility settings.';
+      'For some downloaded APKs, Android requires “Allow restricted settings” in the app info menu first. Tap to open Nova’s app info, then return to Accessibility settings.';
 
   @override
   String get phoneControlEnableAssistant =>
@@ -13529,7 +13748,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryMissingDataBody =>
-      'Kelivo could not find the current chat database. It has paused loading and has not created an empty database. We’ll look for previous copies below; existing files will be kept.';
+      'Nova could not find the current chat database. It has paused loading and has not created an empty database. We’ll look for previous copies below; existing files will be kept.';
 
   @override
   String get recoveryEmptyDataTitle => 'Current chat history is empty';
@@ -13572,7 +13791,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryStorageFailureBody =>
-      'The data update could not finish. The original data has been kept. Try reopening Kelivo, or choose a local copy below to recover.';
+      'The data update could not finish. The original data has been kept. Try reopening Nova, or choose a local copy below to recover.';
 
   @override
   String get recoveryProtectingTitle => 'Protecting the chat database';
@@ -13598,7 +13817,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryStorageInsufficientSpaceBody =>
-      'There is not enough storage to safely prepare your data. Free space in system settings, then reopen Kelivo or recheck the copies below. Keep Kelivo installed and leave its data and local copies in place.';
+      'There is not enough storage to safely prepare your data. Free space in system settings, then reopen Nova or recheck the copies below. Keep Nova installed and leave its data and local copies in place.';
 
   @override
   String get migrationFreshStartTitle => 'Fresh start is ready';
@@ -13684,7 +13903,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupEncryptionUnsupported =>
-      'This encrypted backup requires a newer version of Kelivo.';
+      'This encrypted backup requires a newer version of Nova.';
 
   @override
   String get backupProgressEncrypting => 'Encrypting backup';
@@ -13852,7 +14071,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get browserRestoreTabsDescription =>
-      'Reopen your tabs when Kelivo starts.';
+      'Reopen your tabs when Nova starts.';
 
   @override
   String get browserSaveHistory => 'Save history';
@@ -15586,7 +15805,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolPermissionRequestApprovalDesc =>
-      'Kelivo will ask before accessing files outside the workspace, running desktop commands, or using other tools that need approval.';
+      'Nova will ask before accessing files outside the workspace, running desktop commands, or using other tools that need approval.';
 
   @override
   String get contextLimitedInputHint =>
@@ -15647,7 +15866,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataDirectoryMoving =>
-      'Moving and verifying data… Please keep Kelivo open.';
+      'Moving and verifying data… Please keep Nova open.';
 
   @override
   String get dataDirectoryStartupFailed => 'Unable to open the data directory';
@@ -15693,7 +15912,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataDirectoryGenericError =>
-      'The operation could not finish. Check available disk space, folder permissions and whether another Kelivo process is running, then retry. Existing data has been kept.';
+      'The operation could not finish. Check available disk space, folder permissions and whether another Nova process is running, then retry. Existing data has been kept.';
 
   @override
   String get dataDirectoryCancelHint =>
@@ -15938,7 +16157,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryGuideBody =>
-      'Kelivo paused loading your data. We’ll look for local copies so you can choose what to recover. Existing files will be kept.';
+      'Nova paused loading your data. We’ll look for local copies so you can choose what to recover. Existing files will be kept.';
 
   @override
   String get recoverySpaceTitle => 'Some free space is needed';
@@ -15959,7 +16178,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryRestoreRetryBody =>
-      'The restore could not be completed. The selected copy has been kept. Check local copies again or reopen Kelivo to continue.';
+      'The restore could not be completed. The selected copy has been kept. Check local copies again or reopen Nova to continue.';
 
   @override
   String recoverySpaceAmount(String required, String available) {
@@ -15968,7 +16187,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryCopiesNeedUpdate =>
-      'Some copies were made by a newer version of Kelivo. Update Kelivo before restoring them. These copies have been kept.';
+      'Some copies were made by a newer version of Nova. Update Nova before restoring them. These copies have been kept.';
 
   @override
   String get imageContextAllowRecall => 'Allow the model to recall images';
@@ -16627,22 +16846,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String requestBudgetSingleError(int index, String actual, String limit) {
-    return 'Kelivo local preflight: image $index has an encoded size of $actual, exceeding the single-image limit of $limit.';
+    return 'Nova local preflight: image $index has an encoded size of $actual, exceeding the single-image limit of $limit.';
   }
 
   @override
   String requestBudgetTotalError(String actual, String limit) {
-    return 'Kelivo local preflight: encoded images total $actual, exceeding the image budget of $limit.';
+    return 'Nova local preflight: encoded images total $actual, exceeding the image budget of $limit.';
   }
 
   @override
   String requestBudgetCountError(String actual, int limit) {
-    return 'Kelivo local preflight: the request contains $actual images, exceeding the limit of $limit.';
+    return 'Nova local preflight: the request contains $actual images, exceeding the limit of $limit.';
   }
 
   @override
   String requestBudgetBodyError(String actual, String limit) {
-    return 'Kelivo local preflight: the complete request body is $actual, exceeding the request budget of $limit.';
+    return 'Nova local preflight: the complete request body is $actual, exceeding the request budget of $limit.';
   }
 
   @override
@@ -16843,14 +17062,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get desktopAutostartDescription =>
-      'Start Kelivo when you sign in to this computer.';
+      'Start Nova when you sign in to this computer.';
 
   @override
   String get desktopAutostartHiddenTitle => 'Hide to tray on automatic startup';
 
   @override
   String get desktopAutostartHiddenDescription =>
-      'Requires launch at startup and the tray icon. Opening Kelivo manually still shows the window.';
+      'Requires launch at startup and the tray icon. Opening Nova manually still shows the window.';
 
   @override
   String get desktopAutostartUnsupported =>
@@ -17207,7 +17426,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupAutoEnableHint =>
-      'When the scheduled time arrives, Kelivo backs up while the app is in the foreground. If the app is closed or killed, the backup does not keep running and is not resumed; the next time you open the app, a single full backup runs if it is still due.';
+      'When the scheduled time arrives, Nova backs up while the app is in the foreground. If the app is closed or killed, the backup does not keep running and is not resumed; the next time you open the app, a single full backup runs if it is still due.';
 
   @override
   String get backupAutoDestinationTitle => 'Automatic backup destination';
@@ -17257,11 +17476,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupAutoLocalDirUnavailable =>
-      'Can\'t write to the chosen folder. Check that it is still available, or choose another one. Kelivo won\'t change the saved location on its own.';
+      'Can\'t write to the chosen folder. Check that it is still available, or choose another one. Nova won\'t change the saved location on its own.';
 
   @override
   String get backupAutoLocalDirPermission =>
-      'You don\'t have permission to write to the chosen folder. Please choose the folder again. Kelivo won\'t change the saved location on its own.';
+      'You don\'t have permission to write to the chosen folder. Please choose the folder again. Nova won\'t change the saved location on its own.';
 
   @override
   String get backupAutoLocalDirFull =>
@@ -17269,7 +17488,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupAutoLocalBookmarkLost =>
-      'Kelivo can\'t access the chosen folder. Please choose it again. The saved location won\'t be changed automatically.';
+      'Nova can\'t access the chosen folder. Please choose it again. The saved location won\'t be changed automatically.';
 
   @override
   String get backupAutoNextTitle => 'Next automatic backup';
@@ -17294,7 +17513,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupAutoKeychainUnavailable =>
-      'Kelivo can’t access the system keychain for the backup password. You can still back up manually.';
+      'Nova can’t access the system keychain for the backup password. You can still back up manually.';
 
   @override
   String get backupAutoSucceeded => 'Automatic backup finished';
@@ -17337,12 +17556,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupMacKeychainNeedsUnlock =>
-      'macOS couldn’t unlock the login keychain. Open Keychain Access, unlock “login”, then try again in Kelivo.';
+      'macOS couldn’t unlock the login keychain. Open Keychain Access, unlock “login”, then try again in Nova.';
 
   @override
   String get backupMacOpenKeychainAccess => 'Open Keychain Access';
 
   @override
   String get backupMacKeychainAccessDenied =>
-      'macOS denied access to the backup password. If a system prompt appears, allow Kelivo to access it. You can also check the default keychain and the password item’s permissions in Keychain Access.';
+      'macOS denied access to the backup password. If a system prompt appears, allow Nova to access it. You can also check the default keychain and the password item’s permissions in Keychain Access.';
 }
