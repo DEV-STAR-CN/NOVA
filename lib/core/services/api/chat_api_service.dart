@@ -39,6 +39,7 @@ import 'providers/openai_images.dart';
 import 'providers/openai_responses.dart';
 import 'providers/zhipu_layout_parsing.dart';
 import 'retry_policy.dart';
+import 'multi_key_dispatch.dart';
 import 'tool_call_cancellation.dart';
 import 'stream/retrying_stream.dart';
 import 'stream/stream_chunk_emit.dart';
@@ -340,7 +341,74 @@ class ChatApiService {
     );
   }
 
+  /// Nova: multi-key providers try each candidate key in turn (see
+  /// multi_key_dispatch.dart); everything else goes straight through.
   static Stream<StreamChunk> sendMessageStream({
+    required ProviderConfig config,
+    required String modelId,
+    required List<Map<String, dynamic>> messages,
+    List<String>? userImagePaths,
+    ReasoningRequest reasoning = ReasoningRequest.auto,
+    double? temperature,
+    double? topP,
+    int? maxTokens,
+    List<Map<String, dynamic>>? tools,
+    ToolCallHandler? onToolCall,
+    Map<String, String>? extraHeaders,
+    Map<String, dynamic>? extraBody,
+    bool stream = true,
+    String? requestId,
+    String? conversationId,
+    String? serviceTier,
+    bool allowImagesApiRouting = true,
+    bool ocrActive = false,
+    BuiltInToolMode builtInToolMode = BuiltInToolMode.configured,
+    bool skipImageParsing = false,
+    bool parseMarkdownImageLinks = true,
+    bool textOnly = false,
+    AutoRetryOptions? retryOverride,
+    RequestImageContext? imageContext,
+    RequestHistoryContext? historyContext,
+    Duration? requestTimeout,
+  }) {
+    final plan = planKeyedRequest(config, modelId);
+    return withKeyFallback<StreamChunk>(
+      plan.configs,
+      (keyed) => _sendMessageStreamWithConfig(
+        config: keyed,
+        modelId: modelId,
+        messages: messages,
+        userImagePaths: userImagePaths,
+        reasoning: reasoning,
+        temperature: temperature,
+        topP: topP,
+        maxTokens: maxTokens,
+        tools: tools,
+        onToolCall: onToolCall,
+        extraHeaders: extraHeaders,
+        extraBody: extraBody,
+        stream: stream,
+        requestId: requestId,
+        conversationId: conversationId,
+        serviceTier: serviceTier,
+        allowImagesApiRouting: allowImagesApiRouting,
+        ocrActive: ocrActive,
+        builtInToolMode: builtInToolMode,
+        skipImageParsing: skipImageParsing,
+        parseMarkdownImageLinks: parseMarkdownImageLinks,
+        textOnly: textOnly,
+        retryOverride: retryOverride,
+        imageContext: imageContext,
+        historyContext: historyContext,
+        requestTimeout: requestTimeout,
+      ),
+      isOutput: (chunk) =>
+          chunk is! RetryPending && chunk is! RetryAttemptStart,
+      firstIsPinned: plan.firstIsPinned,
+    );
+  }
+
+  static Stream<StreamChunk> _sendMessageStreamWithConfig({
     required ProviderConfig config,
     required String modelId,
     required List<Map<String, dynamic>> messages,

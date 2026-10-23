@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/providers/settings_provider.dart';
 import '../core/providers/model_provider.dart';
+import '../core/services/multi_key_models.dart';
 import '../l10n/app_localizations.dart';
 import '../icons/lucide_adapter.dart' as lucide;
 import '../utils/brand_assets.dart';
@@ -79,7 +80,11 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
       defaultName: widget.providerDisplayName,
     );
     try {
-      final list = await ProviderManager.listModels(cfg);
+      final list = await listModelsAndRecordKeyTags(
+        settings,
+        widget.providerKey,
+        cfg,
+      );
       if (!mounted) return;
       setState(() {
         _items = list;

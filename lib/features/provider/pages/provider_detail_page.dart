@@ -23,6 +23,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../core/providers/model_provider.dart';
+import '../../../core/services/multi_key_models.dart';
+import '../../../core/services/api/multi_key_dispatch.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../model/pages/model_spec_edit_page.dart';
 import '../../model/widgets/model_select_sheet.dart';
@@ -1687,7 +1689,15 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
 
   bool get _supportsClaudePromptCaching {
     return _kind == ProviderKind.claude ||
-        (_kind == ProviderKind.openai && _isOpenRouter);
+        (_kind == ProviderKind.openai && _isOpenRouter) ||
+        // Nova: a key may send with the Anthropic protocol on its own.
+        (_multiKeyEnabled &&
+            hasAnthropicFormatKey(
+              context.read<SettingsProvider>().getProviderConfig(
+                widget.keyName,
+                defaultName: widget.displayName,
+              ),
+            ));
   }
 
   Widget _providerKindRow(BuildContext context) {
@@ -3082,7 +3092,11 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             final l10n = AppLocalizations.of(ctx)!;
             Future<void> loadModels() async {
               try {
-                final list = await ProviderManager.listModels(cfg);
+                final list = await listModelsAndRecordKeyTags(
+                  settings,
+                  widget.keyName,
+                  cfg,
+                );
                 setLocal(() {
                   items = list;
                   loading = false;

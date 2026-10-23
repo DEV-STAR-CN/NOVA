@@ -1,5 +1,20 @@
+import 'api_keys.dart';
+
 /// Utilities for displaying and validating API key labels and multipliers.
 class ApiKeyLabel {
+  static String requestFormatLabel(KeyRequestFormat f) => switch (f) {
+    KeyRequestFormat.openai => 'OpenAI',
+    KeyRequestFormat.gemini => 'Gemini',
+    KeyRequestFormat.anthropic => 'Anthropic',
+  };
+
+  /// Small badges shown after a key's name: price multiplier, and the
+  /// request format when the key overrides the provider's.
+  static List<String> badges(ApiKeyConfig k) => [
+    if (k.multiplier != null) formatMultiplier(k.multiplier),
+    if (k.requestFormat case final f?) requestFormatLabel(f),
+  ];
+
   static const int maxNameLength = 10;
 
   /// Validate that a key name doesn't exceed the length limit.
@@ -22,7 +37,7 @@ class ApiKeyLabel {
     // Drop trailing zeros
     final str = multiplier.toStringAsFixed(2);
     final clean = str.replaceAll(RegExp(r'\.?0+$'), '');
-    return '${clean}×';
+    return '$clean×';
   }
 
   /// Display name: alias if available, otherwise masked key.

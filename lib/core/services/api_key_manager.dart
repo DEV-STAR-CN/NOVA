@@ -12,10 +12,7 @@ class KeySelectionResult {
 class ModelKeyGrouping {
   /// Get the set of key IDs that support a given model.
   /// Checks manual overrides first, then auto-discovered tags.
-  static Set<String> keysForModel(
-    KeyManagementConfig? config,
-    String modelId,
-  ) {
+  static Set<String> keysForModel(KeyManagementConfig? config, String modelId) {
     final manual = config?.modelKeyTagsManual?[modelId];
     if (manual != null && manual.isNotEmpty) {
       return manual.toSet();
@@ -150,14 +147,10 @@ class ApiKeyManager {
       return const KeySelectionResult(null, 'no_available_keys');
     }
 
-    // Check for manual key selection
+    // Nova: a pinned key wins while it is usable; otherwise use the strategy.
     final selectedId = provider.keyManagement?.selectedKeyId;
-    if (selectedId != null) {
-      final pinned = available.firstWhere(
-        (k) => k.id == selectedId,
-        orElse: () => available.first,
-      );
-      return KeySelectionResult(pinned, 'manual_selection');
+    for (final k in available) {
+      if (k.id == selectedId) return KeySelectionResult(k, 'manual_selection');
     }
 
     final strategy =
@@ -224,47 +217,39 @@ class ApiKeyManager {
       modelId,
     );
 
-    if (filtered.isEmpty) return available; // fallback: allow all if no match
+    // No key is known to serve this model (e.g. it was added by hand):
+    // try them all rather than fail outright.
+    var pool = filtered.isEmpty ? available : List.of(filtered);
 
-    // Prioritize manual selection
-    final selectedId = provider.keyManagement?.selectedKeyId;
-    if (selectedId != null) {
-      final pinned = filtered.firstWhere(
-        (k) => k.id == selectedId,
-        orElse: () => filtered.first,
-      );
-      return [pinned, ...filtered.where((k) => k.id != pinned.id)];
-    }
-
-    // Sort by strategy
     final strategy =
         provider.keyManagement?.strategy ?? LoadBalanceStrategy.roundRobin;
     switch (strategy) {
       case LoadBalanceStrategy.priority:
-        filtered.sort((a, b) => a.priority.compareTo(b.priority));
+        pool.sort((a, b) => a.priority.compareTo(b.priority));
         break;
       case LoadBalanceStrategy.leastUsed:
-        filtered.sort(
+        pool.sort(
           (a, b) => (a.usage.totalRequests).compareTo(b.usage.totalRequests),
         );
         break;
       case LoadBalanceStrategy.random:
-        filtered.shuffle(Random());
+        pool.shuffle(Random());
         break;
       case LoadBalanceStrategy.roundRobin:
-        // Rotate to next starting position
-        final cur = _roundRobinIndexMap[provider.id] ?? 0;
-        final idx = cur % filtered.length;
-        _roundRobinIndexMap[provider.id] = (idx + 1) % filtered.length;
-        // Return starting at current position
-        final reordered = [
-          ...filtered.skip(idx),
-          ...filtered.take(idx),
-        ];
-        return reordered;
+        final cur =
+            _roundRobinIndexMap[provider.id] ??
+            (provider.keyManagement?.roundRobinIndex ?? 0);
+        final idx = cur % pool.length;
+        _roundRobinIndexMap[provider.id] = (idx + 1) % pool.length;
+        pool = [...pool.skip(idx), ...pool.take(idx)];
+        break;
     }
 
-    return filtered;
+    // A usable pinned key goes first; the rest remain as fallbacks.
+    final selectedId = provider.keyManagement?.selectedKeyId;
+    final pinIndex = pool.indexWhere((k) => k.id == selectedId);
+    if (pinIndex > 0) pool.insert(0, pool.removeAt(pinIndex));
+    return pool;
   }
 
   ApiKeyConfig updateKeyStatus(

@@ -2,19 +2,19 @@ import 'dart:math';
 
 enum ApiKeyStatus { active, disabled, error, rateLimited }
 
-/// Wire format for API requests when using this key.
-/// Determines which vendor protocol to use regardless of provider's global providerType.
+/// Wire format for API requests made with a key. A key without one (null)
+/// follows the provider's own type.
 enum KeyRequestFormat {
   openai,
   gemini,
   anthropic;
 
-  static KeyRequestFormat fromString(String? s) {
-    if (s == null) return openai;
-    return values.firstWhere(
-      (e) => e.name.toLowerCase() == s.toLowerCase(),
-      orElse: () => openai,
-    );
+  static KeyRequestFormat? fromString(String? s) {
+    if (s == null) return null;
+    for (final e in values) {
+      if (e.name.toLowerCase() == s.toLowerCase()) return e;
+    }
+    return null;
   }
 }
 
@@ -82,7 +82,7 @@ class ApiKeyConfig {
 
   // Nova enhancements
   final double? multiplier; // 0-10, for displaying markup on relay services
-  final KeyRequestFormat requestFormat; // per-key wire format
+  final KeyRequestFormat? requestFormat; // null = follow the provider
 
   const ApiKeyConfig({
     required this.id,
@@ -97,7 +97,7 @@ class ApiKeyConfig {
     required this.createdAt,
     required this.updatedAt,
     this.multiplier,
-    this.requestFormat = KeyRequestFormat.openai,
+    this.requestFormat,
   });
 
   ApiKeyConfig copyWith({
@@ -130,6 +130,30 @@ class ApiKeyConfig {
     requestFormat: requestFormat ?? this.requestFormat,
   );
 
+  /// Like [copyWith], but [name] and [multiplier] are set exactly as given so
+  /// the edit sheet can clear them (copyWith treats null as "keep old value").
+  ApiKeyConfig withLabel({
+    required String? name,
+    required double? multiplier,
+    required String key,
+    required int priority,
+    required KeyRequestFormat? requestFormat,
+  }) => ApiKeyConfig(
+    id: id,
+    key: key,
+    name: name,
+    isEnabled: isEnabled,
+    priority: priority,
+    maxRequestsPerMinute: maxRequestsPerMinute,
+    usage: usage,
+    status: status,
+    lastError: lastError,
+    createdAt: createdAt,
+    updatedAt: DateTime.now().millisecondsSinceEpoch,
+    multiplier: multiplier,
+    requestFormat: requestFormat,
+  );
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'key': key,
@@ -143,7 +167,7 @@ class ApiKeyConfig {
     'createdAt': createdAt,
     'updatedAt': updatedAt,
     'multiplier': multiplier,
-    'requestFormat': requestFormat.name,
+    'requestFormat': requestFormat?.name,
   };
 
   factory ApiKeyConfig.fromJson(Map<String, dynamic> json) {
@@ -167,7 +191,9 @@ class ApiKeyConfig {
       updatedAt:
           (json['updatedAt'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
       multiplier: (json['multiplier'] as num?)?.toDouble(),
-      requestFormat: KeyRequestFormat.fromString(json['requestFormat'] as String?),
+      requestFormat: KeyRequestFormat.fromString(
+        json['requestFormat'] as String?,
+      ),
     );
   }
 
@@ -188,7 +214,7 @@ class ApiKeyConfig {
     String? name,
     int priority = 5,
     double? multiplier,
-    KeyRequestFormat requestFormat = KeyRequestFormat.openai,
+    KeyRequestFormat? requestFormat,
   }) {
     final now = DateTime.now().millisecondsSinceEpoch;
     return ApiKeyConfig(
@@ -218,7 +244,8 @@ class KeyManagementConfig {
 
   // Nova enhancements
   final String? selectedKeyId; // manual key pinning
-  final Map<String, List<String>>? modelKeyTags; // auto-discovered: modelId -> [keyId, ...]
+  final Map<String, List<String>>?
+  modelKeyTags; // auto-discovered: modelId -> [keyId, ...]
   final Map<String, List<String>>? modelKeyTagsManual; // user overrides
 
   const KeyManagementConfig({
@@ -252,6 +279,18 @@ class KeyManagementConfig {
     selectedKeyId: selectedKeyId ?? this.selectedKeyId,
     modelKeyTags: modelKeyTags ?? this.modelKeyTags,
     modelKeyTagsManual: modelKeyTagsManual ?? this.modelKeyTagsManual,
+  );
+
+  /// Sets (or with null, clears) the pinned key. [copyWith] cannot clear it.
+  KeyManagementConfig withSelectedKeyId(String? keyId) => KeyManagementConfig(
+    strategy: strategy,
+    maxFailuresBeforeDisable: maxFailuresBeforeDisable,
+    failureRecoveryTimeMinutes: failureRecoveryTimeMinutes,
+    enableAutoRecovery: enableAutoRecovery,
+    roundRobinIndex: roundRobinIndex,
+    selectedKeyId: keyId,
+    modelKeyTags: modelKeyTags,
+    modelKeyTagsManual: modelKeyTagsManual,
   );
 
   Map<String, dynamic> toJson() => {

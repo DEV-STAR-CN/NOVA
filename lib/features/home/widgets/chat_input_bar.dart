@@ -45,6 +45,8 @@ import '../../chat/widgets/reasoning_level_sheet.dart';
 import '../../../utils/clipboard_images.dart';
 import '../../../core/providers/asr_provider.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/models/api_key_label.dart';
+import 'chat_key_switcher.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/services/search/search_service.dart';
 import '../../../core/services/api/builtin_tools.dart';
@@ -844,6 +846,8 @@ class ChatInputBar extends StatefulWidget {
 
 class _ChatInputBarState extends State<ChatInputBar>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  final GlobalKey _keySwitcherAnchor = GlobalKey();
+
   @override
   void setState(VoidCallback fn) {
     super.setState(fn);
@@ -3283,6 +3287,44 @@ class _ChatInputBarState extends State<ChatInputBar>
         final cfg = (currentProviderKey != null)
             ? settings.getProviderConfig(currentProviderKey)
             : null;
+
+        // Nova: switch API key (only for multi-key providers with 2+ keys).
+        if (currentProviderKey != null &&
+            showsKeySwitcher(cfg, currentModelId)) {
+          final pinnedKey = pinnedSwitchableKey(cfg!, currentModelId);
+          void openKeySwitcher() => showChatKeySwitcher(
+            context,
+            providerKey: currentProviderKey,
+            modelId: currentModelId,
+            // When the button overflowed into the + menu, anchor there.
+            anchorKey: _keySwitcherAnchor.currentContext != null
+                ? _keySwitcherAnchor
+                : _leftOverflowAnchorKey,
+          );
+          final keyTooltip = pinnedKey == null
+              ? l10n.chatInputBarSwitchKeyTooltip
+              : '${l10n.chatInputBarSwitchKeyTooltip}: '
+                    '${ApiKeyLabel.displayName(pinnedKey.name, pinnedKey.key)}';
+          actions.add(
+            _OverflowAction(
+              width: normalButtonW,
+              builder: () => KeyedSubtree(
+                key: _keySwitcherAnchor,
+                child: _CompactIconButton(
+                  tooltip: keyTooltip,
+                  icon: Lucide.KeyRound,
+                  active: pinnedKey != null,
+                  onTap: lockTap(openKeySwitcher),
+                ),
+              ),
+              menu: DesktopContextMenuItem(
+                icon: Lucide.KeyRound,
+                label: keyTooltip,
+                onTap: lockTap(openKeySwitcher),
+              ),
+            ),
+          );
+        }
         // Check built-in tools state using helper
         final toolsState = BuiltInToolsHelper.getActiveTools(
           cfg: cfg,

@@ -4,6 +4,9 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../core/providers/model_provider.dart';
 import '../../../core/models/api_keys.dart';
+import '../../../core/models/api_key_label.dart';
+import '../../../core/services/api/multi_key_dispatch.dart';
+import '../../../core/services/api_key_manager.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../model/widgets/model_select_sheet.dart';
@@ -154,6 +157,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                 ),
               ),
               _strategyRow(context, cfg),
+              _pinnedKeyRow(context, cfg, apiKeys),
             ],
           ),
           const SizedBox(height: 12),
@@ -222,6 +226,163 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
           },
         );
       },
+    );
+  }
+
+  /// Label of the pinned key, or "Automatic" when none (or it was deleted).
+  String _pinnedKeyLabel(BuildContext context, ProviderConfig cfg) {
+    final id = cfg.keyManagement?.selectedKeyId;
+    for (final k in cfg.apiKeys ?? const <ApiKeyConfig>[]) {
+      if (k.id == id) return ApiKeyLabel.displayName(k.name, k.key);
+    }
+    return AppLocalizations.of(context)!.multiKeyPagePinnedKeyAuto;
+  }
+
+  Widget _pinnedKeyRow(
+    BuildContext context,
+    ProviderConfig cfg,
+    List<ApiKeyConfig> keys,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    return _TactileRow(
+      pressedScale: 1.00,
+      onTap: keys.isEmpty ? null : () => _showPinnedKeySheet(keys),
+      builder: (pressed) {
+        final c = pressed
+            ? (Color.lerp(cs.onSurface, cs.surface, 0.55) ?? cs.onSurface)
+            : cs.onSurface;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.multiKeyPagePinnedKey,
+                  style: TextStyle(fontSize: 15, color: c),
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  _pinnedKeyLabel(context, cfg),
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, color: c),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Lucide.ChevronRight, size: 16, color: c),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showPinnedKeySheet(List<ApiKeyConfig> keys) async {
+    final l10n = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    final settings = context.read<SettingsProvider>();
+    final old = settings.getProviderConfig(
+      widget.providerKey,
+      defaultName: widget.providerDisplayName,
+    );
+    final current = old.keyManagement?.selectedKeyId;
+    // '' stands for "automatic"; null means the sheet was dismissed.
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.overlaySurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        Widget option(String value, String label, {List<String>? tags}) {
+          final selected = value.isEmpty
+              ? !keys.any((k) => k.id == current)
+              : value == current;
+          return _TactileRow(
+            pressedScale: 1.00,
+            onTap: () => Navigator.of(ctx).pop(value),
+            builder: (_) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15),
+                    ),
+                  ),
+                  for (final t in tags ?? const <String>[]) ...[
+                    const SizedBox(width: 6),
+                    Text(t, style: TextStyle(fontSize: 12, color: cs.primary)),
+                  ],
+                  const Spacer(),
+                  if (selected) Icon(Icons.check, color: cs.primary),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.7,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: cs.onSurface.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.multiKeyPagePinnedKeyHint,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: cs.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        option('', l10n.multiKeyPagePinnedKeyAuto),
+                        for (final k in keys.where((k) => k.isEnabled))
+                          option(
+                            k.id,
+                            ApiKeyLabel.displayName(k.name, k.key),
+                            tags: ApiKeyLabel.badges(k),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    if (picked == null) return;
+    final next = picked.isEmpty ? null : picked;
+    if (next == current) return;
+    final km = (old.keyManagement ?? const KeyManagementConfig())
+        .withSelectedKeyId(next);
+    await settings.setProviderConfig(
+      widget.providerKey,
+      old.copyWith(keyManagement: km),
     );
   }
 
@@ -322,13 +483,30 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(
+                Flexible(
                   child: Text(
                     name,
                     style: TextStyle(fontWeight: AppFontWeights.semibold),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                for (final tag in ApiKeyLabel.badges(k)) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: cs.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      tag,
+                      style: TextStyle(color: cs.primary, fontSize: 11),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -906,6 +1084,33 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
     final aliasCtrl = TextEditingController(text: k.name ?? '');
     final keyCtrl = TextEditingController(text: k.key);
     final priCtrl = TextEditingController(text: k.priority.toString());
+    final multCtrl = TextEditingController(
+      text: k.multiplier == null
+          ? ''
+          : ApiKeyLabel.formatMultiplier(k.multiplier).replaceAll('×', ''),
+    );
+    var format = k.requestFormat;
+    String? errorText;
+
+    InputDecoration fieldDecoration(String hint) => InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: context.appColors.surfaceCard,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: cs.primary.withValues(alpha: 0.5)),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    );
+
     final updated = await showModalBottomSheet<ApiKeyConfig?>(
       context: context,
       isScrollControlled: true,
@@ -913,8 +1118,8 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) {
-        return SafeArea(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
           top: false,
           child: Padding(
             padding: EdgeInsets.only(
@@ -923,167 +1128,155 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
               top: 12,
               bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: cs.onSurface.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(999),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: cs.onSurface.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 36,
-                  child: Stack(
-                    children: [
-                      Align(
-                        alignment: Alignment.center,
-                        child: Text(
-                          l10n.multiKeyPageEdit,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: AppFontWeights.semibold,
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 36,
+                    child: Stack(
+                      children: [
+                        Align(
+                          alignment: Alignment.center,
+                          child: Text(
+                            l10n.multiKeyPageEdit,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: AppFontWeights.semibold,
+                            ),
                           ),
                         ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: _TactileIconButton(
-                          icon: Lucide.X,
-                          color: cs.onSurface,
-                          onTap: () => Navigator.of(ctx).maybePop(),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: _TactileIconButton(
+                            icon: Lucide.X,
+                            color: cs.onSurface,
+                            onTap: () => Navigator.of(ctx).maybePop(),
+                          ),
                         ),
-                      ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: aliasCtrl,
+                    maxLength: ApiKeyLabel.maxNameLength,
+                    decoration: fieldDecoration(l10n.multiKeyPageAlias),
+                  ),
+                  const SizedBox(height: 4),
+                  TextField(
+                    controller: keyCtrl,
+                    decoration: fieldDecoration(l10n.multiKeyPageKey),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: priCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: fieldDecoration(l10n.multiKeyPagePriority),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: multCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: fieldDecoration(l10n.multiKeyPageMultiplier),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.multiKeyPageRequestFormat,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: AppFontWeights.semibold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.multiKeyPageRequestFormatHint,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: cs.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final f in <KeyRequestFormat?>[
+                        null,
+                        ...KeyRequestFormat.values,
+                      ])
+                        ChoiceChip(
+                          label: Text(
+                            f == null
+                                ? l10n.multiKeyPageRequestFormatFollow
+                                : ApiKeyLabel.requestFormatLabel(f),
+                          ),
+                          selected: format == f,
+                          onSelected: (_) => setSheetState(() => format = f),
+                        ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: aliasCtrl,
-                  decoration: InputDecoration(
-                    hintText: l10n.multiKeyPageAlias,
-                    filled: true,
-                    fillColor: context.appColors.surfaceCard,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: cs.outlineVariant.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: cs.outlineVariant.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: cs.primary.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: keyCtrl,
-                  decoration: InputDecoration(
-                    hintText: l10n.multiKeyPageKey,
-                    filled: true,
-                    fillColor: context.appColors.surfaceCard,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: cs.outlineVariant.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: cs.outlineVariant.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: cs.primary.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
+                  if (errorText != null) ...[
+                    const SizedBox(height: 12),
+                    Text(errorText!, style: TextStyle(color: cs.error)),
+                  ],
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: IosTileButton(
+                      label: l10n.multiKeyPageSave,
+                      icon: Lucide.Check,
+                      backgroundColor: cs.primary,
+                      onTap: () {
+                        final alias = aliasCtrl.text.trim();
+                        if (!ApiKeyLabel.isValidName(alias)) {
+                          setSheetState(
+                            () => errorText = l10n.multiKeyPageAliasTooLong,
+                          );
+                          return;
+                        }
+                        final multText = multCtrl.text.trim();
+                        final mult = ApiKeyLabel.parseMultiplier(multText);
+                        if (multText.isNotEmpty && mult == null) {
+                          setSheetState(
+                            () =>
+                                errorText = l10n.multiKeyPageMultiplierInvalid,
+                          );
+                          return;
+                        }
+                        final p =
+                            int.tryParse(priCtrl.text.trim()) ?? k.priority;
+                        Navigator.of(ctx).pop(
+                          k.withLabel(
+                            name: alias.isEmpty ? null : alias,
+                            multiplier: mult,
+                            key: keyCtrl.text.trim(),
+                            priority: p.clamp(1, 10),
+                            requestFormat: format,
+                          ),
+                        );
+                      },
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: priCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    hintText: l10n.multiKeyPagePriority,
-                    filled: true,
-                    fillColor: context.appColors.surfaceCard,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: cs.outlineVariant.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: cs.outlineVariant.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: cs.primary.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: IosTileButton(
-                    label: l10n.multiKeyPageSave,
-                    icon: Lucide.Check,
-                    backgroundColor: cs.primary,
-                    onTap: () {
-                      final p = int.tryParse(priCtrl.text.trim()) ?? k.priority;
-                      final clamped = p.clamp(1, 10);
-                      Navigator.of(ctx).pop(
-                        k.copyWith(
-                          name: aliasCtrl.text.trim().isEmpty
-                              ? null
-                              : aliasCtrl.text.trim(),
-                          key: keyCtrl.text.trim(),
-                          priority: clamped,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
     return updated;
   }
@@ -1164,12 +1357,12 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
     ApiKeyConfig key,
   ) async {
     try {
-      final cfg2 = baseCfg.copyWith(
-        apiKey: key.key,
-        multiKeyEnabled: false,
-        apiKeys: const [],
+      // Use the key's own request format, on a model this key can see.
+      final cfg2 = configForKey(baseCfg, key).copyWith(apiKeys: const []);
+      await ProviderManager.testConnection(
+        cfg2,
+        ModelKeyGrouping.testModelForKey(baseCfg, key.id, modelId),
       );
-      await ProviderManager.testConnection(cfg2, modelId);
       return true;
     } catch (_) {
       return false;
