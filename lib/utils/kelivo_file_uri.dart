@@ -108,11 +108,14 @@ final class KelivoFileUri {
   static const Set<String> _knownBundleIds = {
     'com.psyche.kelivo',
     'psyche.kelivo',
+    // Nova fork (and its predecessor Celix) so their backups map too.
+    'fork.star.nova',
+    'fork.star.celix',
   };
 
-  /// Windows AppData folder name (Flutter BINARY_NAME). Compared
+  /// Windows AppData folder names (Runner.rc ProductName). Compared
   /// case-insensitively as a whole segment — not a substring.
-  static const String _windowsAppFolder = 'kelivo';
+  static const Set<String> _windowsAppFolders = {'kelivo', 'nova', 'celix'};
 
   static final RegExp _iosUuid = RegExp(
     r'^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$',
@@ -203,7 +206,8 @@ final class KelivoFileUri {
         r'(?:com\.psyche/)?([^/]+)/',
         caseSensitive: false,
       ).firstMatch(raw);
-      if (win != null && win.group(1)!.toLowerCase() == _windowsAppFolder) {
+      if (win != null &&
+          _windowsAppFolders.contains(win.group(1)!.toLowerCase())) {
         tail = _normalizeManagedTail('/${raw.substring(win.end)}', subdirs);
       }
     }

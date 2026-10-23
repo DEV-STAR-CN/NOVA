@@ -645,7 +645,7 @@ final class McpOAuthService {
         _cachedDynamicRegistration(
           discovery,
           redirectUri: callback.redirectUri,
-          clientName: serverName.trim().isEmpty ? 'Kelivo' : serverName.trim(),
+          clientName: serverName.trim().isEmpty ? 'Nova' : serverName.trim(),
           scopes: scopes,
         ),
       );
@@ -883,7 +883,7 @@ final class McpOAuthService {
     }
     final response = await _postJson(endpoint, {
       'client_name': clientName,
-      'client_uri': 'https://github.com/Chevey339/kelivo',
+      'client_uri': 'https://github.com/DEV-STAR-CN/NOVA',
       'redirect_uris': [redirectUri.toString()],
       'grant_types': ['authorization_code', 'refresh_token'],
       'response_types': ['code'],

@@ -17,8 +17,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.psyche.kelivo"
+        // Nova: applicationId differs from namespace on purpose; Kotlin package
+        // and JNI symbols stay com.psyche.kelivo to keep upstream merges simple.
+        applicationId = "fork.star.nova"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

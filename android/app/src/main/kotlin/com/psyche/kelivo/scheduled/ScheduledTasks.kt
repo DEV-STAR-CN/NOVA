@@ -20,7 +20,7 @@ import java.util.UUID
 /** Native storage is the single owner: alarms also work without a Dart isolate. */
 class ScheduledTasks(private val app: KelivoApplication) {
     companion object {
-        const val FIRE = "com.psyche.kelivo.scheduled.FIRE"
+        const val FIRE = "fork.star.nova.scheduled.FIRE"
         private const val LIMIT_MS = 10 * 60 * 1000L
     }
     private val prefs = app.getSharedPreferences("kelivo_scheduled_tasks", Context.MODE_PRIVATE)

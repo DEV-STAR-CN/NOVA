@@ -1,3 +1,7 @@
+> **Nova fork**: This repository is [Nova](README-Nova.md), a fork of Kelivo v1.3.1 (AGPL-3.0).
+> Android package `fork.star.nova`; the Kotlin namespace intentionally stays `com.psyche.kelivo` (JNI bindings).
+> 中文说明、包名与内部标识对照表见 [README-Nova.md](README-Nova.md)。The rest of this page is the upstream Kelivo README.
+
 <div align="center">
 
 <img src="assets/app_icon.png" alt="Kelivo" width="112" />
