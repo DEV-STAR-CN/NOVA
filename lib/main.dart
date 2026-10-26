@@ -124,6 +124,7 @@ import 'core/services/workspace/workspace_paths.dart';
 import 'core/services/conversation_tool_permissions.dart';
 import 'features/guide/pages/nova_welcome_page.dart';
 import 'features/guide/services/nova_prefs.dart';
+import 'core/services/model_catalog/openrouter_image_catalog.dart';
 
 final RouteObserver<ModalRoute<dynamic>> routeObserver =
     RouteObserver<ModalRoute<dynamic>>();
@@ -507,6 +508,8 @@ Future<void> main(List<String> arguments) async {
         // Best-effort trim of archived restore runs after a few cold starts.
         unawaited(_pruneRestoreArchive(appDataDirectory));
         unawaited(ModelCatalogService.instance.maybeAutoRefresh());
+        // Nova: cached OpenRouter image models (marks them as image models).
+        unawaited(OpenRouterImageCatalog.instance.load());
         // Nova: guide flags and the overload key-switch permission (device-local).
         final novaLocal = await SharedPreferences.getInstance();
         NovaPrefs.instance.attach(

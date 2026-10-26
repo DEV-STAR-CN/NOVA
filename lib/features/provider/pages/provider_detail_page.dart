@@ -50,6 +50,7 @@ import '../../../utils/model_grouping.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import 'package:Kelivo/shared/widgets/section_card.dart';
+import '../widgets/provider_endpoints.dart';
 
 class ProviderDetailPage extends StatefulWidget {
   const ProviderDetailPage({
@@ -1064,7 +1065,12 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             restoreDefault: SettingsProvider.isBuiltInProvider(widget.keyName),
             enabled: widget.keyName.toLowerCase() != 'kelivoin',
             onCommit: _applyBaseUrlCommit,
+            // Nova: latency of the address and "+" for backup addresses.
+            suffix: widget.keyName.toLowerCase() != 'kelivoin' && !_cfg.isOAuth
+                ? BaseUrlFieldSuffix(providerKey: widget.keyName)
+                : null,
           ),
+          ProviderEndpointList(providerKey: widget.keyName),
         ],
         if (_kind == ProviderKind.openai &&
             widget.keyName.toLowerCase() != 'kelivoin' &&

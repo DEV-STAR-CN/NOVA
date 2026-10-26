@@ -1,0 +1,128 @@
+{
+  "novaEndpointBackupName": {
+    "en": "Backup",
+    "zh": "备用",
+    "zh_Hans": "备用",
+    "zh_Hant": "備用"
+  },
+  "novaEndpointMainName": {
+    "en": "Main",
+    "zh": "主地址",
+    "zh_Hans": "主地址",
+    "zh_Hant": "主地址"
+  },
+  "novaEndpointAddTooltip": {
+    "en": "Add a backup address",
+    "zh": "添加备用地址",
+    "zh_Hans": "添加备用地址",
+    "zh_Hant": "新增備用地址"
+  },
+  "novaEndpointLimitReached": {
+    "en": "Up to 10 backup addresses",
+    "zh": "最多 10 个备用地址",
+    "zh_Hans": "最多 10 个备用地址",
+    "zh_Hant": "最多 10 個備用地址"
+  },
+  "novaEndpointAddTitle": {
+    "en": "Add address",
+    "zh": "添加地址",
+    "zh_Hans": "添加地址",
+    "zh_Hant": "新增地址"
+  },
+  "novaEndpointEditTitle": {
+    "en": "Edit address",
+    "zh": "编辑地址",
+    "zh_Hans": "编辑地址",
+    "zh_Hant": "編輯地址"
+  },
+  "novaEndpointNameLabel": {
+    "en": "Name",
+    "zh": "名称",
+    "zh_Hans": "名称",
+    "zh_Hant": "名稱"
+  },
+  "novaEndpointNameHint": {
+    "en": "Leave empty for \"Backup\"",
+    "zh": "不填则为\"备用\"",
+    "zh_Hans": "不填则为\"备用\"",
+    "zh_Hant": "不填則為「備用」"
+  },
+  "novaEndpointUrlLabel": {
+    "en": "Base URL",
+    "zh": "Base URL",
+    "zh_Hans": "Base URL",
+    "zh_Hant": "Base URL"
+  },
+  "novaEndpointUrlInvalid": {
+    "en": "Enter an address starting with http:// or https://",
+    "zh": "请输入以 http:// 或 https:// 开头的地址",
+    "zh_Hans": "请输入以 http:// 或 https:// 开头的地址",
+    "zh_Hant": "請輸入以 http:// 或 https:// 開頭的地址"
+  },
+  "novaEndpointImageLabel": {
+    "en": "Image endpoint",
+    "zh": "生图端点",
+    "zh_Hans": "生图端点",
+    "zh_Hant": "生圖端點"
+  },
+  "novaEndpointImageSubtitle": {
+    "en": "Only used for image generation; not part of the latency choice",
+    "zh": "只用于生图，不参与延迟选择",
+    "zh_Hans": "只用于生图，不参与延迟选择",
+    "zh_Hant": "只用於生圖，不參與延遲選擇"
+  },
+  "novaEndpointImagePathLabel": {
+    "en": "Image path",
+    "zh": "生图路径",
+    "zh_Hans": "生图路径",
+    "zh_Hant": "生圖路徑"
+  },
+  "novaEndpointOpenRouterNote": {
+    "en": "OpenRouter already has its image endpoint built in.",
+    "zh": "OpenRouter 已自带生图端点，无需设置。",
+    "zh_Hans": "OpenRouter 已自带生图端点，无需设置。",
+    "zh_Hant": "OpenRouter 已內建生圖端點，無需設定。"
+  },
+  "novaEndpointSave": {
+    "en": "Save",
+    "zh": "保存",
+    "zh_Hans": "保存",
+    "zh_Hant": "儲存"
+  },
+  "novaEndpointDelete": {
+    "en": "Delete",
+    "zh": "删除",
+    "zh_Hans": "删除",
+    "zh_Hant": "刪除"
+  },
+  "novaEndpointCancel": {
+    "en": "Cancel",
+    "zh": "取消",
+    "zh_Hans": "取消",
+    "zh_Hant": "取消"
+  },
+  "novaEndpointLatencyTimeout": {
+    "en": "Timeout",
+    "zh": "超时",
+    "zh_Hans": "超时",
+    "zh_Hant": "逾時"
+  },
+  "novaEndpointLatencyTest": {
+    "en": "Test",
+    "zh": "测速",
+    "zh_Hans": "测速",
+    "zh_Hant": "測速"
+  },
+  "novaEndpointLatencyTooltip": {
+    "en": "Tap to test again. Requests use the fastest address automatically.",
+    "zh": "点击重新测速。请求时会自动选择最快的地址。",
+    "zh_Hans": "点击重新测速。请求时会自动选择最快的地址。",
+    "zh_Hant": "點擊重新測速。請求時會自動選擇最快的地址。"
+  },
+  "novaEndpointImageBadge": {
+    "en": "Image",
+    "zh": "生图",
+    "zh_Hans": "生图",
+    "zh_Hant": "生圖"
+  }
+}

@@ -3,10 +3,15 @@
 // Relay services often give each key a different set of models. Fetching the
 // list once per key lets requests and key tests pick a key that can actually
 // serve the model (see ApiKeyManager.candidateKeysForRequest).
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../models/api_keys.dart';
 import '../providers/model_provider.dart';
 import '../providers/settings_provider.dart';
 import 'api/multi_key_dispatch.dart';
+import 'endpoint_latency_service.dart' show isOpenRouterConfig;
+import 'model_catalog/openrouter_image_catalog.dart';
+import 'model_spec/model_spec_resolver.dart';
 
 typedef ModelLister = Future<List<ModelSpec>> Function(ProviderConfig cfg);
 
@@ -81,7 +86,47 @@ Map<String, List<String>> mergeKeyTags(
 /// Drop-in replacement for [ProviderManager.listModels] used by the "fetch
 /// models" screens: multi-key providers are queried per key and the result is
 /// saved as the provider's model grouping.
+///
+/// For OpenRouter, the image-only models from its image API are added too.
 Future<List<ModelSpec>> listModelsAndRecordKeyTags(
+  SettingsProvider settings,
+  String providerKey,
+  ProviderConfig cfg, {
+  Future<List<OpenRouterImageModel>> Function(ProviderConfig cfg)? imageModels,
+}) async {
+  final models = await _listModelsAndRecordKeyTags(settings, providerKey, cfg);
+  if (!isOpenRouterConfig(cfg)) return models;
+  return withOpenRouterImageModels(
+    cfg,
+    models,
+    imageModels ?? OpenRouterImageCatalog.instance.fetch,
+  );
+}
+
+/// [models] plus OpenRouter's image models not already in it. A failing
+/// image list only loses the image models, never the chat models.
+Future<List<ModelSpec>> withOpenRouterImageModels(
+  ProviderConfig cfg,
+  List<ModelSpec> models,
+  Future<List<OpenRouterImageModel>> Function(ProviderConfig cfg) imageModels,
+) async {
+  final List<OpenRouterImageModel> images;
+  try {
+    images = await imageModels(cfg);
+  } catch (e) {
+    debugPrint('OpenRouter image models not fetched: $e');
+    return models;
+  }
+  final seen = {for (final m in models) m.id};
+  return [
+    ...models,
+    for (final m in images)
+      if (seen.add(m.id))
+        ModelSpecResolver.instance.spec(cfg, m.id, displayName: m.name),
+  ];
+}
+
+Future<List<ModelSpec>> _listModelsAndRecordKeyTags(
   SettingsProvider settings,
   String providerKey,
   ProviderConfig cfg,

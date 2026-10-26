@@ -2452,6 +2452,132 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get multiKeyPageDelete;
 
+  /// No description provided for @novaEndpointBackupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get novaEndpointBackupName;
+
+  /// No description provided for @novaEndpointMainName.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get novaEndpointMainName;
+
+  /// No description provided for @novaEndpointAddTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a backup address'**
+  String get novaEndpointAddTooltip;
+
+  /// No description provided for @novaEndpointLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 10 backup addresses'**
+  String get novaEndpointLimitReached;
+
+  /// No description provided for @novaEndpointAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add address'**
+  String get novaEndpointAddTitle;
+
+  /// No description provided for @novaEndpointEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit address'**
+  String get novaEndpointEditTitle;
+
+  /// No description provided for @novaEndpointNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get novaEndpointNameLabel;
+
+  /// No description provided for @novaEndpointNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty for \"Backup\"'**
+  String get novaEndpointNameHint;
+
+  /// No description provided for @novaEndpointUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get novaEndpointUrlLabel;
+
+  /// No description provided for @novaEndpointUrlInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an address starting with http:// or https://'**
+  String get novaEndpointUrlInvalid;
+
+  /// No description provided for @novaEndpointImageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Image endpoint'**
+  String get novaEndpointImageLabel;
+
+  /// No description provided for @novaEndpointImageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only used for image generation; not part of the latency choice'**
+  String get novaEndpointImageSubtitle;
+
+  /// No description provided for @novaEndpointImagePathLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Image path'**
+  String get novaEndpointImagePathLabel;
+
+  /// No description provided for @novaEndpointOpenRouterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter already has its image endpoint built in.'**
+  String get novaEndpointOpenRouterNote;
+
+  /// No description provided for @novaEndpointSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get novaEndpointSave;
+
+  /// No description provided for @novaEndpointDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get novaEndpointDelete;
+
+  /// No description provided for @novaEndpointCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get novaEndpointCancel;
+
+  /// No description provided for @novaEndpointLatencyTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeout'**
+  String get novaEndpointLatencyTimeout;
+
+  /// No description provided for @novaEndpointLatencyTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get novaEndpointLatencyTest;
+
+  /// No description provided for @novaEndpointLatencyTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to test again. Requests use the fastest address automatically.'**
+  String get novaEndpointLatencyTooltip;
+
+  /// No description provided for @novaEndpointImageBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get novaEndpointImageBadge;
+
   /// No description provided for @novaPromptYes.
   ///
   /// In en, this message translates to:

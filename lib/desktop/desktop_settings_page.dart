@@ -81,6 +81,7 @@ import 'setting/search_services_pane.dart';
 import 'setting/tool_schemas_pane.dart';
 import 'setting/mcp_pane.dart';
 import 'setting/guide_pane.dart';
+import '../features/provider/widgets/provider_endpoints.dart';
 import '../features/guide/widgets/nova_prompts.dart' show maybeShowRelayPrompt;
 import 'setting/workspace_pane.dart';
 import 'setting/skills_settings_pane.dart';

@@ -7,6 +7,7 @@ import '../model_catalog/model_catalog_service.dart';
 import 'model_defaults_guesser.dart';
 import 'ollama_model_service.dart';
 import 'vendor_defaults.dart';
+import '../model_catalog/openrouter_image_catalog.dart';
 
 enum SpecSource { override, catalog, guess, vendor, fallback }
 
@@ -184,15 +185,23 @@ class ModelSpecResolver {
     final vendor = VendorDefaults.forProvider(cfg, modelId: upstreamId);
     final sources = <ModelSpecField, SpecSource>{};
 
-    final type = _resolveType(guess: guess, match: match, sources: sources);
+    // Nova: OpenRouter image models that models.dev does not list.
+    final orImage = match == null
+        ? OpenRouterImageCatalog.instance.find(cfg, upstreamId)
+        : null;
+    final type = orImage != null
+        ? ModelType.image
+        : _resolveType(guess: guess, match: match, sources: sources);
     final input = _resolveModalities(
-      catalogValues: match?.model.inputModalities,
+      catalogValues: orImage?.inputModalities ?? match?.model.inputModalities,
       guessValues: guess.input,
       field: ModelSpecField.input,
       sources: sources,
     );
     final output = _resolveModalities(
-      catalogValues: match?.model.outputModalities,
+      catalogValues: orImage != null
+          ? const ['image']
+          : match?.model.outputModalities,
       guessValues: guess.output,
       field: ModelSpecField.output,
       sources: sources,

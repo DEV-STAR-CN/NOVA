@@ -102,6 +102,12 @@ Duration backoffDelay(int attemptIndex, AutoRetryOptions o, {Random? random}) {
   return Duration(milliseconds: ms.round());
 }
 
+/// True for transport failures (cannot connect, timeout, disconnect), as
+/// opposed to an HTTP error the server answered with. Nova uses it to move a
+/// request to another base URL.
+bool isNetworkError(Object error) =>
+    _isRetryableNetworkError(error, httpStatusFromError(error));
+
 bool _isRetryableNetworkError(Object error, int? status) {
   if (isUserCancelError(error)) return false;
   if (error is ProviderHttpException && error.bodyReadError != null) {

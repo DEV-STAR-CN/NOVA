@@ -40,6 +40,7 @@ import 'providers/openai_responses.dart';
 import 'providers/zhipu_layout_parsing.dart';
 import 'retry_policy.dart';
 import 'multi_key_dispatch.dart';
+import '../endpoint_latency_service.dart';
 import 'tool_call_cancellation.dart';
 import 'stream/retrying_stream.dart';
 import 'stream/stream_chunk_emit.dart';
@@ -371,40 +372,55 @@ class ChatApiService {
     RequestHistoryContext? historyContext,
     Duration? requestTimeout,
   }) {
-    final plan = planKeyedRequest(config, modelId);
-    return withKeyFallback<StreamChunk>(
-      plan.configs,
-      (keyed) => _sendMessageStreamWithConfig(
-        config: keyed,
-        modelId: modelId,
-        messages: messages,
-        userImagePaths: userImagePaths,
-        reasoning: reasoning,
-        temperature: temperature,
-        topP: topP,
-        maxTokens: maxTokens,
-        tools: tools,
-        onToolCall: onToolCall,
-        extraHeaders: extraHeaders,
-        extraBody: extraBody,
-        stream: stream,
-        requestId: requestId,
-        conversationId: conversationId,
-        serviceTier: serviceTier,
-        allowImagesApiRouting: allowImagesApiRouting,
-        ocrActive: ocrActive,
-        builtInToolMode: builtInToolMode,
-        skipImageParsing: skipImageParsing,
-        parseMarkdownImageLinks: parseMarkdownImageLinks,
-        textOnly: textOnly,
-        retryOverride: retryOverride,
-        imageContext: imageContext,
-        historyContext: historyContext,
-        requestTimeout: requestTimeout,
-      ),
-      isOutput: (chunk) =>
-          chunk is! RetryPending && chunk is! RetryAttemptStart,
-      firstIsPinned: plan.firstIsPinned,
+    bool isOutput(StreamChunk chunk) =>
+        chunk is! RetryPending && chunk is! RetryAttemptStart;
+    // Nova: try the provider's base URLs (by latency) before/instead of the
+    // main one; keys are then picked per address.
+    return withEndpointFallback<StreamChunk>(
+      () => baseUrlsForRequest(config),
+      onUnreachable: (url) =>
+          EndpointLatencyService.instance.markUnreachable(config.id, url),
+      isOutput: isOutput,
+      (baseUrl) {
+        final plan = planKeyedRequest(
+          configForBaseUrl(config, baseUrl),
+          modelId,
+        );
+        return withKeyFallback<StreamChunk>(
+          plan.configs,
+          (keyed) => _sendMessageStreamWithConfig(
+            config: keyed,
+            modelId: modelId,
+            messages: messages,
+            userImagePaths: userImagePaths,
+            reasoning: reasoning,
+            temperature: temperature,
+            topP: topP,
+            maxTokens: maxTokens,
+            tools: tools,
+            onToolCall: onToolCall,
+            extraHeaders: extraHeaders,
+            extraBody: extraBody,
+            stream: stream,
+            requestId: requestId,
+            conversationId: conversationId,
+            serviceTier: serviceTier,
+            allowImagesApiRouting: allowImagesApiRouting,
+            ocrActive: ocrActive,
+            builtInToolMode: builtInToolMode,
+            skipImageParsing: skipImageParsing,
+            parseMarkdownImageLinks: parseMarkdownImageLinks,
+            textOnly: textOnly,
+            retryOverride: retryOverride,
+            imageContext: imageContext,
+            historyContext: historyContext,
+            requestTimeout: requestTimeout,
+          ),
+          isOutput: isOutput,
+          firstIsPinned: plan.firstIsPinned,
+        );
+      },
+    );
     );
   }
 

@@ -13,6 +13,8 @@ import '../../../providers/settings_provider.dart';
 import '../../../utils/multimodal_input_utils.dart';
 import '../../../../utils/app_directories.dart';
 import '../../../../utils/sandbox_path_resolver.dart';
+import '../../endpoint_latency_service.dart'
+    show imageEditUrl, imageGenerationUrl;
 import '../../model_spec/model_spec_resolver.dart';
 import '../chat_api_helpers.dart';
 import '../stream/stream_chunk.dart';
@@ -29,13 +31,6 @@ bool _supportsOpenAIImageEdits(ProviderConfig config, String modelId) {
       .spec(config, modelId)
       .input
       .contains(Modality.image);
-}
-
-Uri _openAIImagesUrl(ProviderConfig config, String path) {
-  final rawBase = config.baseUrl.endsWith('/')
-      ? config.baseUrl.substring(0, config.baseUrl.length - 1)
-      : config.baseUrl;
-  return Uri.parse('$rawBase$path');
 }
 
 Stream<StreamChunk> sendOpenAIImagesStream(
@@ -102,7 +97,8 @@ Future<Map<String, dynamic>> _sendOpenAIImageGeneration(
   };
   _applyOpenAIImagesExtraBody(body, config, modelId, extraBody);
   final response = await client.post(
-    _openAIImagesUrl(config, '/images/generations'),
+    // Nova: image endpoint of the provider, or OpenRouter's image API.
+    Uri.parse(imageGenerationUrl(config)),
     headers: _openAIImagesJsonHeaders(
       config,
       modelId,
@@ -133,7 +129,7 @@ Future<Map<String, dynamic>> _sendOpenAIImageEdit(
     };
     _applyOpenAIImagesExtraBody(body, config, modelId, extraBody);
     final response = await client.post(
-      _openAIImagesUrl(config, '/images/edits'),
+      Uri.parse(imageEditUrl(config)),
       headers: _openAIImagesJsonHeaders(
         config,
         modelId,
@@ -152,7 +148,7 @@ Future<Map<String, dynamic>> _sendOpenAIImageEdit(
 
   final request = http.MultipartRequest(
     'POST',
-    _openAIImagesUrl(config, '/images/edits'),
+    Uri.parse(imageEditUrl(config)),
   );
   request.headers.addAll(
     _openAIImagesMultipartHeaders(config, modelId, extraHeaders: extraHeaders),

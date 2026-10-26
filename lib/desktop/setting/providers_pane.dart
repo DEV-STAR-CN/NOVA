@@ -1659,6 +1659,12 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                   enabled: widget.providerKey.toLowerCase() != 'kelivoin',
                   onDetachedUndo: (bare, replaced) =>
                       undoSavedProviderUrl(sp, cfg.id, bare, replaced),
+                  // Nova: latency of the address and "+" for backups.
+                  suffix:
+                      widget.providerKey.toLowerCase() != 'kelivoin' &&
+                          !cfg.isOAuth
+                      ? BaseUrlFieldSuffix(providerKey: widget.providerKey)
+                      : null,
                   restoreDefault: SettingsProvider.isBuiltInProvider(
                     widget.providerKey,
                   ),
@@ -1683,6 +1689,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                     );
                   },
                 ),
+                ProviderEndpointList(providerKey: widget.providerKey),
               ] else ...[
                 _sectionLabel(
                   context,

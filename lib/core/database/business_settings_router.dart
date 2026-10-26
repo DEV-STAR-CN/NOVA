@@ -635,7 +635,10 @@ final class BusinessSettingsRouter {
             'claudePromptCachingEnabled',
           },
           lists: const {'models', 'apiKeys', 'customHeaders', 'customBody'},
-          objectLists: const {'balanceHeaders'},
+          objectLists: const {
+            'balanceHeaders',
+            'extraEndpoints', // Nova
+          },
           maps: const {
             'modelOverrides',
             'keyManagement',

@@ -26,6 +26,7 @@ class ProviderInputRow extends StatefulWidget {
     this.onTrailingTap,
     this.desktop = false,
     this.onSubmitted,
+    this.suffix,
   });
 
   final String? label;
@@ -47,6 +48,9 @@ class ProviderInputRow extends StatefulWidget {
   final VoidCallback? onTrailingTap;
   final ValueChanged<String>? onSubmitted;
   final bool desktop;
+
+  /// Nova: replaces the built-in [trailing] icon when provided.
+  final Widget? suffix;
 
   @override
   State<ProviderInputRow> createState() => _ProviderInputRowState();
@@ -135,48 +139,50 @@ class _ProviderInputRowState extends State<ProviderInputRow>
       borderRadius: radius,
       borderSide: BorderSide(color: color, width: width),
     );
-    Widget? suffix;
-    if (!widget.enabled || widget.trailing == TrailingKind.lock) {
-      suffix = Icon(
-        Lucide.Lock,
-        size: 16,
-        color: cs.onSurface.withValues(alpha: 0.45),
-      );
-    } else if (widget.trailing == TrailingKind.eye) {
-      suffix = IconButton(
-        tooltip: widget.obscure
-            ? l10n.providerDetailPageShowTooltip
-            : l10n.providerDetailPageHideTooltip,
-        onPressed: widget.onTrailingTap,
-        icon: Icon(widget.obscure ? Lucide.Eye : Lucide.EyeOff, size: 18),
-      );
-    } else if (_focus.hasFocus &&
-        widget.controller.text.isNotEmpty &&
-        widget.trailing != TrailingKind.none) {
-      suffix = IconButton(
-        tooltip: l10n.providerDetailPageClearTooltip,
-        onPressed: () {
-          widget.controller.clear();
-          widget.onChanged?.call('');
-          _focus.requestFocus();
-        },
-        icon: Container(
-          width: 18,
-          height: 18,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: cs.onSurface.withValues(alpha: 0.28),
+    Widget? suffix = widget.suffix;
+    if (suffix == null) {
+      if (!widget.enabled || widget.trailing == TrailingKind.lock) {
+        suffix = Icon(
+          Lucide.Lock,
+          size: 16,
+          color: cs.onSurface.withValues(alpha: 0.45),
+        );
+      } else if (widget.trailing == TrailingKind.eye) {
+        suffix = IconButton(
+          tooltip: widget.obscure
+              ? l10n.providerDetailPageShowTooltip
+              : l10n.providerDetailPageHideTooltip,
+          onPressed: widget.onTrailingTap,
+          icon: Icon(widget.obscure ? Lucide.Eye : Lucide.EyeOff, size: 18),
+        );
+      } else if (_focus.hasFocus &&
+          widget.controller.text.isNotEmpty &&
+          widget.trailing != TrailingKind.none) {
+        suffix = IconButton(
+          tooltip: l10n.providerDetailPageClearTooltip,
+          onPressed: () {
+            widget.controller.clear();
+            widget.onChanged?.call('');
+            _focus.requestFocus();
+          },
+          icon: Container(
+            width: 18,
+            height: 18,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: cs.onSurface.withValues(alpha: 0.28),
+            ),
+            child: Icon(Lucide.X, size: 12, color: cs.surface),
           ),
-          child: Icon(Lucide.X, size: 12, color: cs.surface),
-        ),
-      );
-    } else if (widget.trailing == TrailingKind.reset &&
-        widget.controller.text.isEmpty) {
-      suffix = IconButton(
-        tooltip: l10n.providerDetailPageRestoreDefaultTooltip,
-        onPressed: widget.onTrailingTap,
-        icon: Icon(Lucide.RotateCcw, size: 18, color: cs.primary),
-      );
+        );
+      } else if (widget.trailing == TrailingKind.reset &&
+          widget.controller.text.isEmpty) {
+        suffix = IconButton(
+          tooltip: l10n.providerDetailPageRestoreDefaultTooltip,
+          onPressed: widget.onTrailingTap,
+          icon: Icon(Lucide.RotateCcw, size: 18, color: cs.primary),
+        );
+      }
     }
     final left = widget.desktop ? 2.0 : 12.0;
     return Column(
@@ -238,6 +244,8 @@ class _ProviderInputRowState extends State<ProviderInputRow>
             ),
             suffixIcon: suffix == null
                 ? null
+                : widget.suffix != null
+                ? suffix
                 : SizedBox(width: 36, height: 36, child: suffix),
             suffixIconColor: cs.onSurface.withValues(alpha: 0.55),
             suffixIconConstraints: const BoxConstraints(

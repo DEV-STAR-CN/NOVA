@@ -20,6 +20,7 @@ class ProviderBaseUrlField extends StatefulWidget {
     this.focusNode,
     this.label,
     this.onDetachedUndo,
+    this.suffix,
   });
   final ProviderUrlEditor editor;
   final ProviderConfig config;
@@ -31,6 +32,9 @@ class ProviderBaseUrlField extends StatefulWidget {
   final FocusNode? focusNode;
   final String? label;
   final void Function(String bareUrl, String replacedUrl)? onDetachedUndo;
+
+  /// Nova: extra trailing widget inside the Base URL field (latency and "+").
+  final Widget? suffix;
 
   @override
   State<ProviderBaseUrlField> createState() => ProviderBaseUrlFieldState();
@@ -147,6 +151,7 @@ class ProviderBaseUrlFieldState extends State<ProviderBaseUrlField> {
             commit();
             _focus.unfocus();
           },
+          suffix: widget.suffix,
           errorText: switch (error) {
             UrlError.empty => l10n.providerDetailPageUrlEmptyError,
             UrlError.invalid => l10n.providerDetailPageUrlInvalidError,

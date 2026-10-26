@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1290,6 +1291,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get multiKeyPageDelete => 'Delete';
+
+  @override
+  String get novaEndpointBackupName => 'Backup';
+
+  @override
+  String get novaEndpointMainName => 'Main';
+
+  @override
+  String get novaEndpointAddTooltip => 'Add a backup address';
+
+  @override
+  String get novaEndpointLimitReached => 'Up to 10 backup addresses';
+
+  @override
+  String get novaEndpointAddTitle => 'Add address';
+
+  @override
+  String get novaEndpointEditTitle => 'Edit address';
+
+  @override
+  String get novaEndpointNameLabel => 'Name';
+
+  @override
+  String get novaEndpointNameHint => 'Leave empty for \"Backup\"';
+
+  @override
+  String get novaEndpointUrlLabel => 'Base URL';
+
+  @override
+  String get novaEndpointUrlInvalid =>
+      'Enter an address starting with http:// or https://';
+
+  @override
+  String get novaEndpointImageLabel => 'Image endpoint';
+
+  @override
+  String get novaEndpointImageSubtitle =>
+      'Only used for image generation; not part of the latency choice';
+
+  @override
+  String get novaEndpointImagePathLabel => 'Image path';
+
+  @override
+  String get novaEndpointOpenRouterNote =>
+      'OpenRouter already has its image endpoint built in.';
+
+  @override
+  String get novaEndpointSave => 'Save';
+
+  @override
+  String get novaEndpointDelete => 'Delete';
+
+  @override
+  String get novaEndpointCancel => 'Cancel';
+
+  @override
+  String get novaEndpointLatencyTimeout => 'Timeout';
+
+  @override
+  String get novaEndpointLatencyTest => 'Test';
+
+  @override
+  String get novaEndpointLatencyTooltip =>
+      'Tap to test again. Requests use the fastest address automatically.';
+
+  @override
+  String get novaEndpointImageBadge => 'Image';
 
   @override
   String get novaPromptYes => 'Yes';

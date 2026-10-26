@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1230,6 +1231,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get multiKeyPageDelete => '删除';
+
+  @override
+  String get novaEndpointBackupName => '备用';
+
+  @override
+  String get novaEndpointMainName => '主地址';
+
+  @override
+  String get novaEndpointAddTooltip => '添加备用地址';
+
+  @override
+  String get novaEndpointLimitReached => '最多 10 个备用地址';
+
+  @override
+  String get novaEndpointAddTitle => '添加地址';
+
+  @override
+  String get novaEndpointEditTitle => '编辑地址';
+
+  @override
+  String get novaEndpointNameLabel => '名称';
+
+  @override
+  String get novaEndpointNameHint => '不填则为\"备用\"';
+
+  @override
+  String get novaEndpointUrlLabel => 'Base URL';
+
+  @override
+  String get novaEndpointUrlInvalid => '请输入以 http:// 或 https:// 开头的地址';
+
+  @override
+  String get novaEndpointImageLabel => '生图端点';
+
+  @override
+  String get novaEndpointImageSubtitle => '只用于生图，不参与延迟选择';
+
+  @override
+  String get novaEndpointImagePathLabel => '生图路径';
+
+  @override
+  String get novaEndpointOpenRouterNote => 'OpenRouter 已自带生图端点，无需设置。';
+
+  @override
+  String get novaEndpointSave => '保存';
+
+  @override
+  String get novaEndpointDelete => '删除';
+
+  @override
+  String get novaEndpointCancel => '取消';
+
+  @override
+  String get novaEndpointLatencyTimeout => '超时';
+
+  @override
+  String get novaEndpointLatencyTest => '测速';
+
+  @override
+  String get novaEndpointLatencyTooltip => '点击重新测速。请求时会自动选择最快的地址。';
+
+  @override
+  String get novaEndpointImageBadge => '生图';
 
   @override
   String get novaPromptYes => '是';
@@ -17853,6 +17917,69 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '删除';
+
+  @override
+  String get novaEndpointBackupName => '备用';
+
+  @override
+  String get novaEndpointMainName => '主地址';
+
+  @override
+  String get novaEndpointAddTooltip => '添加备用地址';
+
+  @override
+  String get novaEndpointLimitReached => '最多 10 个备用地址';
+
+  @override
+  String get novaEndpointAddTitle => '添加地址';
+
+  @override
+  String get novaEndpointEditTitle => '编辑地址';
+
+  @override
+  String get novaEndpointNameLabel => '名称';
+
+  @override
+  String get novaEndpointNameHint => '不填则为\"备用\"';
+
+  @override
+  String get novaEndpointUrlLabel => 'Base URL';
+
+  @override
+  String get novaEndpointUrlInvalid => '请输入以 http:// 或 https:// 开头的地址';
+
+  @override
+  String get novaEndpointImageLabel => '生图端点';
+
+  @override
+  String get novaEndpointImageSubtitle => '只用于生图，不参与延迟选择';
+
+  @override
+  String get novaEndpointImagePathLabel => '生图路径';
+
+  @override
+  String get novaEndpointOpenRouterNote => 'OpenRouter 已自带生图端点，无需设置。';
+
+  @override
+  String get novaEndpointSave => '保存';
+
+  @override
+  String get novaEndpointDelete => '删除';
+
+  @override
+  String get novaEndpointCancel => '取消';
+
+  @override
+  String get novaEndpointLatencyTimeout => '超时';
+
+  @override
+  String get novaEndpointLatencyTest => '测速';
+
+  @override
+  String get novaEndpointLatencyTooltip => '点击重新测速。请求时会自动选择最快的地址。';
+
+  @override
+  String get novaEndpointImageBadge => '生图';
 
   @override
   String get novaPromptYes => '是';
@@ -34481,6 +34608,69 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '刪除';
+
+  @override
+  String get novaEndpointBackupName => '備用';
+
+  @override
+  String get novaEndpointMainName => '主地址';
+
+  @override
+  String get novaEndpointAddTooltip => '新增備用地址';
+
+  @override
+  String get novaEndpointLimitReached => '最多 10 個備用地址';
+
+  @override
+  String get novaEndpointAddTitle => '新增地址';
+
+  @override
+  String get novaEndpointEditTitle => '編輯地址';
+
+  @override
+  String get novaEndpointNameLabel => '名稱';
+
+  @override
+  String get novaEndpointNameHint => '不填則為「備用」';
+
+  @override
+  String get novaEndpointUrlLabel => 'Base URL';
+
+  @override
+  String get novaEndpointUrlInvalid => '請輸入以 http:// 或 https:// 開頭的地址';
+
+  @override
+  String get novaEndpointImageLabel => '生圖端點';
+
+  @override
+  String get novaEndpointImageSubtitle => '只用於生圖，不參與延遲選擇';
+
+  @override
+  String get novaEndpointImagePathLabel => '生圖路徑';
+
+  @override
+  String get novaEndpointOpenRouterNote => 'OpenRouter 已內建生圖端點，無需設定。';
+
+  @override
+  String get novaEndpointSave => '儲存';
+
+  @override
+  String get novaEndpointDelete => '刪除';
+
+  @override
+  String get novaEndpointCancel => '取消';
+
+  @override
+  String get novaEndpointLatencyTimeout => '逾時';
+
+  @override
+  String get novaEndpointLatencyTest => '測速';
+
+  @override
+  String get novaEndpointLatencyTooltip => '點擊重新測速。請求時會自動選擇最快的地址。';
+
+  @override
+  String get novaEndpointImageBadge => '生圖';
 
   @override
   String get novaPromptYes => '是';

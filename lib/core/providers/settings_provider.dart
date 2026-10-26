@@ -30,6 +30,7 @@ import '../services/logging/flutter_logger.dart';
 import '../services/learning_mode_store.dart';
 import '../models/api_keys.dart';
 import '../models/avatar_config.dart';
+import '../models/provider_endpoint.dart';
 import '../models/backup.dart';
 import '../models/compress_context_options.dart';
 import '../models/auto_retry_options.dart';
@@ -6669,6 +6670,8 @@ class ProviderConfig {
   // Anthropic/OpenRouter Claude prompt caching for stable system prompts.
   final bool? claudePromptCachingEnabled;
   final String? claudePromptCachingTtl;
+  // Nova: extra base URLs (chat endpoints chosen by latency, image endpoints).
+  final List<ProviderEndpoint> extraEndpoints;
 
   /// Whether this config points at DeepSeek, by endpoint host or by the user's
   /// own naming of the provider.
@@ -6757,6 +6760,7 @@ class ProviderConfig {
     this.balanceBody = '',
     this.claudePromptCachingEnabled = false,
     this.claudePromptCachingTtl = claudePromptCachingTtl5m,
+    this.extraEndpoints = const <ProviderEndpoint>[],
   });
 
   // Sentinel for copyWith nullability control (allow explicit null set)
@@ -6818,6 +6822,7 @@ class ProviderConfig {
     String? balanceBody,
     bool? claudePromptCachingEnabled,
     String? claudePromptCachingTtl,
+    List<ProviderEndpoint>? extraEndpoints,
   }) => ProviderConfig(
     id: id ?? this.id,
     enabled: enabled ?? this.enabled,
@@ -6875,6 +6880,7 @@ class ProviderConfig {
         claudePromptCachingEnabled ?? this.claudePromptCachingEnabled,
     claudePromptCachingTtl:
         claudePromptCachingTtl ?? this.claudePromptCachingTtl,
+    extraEndpoints: extraEndpoints ?? this.extraEndpoints,
   );
 
   Map<String, dynamic> toJson() => {
@@ -6928,6 +6934,8 @@ class ProviderConfig {
     'claudePromptCachingTtl': resolveClaudePromptCachingTtl(
       claudePromptCachingTtl,
     ),
+    if (extraEndpoints.isNotEmpty)
+      'extraEndpoints': [for (final e in extraEndpoints) e.toJson()],
   };
 
   factory ProviderConfig.fromJson(Map<String, dynamic> json) => ProviderConfig(
@@ -7016,6 +7024,7 @@ class ProviderConfig {
     claudePromptCachingTtl: resolveClaudePromptCachingTtl(
       json['claudePromptCachingTtl'] as String?,
     ),
+    extraEndpoints: ProviderEndpoint.listFromJson(json['extraEndpoints']),
   );
 
   static List<Map<String, String>> _customRequestRowsFromJson(
