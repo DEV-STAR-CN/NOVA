@@ -13,6 +13,7 @@ import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tactile.dart';
+import '../widgets/first_output_timeout_section.dart';
 
 class AutoRetryPage extends StatefulWidget {
   const AutoRetryPage({super.key});
@@ -250,6 +251,8 @@ class _AutoRetryPageState extends State<AutoRetryPage> {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          const FirstOutputTimeoutSection(), // Nova
           const SizedBox(height: 12),
           _chipSection(
             context,

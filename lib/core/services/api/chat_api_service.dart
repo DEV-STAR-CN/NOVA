@@ -343,7 +343,9 @@ class ChatApiService {
   }
 
   /// Nova: multi-key providers try each candidate key in turn (see
-  /// multi_key_dispatch.dart); everything else goes straight through.
+  /// multi_key_dispatch.dart); everything else goes straight through. With
+  /// the first-output timeout on, a streamed reply that stays silent is sent
+  /// again (see [withKeyFallback]).
   static Stream<StreamChunk> sendMessageStream({
     required ProviderConfig config,
     required String modelId,
@@ -374,9 +376,15 @@ class ChatApiService {
   }) {
     bool isOutput(StreamChunk chunk) =>
         chunk is! RetryPending && chunk is! RetryAttemptStart;
+    final timeout = _firstOutputTimeoutFor(
+      retryOverride ?? AutoRetryConfig.current,
+      config: config,
+      modelId: modelId,
+      stream: stream,
+    );
     // Nova: try the provider's base URLs (by latency) before/instead of the
     // main one; keys are then picked per address.
-    return withEndpointFallback<StreamChunk>(
+    final chunks = withEndpointFallback<StreamChunk>(
       () => baseUrlsForRequest(config),
       onUnreachable: (url) =>
           EndpointLatencyService.instance.markUnreachable(config.id, url),
@@ -388,40 +396,108 @@ class ChatApiService {
         );
         return withKeyFallback<StreamChunk>(
           plan.configs,
-          (keyed) => _sendMessageStreamWithConfig(
-            config: keyed,
-            modelId: modelId,
-            messages: messages,
-            userImagePaths: userImagePaths,
-            reasoning: reasoning,
-            temperature: temperature,
-            topP: topP,
-            maxTokens: maxTokens,
-            tools: tools,
-            onToolCall: onToolCall,
-            extraHeaders: extraHeaders,
-            extraBody: extraBody,
-            stream: stream,
-            requestId: requestId,
-            conversationId: conversationId,
-            serviceTier: serviceTier,
-            allowImagesApiRouting: allowImagesApiRouting,
-            ocrActive: ocrActive,
-            builtInToolMode: builtInToolMode,
-            skipImageParsing: skipImageParsing,
-            parseMarkdownImageLinks: parseMarkdownImageLinks,
-            textOnly: textOnly,
-            retryOverride: retryOverride,
-            imageContext: imageContext,
-            historyContext: historyContext,
-            requestTimeout: requestTimeout,
-          ),
+          (keyed) {
+            // A dropped try must stop its HTTP request too, not just stop
+            // being listened to.
+            final abort = timeout == null ? null : CancelToken();
+            final events = _sendMessageStreamWithConfig(
+              config: keyed,
+              modelId: modelId,
+              messages: messages,
+              userImagePaths: userImagePaths,
+              reasoning: reasoning,
+              temperature: temperature,
+              topP: topP,
+              maxTokens: maxTokens,
+              tools: tools,
+              onToolCall: onToolCall,
+              extraHeaders: extraHeaders,
+              extraBody: extraBody,
+              stream: stream,
+              requestId: requestId,
+              conversationId: conversationId,
+              serviceTier: serviceTier,
+              allowImagesApiRouting: allowImagesApiRouting,
+              ocrActive: ocrActive,
+              builtInToolMode: builtInToolMode,
+              skipImageParsing: skipImageParsing,
+              parseMarkdownImageLinks: parseMarkdownImageLinks,
+              textOnly: textOnly,
+              retryOverride: retryOverride,
+              imageContext: imageContext,
+              historyContext: historyContext,
+              requestTimeout: requestTimeout,
+              abortToken: abort,
+            );
+            return abort == null ? events : _cancelOnAbandon(abort, events);
+          },
           isOutput: isOutput,
+          isFirstOutput: isFirstOutputChunk,
           firstIsPinned: plan.firstIsPinned,
+          timeout: timeout,
         );
       },
     );
+    return timeout == null ? chunks : timeout.bind(chunks);
+  }
+
+  /// Nova: the first-output timeout for one request, or null when it is off
+  /// or does not apply: replies that are not streamed, and image models,
+  /// which often take minutes before anything arrives.
+  static FirstOutputTimeout? _firstOutputTimeoutFor(
+    AutoRetryOptions options, {
+    required ProviderConfig config,
+    required String modelId,
+    required bool stream,
+  }) {
+    if (!options.firstOutputTimeoutEnabled ||
+        !firstOutputTimeoutApplies(config, modelId, stream: stream)) {
+      return null;
+    }
+    return FirstOutputTimeout(
+      perTry: Duration(seconds: options.firstOutputTimeoutSec),
+      maxWait: Duration(seconds: options.firstOutputMaxWaitSec),
     );
+  }
+
+  /// Nova: whether the first-output timeout can apply to a request.
+  static bool firstOutputTimeoutApplies(
+    ProviderConfig config,
+    String modelId, {
+    required bool stream,
+  }) {
+    if (!stream) return false;
+    final spec = ModelSpecResolver.instance.spec(config, modelId);
+    return spec.type != ModelType.image &&
+        !spec.output.contains(Modality.image);
+  }
+
+  /// Nova: forwards [source] and cancels [token] when the listener leaves
+  /// before [source] ends, so the request behind it is aborted at once even
+  /// while it is still waiting for the server to answer.
+  static Stream<T> _cancelOnAbandon<T>(CancelToken token, Stream<T> source) {
+    late final StreamController<T> out;
+    StreamSubscription<T>? sub;
+    var ended = false;
+    out = StreamController<T>(
+      onListen: () {
+        sub = source.listen(
+          out.add,
+          onError: out.addError,
+          onDone: () {
+            ended = true;
+            out.close();
+          },
+        );
+      },
+      onPause: () => sub?.pause(),
+      onResume: () => sub?.resume(),
+      onCancel: () {
+        if (!ended && !token.isCancelled) token.cancel('abandoned');
+        return sub?.cancel();
+      },
+    );
+    return out.stream;
   }
 
   static Stream<StreamChunk> _sendMessageStreamWithConfig({
@@ -452,8 +528,10 @@ class ChatApiService {
     RequestImageContext? imageContext,
     RequestHistoryContext? historyContext,
     Duration? requestTimeout,
+    CancelToken? abortToken,
   }) async* {
     final sessionToken = CancelToken();
+    if (abortToken != null) _bridgeCancel(abortToken, sessionToken);
     final toolCancellation = ToolCallCancellation(
       isCancelled: () => sessionToken.isCancelled,
       cancelled: _whenCancelled(sessionToken),

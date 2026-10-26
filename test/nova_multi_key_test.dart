@@ -220,6 +220,58 @@ void main() {
       expect(ids, ['c', 'a']);
     });
 
+    test('round robin never skips ahead of a better priority', () {
+      // The reported case: 0.3x keys at priority 9, 0.4x key at priority 5.
+      final p = _provider('prio-rr', [
+        _key('cheap1').copyWith(priority: 9),
+        _key('dear').copyWith(priority: 5),
+        _key('cheap2').copyWith(priority: 9),
+      ]);
+      final firsts = <String>{};
+      for (var i = 0; i < 4; i++) {
+        final ids = ApiKeyManager()
+            .candidateKeysForRequest(p, 'm')
+            .map((k) => k.id)
+            .toList();
+        expect(ids.first, 'dear');
+        expect(ids.skip(1).toSet(), {'cheap1', 'cheap2'});
+        firsts.add(ids[1]);
+      }
+      // Keys sharing a priority still take turns as fallbacks.
+      expect(firsts, {'cheap1', 'cheap2'});
+      expect(ApiKeyManager().selectForProvider(p).key?.id, 'dear');
+    });
+
+    test('keys sharing the best priority take turns', () {
+      final p = _provider('prio-rr-top', [
+        _key('a').copyWith(priority: 1),
+        _key('b').copyWith(priority: 1),
+        _key('c').copyWith(priority: 2),
+      ]);
+      final firsts = [
+        for (var i = 0; i < 4; i++)
+          ApiKeyManager().candidateKeysForRequest(p, 'm').first.id,
+      ];
+      expect(firsts.toSet(), {'a', 'b'});
+      expect(ApiKeyManager().candidateKeysForRequest(p, 'm').last.id, 'c');
+    });
+
+    test('random keeps priority order between groups', () {
+      final p = _provider('prio-random', [
+        _key('low').copyWith(priority: 8),
+        _key('high').copyWith(priority: 2),
+      ], km: const KeyManagementConfig(strategy: LoadBalanceStrategy.random));
+      for (var i = 0; i < 5; i++) {
+        expect(
+          ApiKeyManager()
+              .candidateKeysForRequest(p, 'm')
+              .map((k) => k.id)
+              .toList(),
+          ['high', 'low'],
+        );
+      }
+    });
+
     test('model nobody is tagged for still gets every key, pin first', () {
       final p = _provider(
         'untagged-model',

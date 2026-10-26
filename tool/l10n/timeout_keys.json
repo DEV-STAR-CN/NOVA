@@ -1,0 +1,44 @@
+{
+  "novaFirstOutputTimeoutTitle": {
+    "en": "Resend when the first token is slow",
+    "zh": "首字超时重试",
+    "zh_Hans": "首字超时重试",
+    "zh_Hant": "首字逾時重試"
+  },
+  "novaFirstOutputTimeoutSubtitle": {
+    "en": "If a streamed reply shows nothing in time, stop it and send again: up to 3 times per key, then another key. The last try waits until the longest wait, then shows TIMEOUT.",
+    "zh": "流式回复迟迟没有首字时，中断并重新发送：每个 Key 最多 3 次，之后换其他 Key。最后一次会一直等到最长等待时间，然后提示 TIMEOUT。",
+    "zh_Hans": "流式回复迟迟没有首字时，中断并重新发送：每个 Key 最多 3 次，之后换其他 Key。最后一次会一直等到最长等待时间，然后提示 TIMEOUT。",
+    "zh_Hant": "串流回覆遲遲沒有首字時，中斷並重新發送：每個 Key 最多 3 次，之後換其他 Key。最後一次會一直等到最長等待時間，然後提示 TIMEOUT。"
+  },
+  "novaFirstOutputTimeoutSeconds": {
+    "en": "First-token timeout (seconds)",
+    "zh": "首字超时（秒）",
+    "zh_Hans": "首字超时（秒）",
+    "zh_Hant": "首字逾時（秒）"
+  },
+  "novaFirstOutputMaxWaitSeconds": {
+    "en": "Longest wait (seconds)",
+    "zh": "最长等待（秒）",
+    "zh_Hans": "最长等待（秒）",
+    "zh_Hant": "最長等待（秒）"
+  },
+  "novaSlowReplyPromptTitle": {
+    "en": "The reply is slow",
+    "zh": "回复有点慢",
+    "zh_Hans": "回复有点慢",
+    "zh_Hant": "回覆有點慢"
+  },
+  "novaSlowReplyPromptBody": {
+    "en": "This request has waited 30 seconds without a reply. Turn on first-token retry? When nothing arrives in time, Nova sends the request again or switches to another key.",
+    "zh": "这次请求已经等了 30 秒还没有回复。要打开首字超时重试吗？没有及时收到首字时，Nova 会自动重新发送或换其他 Key。",
+    "zh_Hans": "这次请求已经等了 30 秒还没有回复。要打开首字超时重试吗？没有及时收到首字时，Nova 会自动重新发送或换其他 Key。",
+    "zh_Hant": "這次請求已經等了 30 秒還沒有回覆。要開啟首字逾時重試嗎？沒有及時收到首字時，Nova 會自動重新發送或換其他 Key。"
+  },
+  "novaSlowReplyEnabledToast": {
+    "en": "First-token retry is on. Change it in Settings → Auto retry.",
+    "zh": "已打开首字超时重试，可在 设置 → 自动重试 中修改",
+    "zh_Hans": "已打开首字超时重试，可在 设置 → 自动重试 中修改",
+    "zh_Hant": "已開啟首字逾時重試，可在 設定 → 自動重試 中修改"
+  }
+}

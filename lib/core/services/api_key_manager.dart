@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math';
 import '../models/api_keys.dart';
 import '../providers/settings_provider.dart';
@@ -155,32 +156,7 @@ class ApiKeyManager {
 
     final strategy =
         provider.keyManagement?.strategy ?? LoadBalanceStrategy.roundRobin;
-    ApiKeyConfig chosen;
-    switch (strategy) {
-      case LoadBalanceStrategy.priority:
-        available.sort((a, b) => a.priority.compareTo(b.priority));
-        chosen = available.first;
-        break;
-      case LoadBalanceStrategy.leastUsed:
-        available.sort(
-          (a, b) => (a.usage.totalRequests).compareTo(b.usage.totalRequests),
-        );
-        chosen = available.first;
-        break;
-      case LoadBalanceStrategy.random:
-        chosen = available[Random().nextInt(available.length)];
-        break;
-      case LoadBalanceStrategy.roundRobin:
-        final cur =
-            _roundRobinIndexMap[provider.id] ??
-            (provider.keyManagement?.roundRobinIndex ?? 0);
-        final idx = cur % available.length;
-        chosen = available[idx];
-        final next = (idx + 1) % available.length;
-        _roundRobinIndexMap[provider.id] = next;
-        break;
-    }
-
+    final chosen = _orderForRequest(provider, available).first;
     return KeySelectionResult(chosen, 'strategy_${strategy.name}');
   }
 
@@ -221,35 +197,50 @@ class ApiKeyManager {
     // try them all rather than fail outright.
     var pool = filtered.isEmpty ? available : List.of(filtered);
 
-    final strategy =
-        provider.keyManagement?.strategy ?? LoadBalanceStrategy.roundRobin;
-    switch (strategy) {
-      case LoadBalanceStrategy.priority:
-        pool.sort((a, b) => a.priority.compareTo(b.priority));
-        break;
-      case LoadBalanceStrategy.leastUsed:
-        pool.sort(
-          (a, b) => (a.usage.totalRequests).compareTo(b.usage.totalRequests),
-        );
-        break;
-      case LoadBalanceStrategy.random:
-        pool.shuffle(Random());
-        break;
-      case LoadBalanceStrategy.roundRobin:
-        final cur =
-            _roundRobinIndexMap[provider.id] ??
-            (provider.keyManagement?.roundRobinIndex ?? 0);
-        final idx = cur % pool.length;
-        _roundRobinIndexMap[provider.id] = (idx + 1) % pool.length;
-        pool = [...pool.skip(idx), ...pool.take(idx)];
-        break;
-    }
+    pool = _orderForRequest(provider, pool);
 
     // A usable pinned key goes first; the rest remain as fallbacks.
     final selectedId = provider.keyManagement?.selectedKeyId;
     final pinIndex = pool.indexWhere((k) => k.id == selectedId);
     if (pinIndex > 0) pool.insert(0, pool.removeAt(pinIndex));
     return pool;
+  }
+
+  /// Nova: the order to try [pool] in. Keys are always tried by priority
+  /// (smaller number first); the strategy only orders keys that share a
+  /// priority. Upstream applied priority only under the "priority" strategy,
+  /// which its UI does not offer, so the numbers users set had no effect.
+  List<ApiKeyConfig> _orderForRequest(
+    ProviderConfig provider,
+    List<ApiKeyConfig> pool,
+  ) {
+    final tiers = SplayTreeMap<int, List<ApiKeyConfig>>();
+    for (final k in pool) {
+      (tiers[k.priority] ??= []).add(k);
+    }
+    final strategy =
+        provider.keyManagement?.strategy ?? LoadBalanceStrategy.roundRobin;
+    final turn =
+        _roundRobinIndexMap[provider.id] ??
+        (provider.keyManagement?.roundRobinIndex ?? 0);
+    if (strategy == LoadBalanceStrategy.roundRobin) {
+      _roundRobinIndexMap[provider.id] = turn + 1;
+    }
+    return [
+      for (final tier in tiers.values)
+        ...switch (strategy) {
+          LoadBalanceStrategy.priority => tier,
+          LoadBalanceStrategy.leastUsed =>
+            tier..sort(
+              (a, b) => a.usage.totalRequests.compareTo(b.usage.totalRequests),
+            ),
+          LoadBalanceStrategy.random => tier..shuffle(Random()),
+          LoadBalanceStrategy.roundRobin => [
+            ...tier.skip(turn % tier.length),
+            ...tier.take(turn % tier.length),
+          ],
+        },
+    ];
   }
 
   ApiKeyConfig updateKeyStatus(

@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1215,7 +1214,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get multiKeyPageKey => 'API Key';
 
   @override
-  String get multiKeyPagePriority => '优先级（1–10）';
+  String get multiKeyPagePriority => '优先级（1–10，越小越优先）';
 
   @override
   String get multiKeyPageDuplicateKeyWarning => '该 Key 已存在';
@@ -1231,6 +1230,29 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get multiKeyPageDelete => '删除';
+
+  @override
+  String get novaFirstOutputTimeoutTitle => '首字超时重试';
+
+  @override
+  String get novaFirstOutputTimeoutSubtitle =>
+      '流式回复迟迟没有首字时，中断并重新发送：每个 Key 最多 3 次，之后换其他 Key。最后一次会一直等到最长等待时间，然后提示 TIMEOUT。';
+
+  @override
+  String get novaFirstOutputTimeoutSeconds => '首字超时（秒）';
+
+  @override
+  String get novaFirstOutputMaxWaitSeconds => '最长等待（秒）';
+
+  @override
+  String get novaSlowReplyPromptTitle => '回复有点慢';
+
+  @override
+  String get novaSlowReplyPromptBody =>
+      '这次请求已经等了 30 秒还没有回复。要打开首字超时重试吗？没有及时收到首字时，Nova 会自动重新发送或换其他 Key。';
+
+  @override
+  String get novaSlowReplyEnabledToast => '已打开首字超时重试，可在 设置 → 自动重试 中修改';
 
   @override
   String get novaEndpointBackupName => '备用';
@@ -17901,7 +17923,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get multiKeyPageKey => 'API Key';
 
   @override
-  String get multiKeyPagePriority => '优先级（1–10）';
+  String get multiKeyPagePriority => '优先级（1–10，越小越优先）';
 
   @override
   String get multiKeyPageDuplicateKeyWarning => '该 Key 已存在';
@@ -17917,6 +17939,29 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '删除';
+
+  @override
+  String get novaFirstOutputTimeoutTitle => '首字超时重试';
+
+  @override
+  String get novaFirstOutputTimeoutSubtitle =>
+      '流式回复迟迟没有首字时，中断并重新发送：每个 Key 最多 3 次，之后换其他 Key。最后一次会一直等到最长等待时间，然后提示 TIMEOUT。';
+
+  @override
+  String get novaFirstOutputTimeoutSeconds => '首字超时（秒）';
+
+  @override
+  String get novaFirstOutputMaxWaitSeconds => '最长等待（秒）';
+
+  @override
+  String get novaSlowReplyPromptTitle => '回复有点慢';
+
+  @override
+  String get novaSlowReplyPromptBody =>
+      '这次请求已经等了 30 秒还没有回复。要打开首字超时重试吗？没有及时收到首字时，Nova 会自动重新发送或换其他 Key。';
+
+  @override
+  String get novaSlowReplyEnabledToast => '已打开首字超时重试，可在 设置 → 自动重试 中修改';
 
   @override
   String get novaEndpointBackupName => '备用';
@@ -34592,7 +34637,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get multiKeyPageKey => 'API Key';
 
   @override
-  String get multiKeyPagePriority => '優先級（1–10）';
+  String get multiKeyPagePriority => '優先級（1–10，越小越優先）';
 
   @override
   String get multiKeyPageDuplicateKeyWarning => '該 Key 已存在';
@@ -34608,6 +34653,29 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '刪除';
+
+  @override
+  String get novaFirstOutputTimeoutTitle => '首字逾時重試';
+
+  @override
+  String get novaFirstOutputTimeoutSubtitle =>
+      '串流回覆遲遲沒有首字時，中斷並重新發送：每個 Key 最多 3 次，之後換其他 Key。最後一次會一直等到最長等待時間，然後提示 TIMEOUT。';
+
+  @override
+  String get novaFirstOutputTimeoutSeconds => '首字逾時（秒）';
+
+  @override
+  String get novaFirstOutputMaxWaitSeconds => '最長等待（秒）';
+
+  @override
+  String get novaSlowReplyPromptTitle => '回覆有點慢';
+
+  @override
+  String get novaSlowReplyPromptBody =>
+      '這次請求已經等了 30 秒還沒有回覆。要開啟首字逾時重試嗎？沒有及時收到首字時，Nova 會自動重新發送或換其他 Key。';
+
+  @override
+  String get novaSlowReplyEnabledToast => '已開啟首字逾時重試，可在 設定 → 自動重試 中修改';
 
   @override
   String get novaEndpointBackupName => '備用';

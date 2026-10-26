@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1275,7 +1274,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get multiKeyPageKey => 'API Key';
 
   @override
-  String get multiKeyPagePriority => 'Priority (1–10)';
+  String get multiKeyPagePriority => 'Priority (1–10, lower goes first)';
 
   @override
   String get multiKeyPageDuplicateKeyWarning => 'This key already exists';
@@ -1291,6 +1290,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get multiKeyPageDelete => 'Delete';
+
+  @override
+  String get novaFirstOutputTimeoutTitle =>
+      'Resend when the first token is slow';
+
+  @override
+  String get novaFirstOutputTimeoutSubtitle =>
+      'If a streamed reply shows nothing in time, stop it and send again: up to 3 times per key, then another key. The last try waits until the longest wait, then shows TIMEOUT.';
+
+  @override
+  String get novaFirstOutputTimeoutSeconds => 'First-token timeout (seconds)';
+
+  @override
+  String get novaFirstOutputMaxWaitSeconds => 'Longest wait (seconds)';
+
+  @override
+  String get novaSlowReplyPromptTitle => 'The reply is slow';
+
+  @override
+  String get novaSlowReplyPromptBody =>
+      'This request has waited 30 seconds without a reply. Turn on first-token retry? When nothing arrives in time, Nova sends the request again or switches to another key.';
+
+  @override
+  String get novaSlowReplyEnabledToast =>
+      'First-token retry is on. Change it in Settings → Auto retry.';
 
   @override
   String get novaEndpointBackupName => 'Backup';

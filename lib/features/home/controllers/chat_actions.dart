@@ -37,6 +37,7 @@ import '../../../core/services/api/providers/openai/responses_history.dart';
 import '../../../core/services/api/providers/claude/claude_history.dart';
 import '../../../core/services/api/reasoning/reasoning_selection.dart';
 import '../../../core/services/api/retry_policy.dart';
+import '../../guide/services/nova_prompt_flows.dart' show slowReplyThreshold;
 import '../../../core/services/api/stream/stream_chunk.dart';
 import '../../../core/services/api/stream/stream_chunk_handler.dart';
 import '../../../core/services/api/tool_call_cancellation.dart';
@@ -340,6 +341,10 @@ class ChatActions {
     List<MessagePart> originalParts,
   )?
   onContextOverflow;
+
+  /// Nova: a streamed reply in the open conversation has shown nothing for
+  /// [slowReplyThreshold] while the first-token timeout is off.
+  void Function()? onSlowReply;
 
   /// Called when stream finishes and title may need to be generated.
   void Function(String conversationId)? onMaybeGenerateTitle;
@@ -2870,9 +2875,41 @@ class ChatActions {
         onDone: () => _handleStreamDone(state),
       );
       _conversationStreams[conversationId] = sub;
+      _watchForSlowReply(ctx, state, conversationId, sub);
     } catch (e) {
       await _handleStreamError(e, state);
     }
+  }
+
+  // Nova: recommend the first-token timeout when a reply is slow to start.
+  void _watchForSlowReply(
+    stream_ctrl.GenerationContext ctx,
+    stream_ctrl.StreamingState state,
+    String conversationId,
+    StreamSubscription<StreamChunk> sub,
+  ) {
+    // A reply resumed after a tool answer never records its first output
+    // (see StreamingState.recordFirstOutput), so it is left out.
+    if (onSlowReply == null ||
+        ctx.assistantMessage.durationMs != null ||
+        AutoRetryConfig.current.firstOutputTimeoutEnabled ||
+        !ChatApiService.firstOutputTimeoutApplies(
+          ctx.config,
+          ctx.modelId,
+          stream: true,
+        )) {
+      return;
+    }
+    Timer(slowReplyThreshold, () {
+      final stillWaiting =
+          identical(_conversationStreams[conversationId], sub) &&
+          state.firstTokenMs == null &&
+          state.requestFinishedAt == null;
+      if (stillWaiting &&
+          chatController.currentConversation?.id == conversationId) {
+        onSlowReply?.call();
+      }
+    });
   }
 
   // ============================================================================

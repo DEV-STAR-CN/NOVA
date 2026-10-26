@@ -22,7 +22,8 @@ When you tap **Fetch** on the provider page, Nova loads the model list with each
 
 ## How a key is picked
 
-- **Load balancing strategy**: round robin, priority, least used, random.
+- **Priority** (1–10, lower goes first): automatic selection always uses the best-priority keys first and moves to the next level when they are refused.
+- **Load balancing strategy**: round robin or random, applied among keys that share a priority.
 - **Preferred key**: always try one key first. You can also switch it from the chat (see "Switch keys in chat").
 
 ## When a key fails

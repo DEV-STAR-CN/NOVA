@@ -12,6 +12,7 @@ import '../../core/providers/settings_provider.dart';
 import '../../icons/lucide_adapter.dart';
 import '../../l10n/app_localizations.dart';
 import '../../features/settings/widgets/custom_theme_widgets.dart';
+import '../../features/settings/widgets/first_output_timeout_section.dart';
 import '../../shared/widgets/ios_switch.dart';
 import '../../shared/widgets/ios_tactile.dart';
 
@@ -257,6 +258,8 @@ class _DesktopAutoRetryPaneState extends State<DesktopAutoRetryPane> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              const FirstOutputTimeoutSection(), // Nova
               const SizedBox(height: 10),
               _chipCard(
                 context,

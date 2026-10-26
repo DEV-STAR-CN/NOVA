@@ -46,6 +46,13 @@ Future<NovaChoice> _ask(BuildContext context, NovaPrompt prompt) {
       l10n.novaPromptAuthorize,
       l10n.novaPromptNeverRemind,
     ),
+    NovaPrompt.slowReply => (
+      Lucide.Hourglass,
+      l10n.novaSlowReplyPromptTitle,
+      l10n.novaSlowReplyPromptBody,
+      l10n.novaPromptYes,
+      l10n.novaPromptNeverRemind,
+    ),
   };
   return showNovaChoiceDialog(
     context,
@@ -163,6 +170,27 @@ Future<void> maybeShowOverloadPrompt(
   } finally {
     _overloadFlowRunning = false;
   }
+}
+
+/// A streamed reply has been silent for [slowReplyThreshold]: recommend the
+/// first-token timeout (see runSlowReplyPromptFlow).
+Future<void> maybeShowSlowReplyPrompt(BuildContext context) async {
+  final settings = context.read<SettingsProvider>();
+  final enabled = await runSlowReplyPromptFlow(
+    prefs: NovaPrefs.instance,
+    ask: (p) =>
+        context.mounted ? _ask(context, p) : Future.value(NovaChoice.no),
+    timeoutEnabled: settings.autoRetryOptions.firstOutputTimeoutEnabled,
+    enableTimeout: () => settings.setAutoRetryOptions(
+      settings.autoRetryOptions.copyWith(firstOutputTimeoutEnabled: true),
+    ),
+  );
+  if (!enabled || !context.mounted) return;
+  showAppSnackBar(
+    context,
+    message: AppLocalizations.of(context)!.novaSlowReplyEnabledToast,
+    type: NotificationType.info,
+  );
 }
 
 bool _hasKeysToSwitch(ProviderConfig cfg) =>

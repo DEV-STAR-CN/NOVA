@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/services/api/multi_key_dispatch.dart';
 
 /// Prompts the user can silence with "don't show / remind again".
-enum NovaPrompt { relay, overload, autoRetry, keySwitch }
+enum NovaPrompt { relay, overload, autoRetry, keySwitch, slowReply }
 
 /// An answer to a [NovaPrompt] question.
 enum NovaChoice { no, never, yes }

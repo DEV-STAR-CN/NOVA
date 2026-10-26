@@ -202,6 +202,57 @@ void main() {
     });
   });
 
+  group('slow reply prompt flow', () {
+    setUp(() => SlowReplyPrompt.askedThisSession = false);
+
+    Future<(bool, int, int)> run(
+      NovaPrefs prefs,
+      NovaChoice answer, {
+      bool timeoutOn = false,
+    }) async {
+      var asked = 0;
+      var enabled = 0;
+      final result = await runSlowReplyPromptFlow(
+        prefs: prefs,
+        ask: (_) async {
+          asked++;
+          return answer;
+        },
+        timeoutEnabled: timeoutOn,
+        enableTimeout: () async => enabled++,
+      );
+      return (result, asked, enabled);
+    }
+
+    test('yes turns the timeout on', () async {
+      expect(await run(await _prefs(), NovaChoice.yes), (true, 1, 1));
+    });
+
+    test('not asked when the timeout is already on', () async {
+      expect(await run(await _prefs(), NovaChoice.yes, timeoutOn: true), (
+        false,
+        0,
+        0,
+      ));
+    });
+
+    test('no is not asked again until the app restarts', () async {
+      final prefs = await _prefs();
+      expect(await run(prefs, NovaChoice.no), (false, 1, 0));
+      expect(await run(prefs, NovaChoice.yes), (false, 0, 0));
+      SlowReplyPrompt.askedThisSession = false; // app restarted
+      expect(await run(prefs, NovaChoice.yes), (true, 1, 1));
+    });
+
+    test("don't remind silences it for good", () async {
+      final prefs = await _prefs();
+      await run(prefs, NovaChoice.never);
+      SlowReplyPrompt.askedThisSession = false;
+      expect(await run(prefs, NovaChoice.yes), (false, 0, 0));
+      expect(prefs.isMuted(NovaPrompt.slowReply), isTrue);
+    });
+  });
+
   group('overload prompt flow', () {
     test('unrelated errors ask nothing', () async {
       final run = _OverloadRun({});

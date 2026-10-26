@@ -10,7 +10,11 @@ class AutoRetryOptions {
     required Set<int> retryStatusCodes,
     required List<String> retryKeywords,
     required List<String> stopKeywords,
+    bool firstOutputTimeoutEnabled = false,
+    int firstOutputTimeoutSec = defaultFirstOutputTimeoutSec,
+    int firstOutputMaxWaitSec = defaultFirstOutputMaxWaitSec,
   }) {
+    final timeoutSec = clampFirstOutputTimeoutSec(firstOutputTimeoutSec);
     return AutoRetryOptions._(
       enabled: enabled,
       maxRetries: clampMaxRetries(maxRetries),
@@ -22,6 +26,12 @@ class AutoRetryOptions {
       retryStatusCodes: retryStatusCodes,
       retryKeywords: retryKeywords,
       stopKeywords: stopKeywords,
+      firstOutputTimeoutEnabled: firstOutputTimeoutEnabled,
+      firstOutputTimeoutSec: timeoutSec,
+      firstOutputMaxWaitSec: clampFirstOutputMaxWaitSec(
+        firstOutputMaxWaitSec,
+        timeoutSec,
+      ),
     );
   }
 
@@ -36,6 +46,9 @@ class AutoRetryOptions {
     required this.retryStatusCodes,
     required this.retryKeywords,
     required this.stopKeywords,
+    required this.firstOutputTimeoutEnabled,
+    required this.firstOutputTimeoutSec,
+    required this.firstOutputMaxWaitSec,
   });
 
   const AutoRetryOptions.defaults()
@@ -48,12 +61,22 @@ class AutoRetryOptions {
       retryOnNetworkError = true,
       retryStatusCodes = defaultRetryStatusCodes,
       retryKeywords = defaultRetryKeywords,
-      stopKeywords = defaultStopKeywords;
+      stopKeywords = defaultStopKeywords,
+      firstOutputTimeoutEnabled = false,
+      firstOutputTimeoutSec = defaultFirstOutputTimeoutSec,
+      firstOutputMaxWaitSec = defaultFirstOutputMaxWaitSec;
 
   static const int minMaxRetries = 0;
   static const int maxMaxRetries = 10;
   static const double defaultMultiplier = 2.0;
   static const double maxMultiplier = 100;
+
+  // Nova: first-output timeout (see [firstOutputTimeoutEnabled]).
+  static const int defaultFirstOutputTimeoutSec = 30;
+  static const int defaultFirstOutputMaxWaitSec = 180;
+  static const int minFirstOutputTimeoutSec = 5;
+  static const int maxFirstOutputTimeoutSec = 600;
+  static const int maxFirstOutputMaxWaitSec = 3600;
 
   static const Set<int> defaultRetryStatusCodes = {
     408,
@@ -116,6 +139,21 @@ class AutoRetryOptions {
   final List<String> retryKeywords;
   final List<String> stopKeywords;
 
+  /// Nova: while a streamed reply has produced nothing for
+  /// [firstOutputTimeoutSec], send it again (3 times per key, then the next
+  /// key). The last try is left to wait, up to [firstOutputMaxWaitSec] from
+  /// the first send, then the request fails with "TIMEOUT".
+  final bool firstOutputTimeoutEnabled;
+  final int firstOutputTimeoutSec;
+  final int firstOutputMaxWaitSec;
+
+  static int clampFirstOutputTimeoutSec(int value) =>
+      value.clamp(minFirstOutputTimeoutSec, maxFirstOutputTimeoutSec).toInt();
+
+  /// At least as long as [timeoutSec], so the last try gets some time.
+  static int clampFirstOutputMaxWaitSec(int value, int timeoutSec) =>
+      value.clamp(timeoutSec, maxFirstOutputMaxWaitSec).toInt();
+
   static int clampMaxRetries(int value) =>
       value.clamp(minMaxRetries, maxMaxRetries).toInt();
 
@@ -138,6 +176,9 @@ class AutoRetryOptions {
     Set<int>? retryStatusCodes,
     List<String>? retryKeywords,
     List<String>? stopKeywords,
+    bool? firstOutputTimeoutEnabled,
+    int? firstOutputTimeoutSec,
+    int? firstOutputMaxWaitSec,
   }) {
     return AutoRetryOptions(
       enabled: enabled ?? this.enabled,
@@ -150,6 +191,12 @@ class AutoRetryOptions {
       retryStatusCodes: retryStatusCodes ?? this.retryStatusCodes,
       retryKeywords: retryKeywords ?? this.retryKeywords,
       stopKeywords: stopKeywords ?? this.stopKeywords,
+      firstOutputTimeoutEnabled:
+          firstOutputTimeoutEnabled ?? this.firstOutputTimeoutEnabled,
+      firstOutputTimeoutSec:
+          firstOutputTimeoutSec ?? this.firstOutputTimeoutSec,
+      firstOutputMaxWaitSec:
+          firstOutputMaxWaitSec ?? this.firstOutputMaxWaitSec,
     );
   }
 
@@ -164,6 +211,9 @@ class AutoRetryOptions {
     'retryStatusCodes': retryStatusCodes.toList()..sort(),
     'retryKeywords': retryKeywords,
     'stopKeywords': stopKeywords,
+    'firstOutputTimeoutEnabled': firstOutputTimeoutEnabled,
+    'firstOutputTimeoutSec': firstOutputTimeoutSec,
+    'firstOutputMaxWaitSec': firstOutputMaxWaitSec,
   };
 
   static AutoRetryOptions fromJson(Map<String, dynamic> json) {
@@ -188,6 +238,18 @@ class AutoRetryOptions {
       stopKeywords: json.containsKey('stopKeywords')
           ? _parseStringList(json['stopKeywords'])
           : defaults.stopKeywords,
+      firstOutputTimeoutEnabled: _readBool(
+        json['firstOutputTimeoutEnabled'],
+        defaults.firstOutputTimeoutEnabled,
+      ),
+      firstOutputTimeoutSec: _readInt(
+        json['firstOutputTimeoutSec'],
+        defaults.firstOutputTimeoutSec,
+      ),
+      firstOutputMaxWaitSec: _readInt(
+        json['firstOutputMaxWaitSec'],
+        defaults.firstOutputMaxWaitSec,
+      ),
     );
   }
 

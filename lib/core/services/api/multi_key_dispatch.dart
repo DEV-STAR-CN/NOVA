@@ -9,6 +9,8 @@
 // Around that sits the base-URL layer: a provider with extra addresses tries
 // them fastest first (see endpoint_latency_service.dart) and moves on when one
 // cannot be reached.
+import 'dart:async';
+
 import '../../models/api_keys.dart';
 import '../../providers/settings_provider.dart';
 import '../api_key_manager.dart';
@@ -138,32 +140,210 @@ class KeyFallbackConfig {
 /// When [firstIsPinned] is true the first config is a key the user chose by
 /// hand: if it fails for any reason (except the user cancelling) before
 /// output, the remaining, automatically chosen keys are tried.
+///
+/// With a [timeout], each config gets up to [FirstOutputTimeout.triesPerKey]
+/// tries: a try that shows nothing that [isFirstOutput] accepts (default
+/// [isOutput]) within [FirstOutputTimeout.perTry] is dropped and sent again,
+/// and after the last of them the next config takes over. The very last try
+/// is never dropped; it waits until [FirstOutputTimeout.maxWait] has passed
+/// since the first send and then fails with [RequestTimeoutException].
 Stream<T> withKeyFallback<T>(
   List<ProviderConfig> configs,
   Stream<T> Function(ProviderConfig cfg) send, {
   bool Function(T event)? isOutput,
+  bool Function(T event)? isFirstOutput,
   bool firstIsPinned = false,
   bool? allowOverloadSwitch,
+  FirstOutputTimeout? timeout,
 }) async* {
   final overloadSwitch =
       allowOverloadSwitch ?? KeyFallbackConfig.allowOverloadSwitch;
+  final tries = timeout?.triesPerKey ?? 1;
+  keys:
   for (var i = 0; i < configs.length; i++) {
     final isLast = i == configs.length - 1;
-    var produced = false;
-    try {
-      await for (final event in send(configs[i])) {
-        if (isOutput == null || isOutput(event)) produced = true;
-        yield event;
+    for (var t = 0; t < tries; t++) {
+      if (timeout != null && timeout._disposed) return;
+      var produced = false;
+      try {
+        var events = send(configs[i]);
+        if (timeout != null) {
+          events = _guardFirstOutput(
+            events,
+            isOutput: isFirstOutput ?? isOutput ?? (_) => true,
+            perTry: isLast && t == tries - 1 ? null : timeout.perTry,
+            timeout: timeout,
+          );
+        }
+        await for (final event in events) {
+          if (isOutput == null || isOutput(event)) produced = true;
+          yield event;
+        }
+        return;
+      } on _TryTimedOut {
+        continue;
+      } catch (e) {
+        if (isLast ||
+            produced ||
+            isUserCancelError(e) ||
+            e is RequestTimeoutException) {
+          rethrow;
+        }
+        final pinnedFailed = i == 0 && firstIsPinned;
+        final switchable =
+            isKeyRejectedError(e) || (overloadSwitch && isOverloadError(e));
+        if (!pinnedFailed && !switchable) rethrow;
+        continue keys;
       }
-      return;
-    } catch (e) {
-      if (isLast || produced || isUserCancelError(e)) rethrow;
-      final pinnedFailed = i == 0 && firstIsPinned;
-      final switchable =
-          isKeyRejectedError(e) || (overloadSwitch && isOverloadError(e));
-      if (!pinnedFailed && !switchable) rethrow;
     }
   }
+}
+
+/// Nova: the request showed no output within the user's longest wait (see
+/// AutoRetryOptions.firstOutputMaxWaitSec).
+class RequestTimeoutException implements Exception {
+  const RequestTimeoutException();
+
+  @override
+  String toString() => 'TIMEOUT 请求超时';
+}
+
+/// Nova: first-output timeout settings for one request (see
+/// [withKeyFallback]). Make a new one per request: [maxWait] counts from the
+/// first try. Pass the request's stream through [bind] so the clocks stop
+/// when it ends or its listener leaves.
+class FirstOutputTimeout {
+  FirstOutputTimeout({
+    required this.perTry,
+    required this.maxWait,
+    this.triesPerKey = 3,
+  });
+
+  final Duration perTry;
+  final Duration maxWait;
+  final int triesPerKey;
+
+  final Completer<void> _expired = Completer<void>();
+  final Set<void Function()> _onDispose = {};
+  Timer? _timer;
+  bool _disposed = false;
+
+  Future<void> get _deadline {
+    _timer ??= Timer(maxWait, () {
+      if (!_expired.isCompleted) _expired.complete();
+    });
+    return _expired.future;
+  }
+
+  /// Stops the clocks, ends a try still waiting for output, and keeps new
+  /// tries from starting. A listener that leaves a stream does not interrupt
+  /// [withKeyFallback] while it waits for the next event, so without this a
+  /// stopped request could still time out, or even send another try.
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _timer?.cancel();
+    for (final f in _onDispose.toList()) {
+      f();
+    }
+    _onDispose.clear();
+  }
+
+  /// Forwards [source] and calls [dispose] once it ends or is cancelled.
+  Stream<T> bind<T>(Stream<T> source) {
+    late final StreamController<T> out;
+    StreamSubscription<T>? sub;
+    out = StreamController<T>(
+      onListen: () {
+        sub = source.listen(
+          out.add,
+          onError: out.addError,
+          onDone: () {
+            dispose();
+            out.close();
+          },
+        );
+      },
+      onPause: () => sub?.pause(),
+      onResume: () => sub?.resume(),
+      onCancel: () {
+        dispose();
+        return sub?.cancel();
+      },
+    );
+    return out.stream;
+  }
+}
+
+/// A try was dropped for showing no output in time; the next one follows.
+class _TryTimedOut implements Exception {
+  const _TryTimedOut();
+}
+
+/// Forwards [source]. Until an event that [isOutput] accepts arrives, it
+/// fails with [_TryTimedOut] after [perTry] (when given), or with
+/// [RequestTimeoutException] once the [timeout]'s longest wait is over, and
+/// ends quietly when [timeout] is disposed; each time [source] is cancelled.
+Stream<T> _guardFirstOutput<T>(
+  Stream<T> source, {
+  required bool Function(T event) isOutput,
+  required Duration? perTry,
+  required FirstOutputTimeout timeout,
+}) {
+  late final StreamController<T> out;
+  StreamSubscription<T>? sub;
+  Timer? tryTimer;
+  var waiting = true;
+  late final void Function() onDispose;
+
+  void disarm() {
+    waiting = false;
+    tryTimer?.cancel();
+    timeout._onDispose.remove(onDispose);
+  }
+
+  void drop([Object? error]) {
+    if (!waiting) return;
+    disarm();
+    final abandoned = sub;
+    sub = null;
+    // The dropped try may still report errors while it winds down; nobody
+    // is interested in them any more.
+    unawaited(abandoned?.cancel().catchError((Object _) {}));
+    if (error != null) out.addError(error);
+    out.close();
+  }
+
+  onDispose = drop;
+
+  out = StreamController<T>(
+    onListen: () {
+      sub = source.listen(
+        (event) {
+          if (waiting && isOutput(event)) disarm();
+          out.add(event);
+        },
+        onError: out.addError,
+        onDone: () {
+          disarm();
+          out.close();
+        },
+      );
+      if (timeout._disposed) return drop();
+      timeout._onDispose.add(onDispose);
+      if (perTry != null) {
+        tryTimer = Timer(perTry, () => drop(const _TryTimedOut()));
+      }
+      timeout._deadline.then((_) => drop(const RequestTimeoutException()));
+    },
+    onPause: () => sub?.pause(),
+    onResume: () => sub?.resume(),
+    onCancel: () {
+      disarm();
+      return sub?.cancel();
+    },
+  );
+  return out.stream;
 }
 
 /// True when multi-key is on and some key sends with the Anthropic protocol,

@@ -41,6 +41,7 @@ final class BusinessKeyRegistry {
     'nova_prompt_muted_overload_v1',
     'nova_prompt_muted_autoRetry_v1',
     'nova_prompt_muted_keySwitch_v1',
+    'nova_prompt_muted_slowReply_v1',
   };
 
   static const discardedKeys = <String>{

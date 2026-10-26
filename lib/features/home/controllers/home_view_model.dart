@@ -148,6 +148,7 @@ class HomeViewModel extends ChangeNotifier {
         onError?.call(error);
       }
     };
+    _chatActions.onSlowReply = () => onSlowReply?.call(); // Nova
     _chatActions.onMaybeGenerateTitle = _onMaybeGenerateTitle;
     _chatActions.onMaybeGenerateSummary = _onMaybeGenerateSummary;
     _chatActions.onMaybeGenerateSuggestions = _onMaybeGenerateSuggestions;
@@ -319,6 +320,9 @@ class HomeViewModel extends ChangeNotifier {
     List<MessagePart> originalParts,
   )?
   onContextOverflow;
+
+  /// Nova: see ChatActions.onSlowReply.
+  void Function()? onSlowReply;
 
   /// Called when a non-blocking background model task fails.
   void Function(BackgroundTaskKind task, Object error)? onBackgroundTaskError;

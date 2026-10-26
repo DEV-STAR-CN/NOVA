@@ -25,6 +25,37 @@ Future<bool> runRelayPromptFlow({
   return choice == NovaChoice.yes;
 }
 
+/// A streamed reply has waited [slowReplyThreshold] without any output while
+/// the first-token timeout is off: offer to turn it on. "No" is not asked
+/// again until the app restarts ([askedThisSession]); "don't remind" mutes it
+/// for good. Returns true when the user turned it on.
+Future<bool> runSlowReplyPromptFlow({
+  required NovaPrefs prefs,
+  required NovaAsk ask,
+  required bool timeoutEnabled,
+  required Future<void> Function() enableTimeout,
+}) async {
+  if (timeoutEnabled ||
+      SlowReplyPrompt.askedThisSession ||
+      prefs.isMuted(NovaPrompt.slowReply)) {
+    return false;
+  }
+  SlowReplyPrompt.askedThisSession = true;
+  final choice = await ask(NovaPrompt.slowReply);
+  if (choice == NovaChoice.never) await prefs.mute(NovaPrompt.slowReply);
+  if (choice != NovaChoice.yes) return false;
+  await enableTimeout();
+  return true;
+}
+
+/// How long a streamed reply may stay silent before [runSlowReplyPromptFlow]
+/// is offered.
+const Duration slowReplyThreshold = Duration(seconds: 30);
+
+class SlowReplyPrompt {
+  static bool askedThisSession = false;
+}
+
 /// After a chat request fails with what looks like overload or rate
 /// limiting:
 ///

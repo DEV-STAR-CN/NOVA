@@ -78,7 +78,8 @@ import '../utils/chat_layout_constants.dart';
 import '../widgets/chat_input_bar.dart';
 import '../widgets/share_destination_sheet.dart';
 import '../../model/widgets/model_select_sheet.dart';
-import '../../guide/widgets/nova_prompts.dart' show maybeShowOverloadPrompt;
+import '../../guide/widgets/nova_prompts.dart'
+    show maybeShowOverloadPrompt, maybeShowSlowReplyPrompt;
 
 /// Translation data for UI state (expanded/collapsed).
 class TranslationData {
@@ -980,6 +981,8 @@ class HomePageController extends ChangeNotifier {
       );
       _offerOverloadRetry(error);
     };
+    _viewModel.onSlowReply = () =>
+        unawaited(maybeShowSlowReplyPrompt(_context)); // Nova
     _viewModel.onWarning = (warning) {
       final l10n = AppLocalizations.of(_context)!;
       if (warning == 'no_model') {

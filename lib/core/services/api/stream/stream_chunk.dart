@@ -306,6 +306,20 @@ final class RetryAttemptStart extends StreamChunk {
   const RetryAttemptStart();
 }
 
+/// True when [chunk] carries something the user sees as the reply starting
+/// (the first token). Start markers, usage and status events do not count.
+bool isFirstOutputChunk(StreamChunk chunk) => switch (chunk) {
+  TextDelta(:final text) || ReasoningDelta(:final text) => text.isNotEmpty,
+  ToolCallStart(:final toolName) ||
+  ServerToolStart(:final toolName) => toolName.isNotEmpty,
+  ToolCallDelta(:final toolNameDelta, :final inputDelta) =>
+    toolNameDelta.isNotEmpty || inputDelta.isNotEmpty,
+  ServerToolInputDelta(:final inputDelta) => inputDelta.isNotEmpty,
+  ImageDelta(:final data) || ImageSnapshot(:final data) => data.isNotEmpty,
+  GeneratedFile(:final uri) => uri.isNotEmpty,
+  _ => false,
+};
+
 /// True when [data] is already a renderable URI, not raw base64.
 ///
 /// Image events from Gemini / Responses still carry raw base64. Chat

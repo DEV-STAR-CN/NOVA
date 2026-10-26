@@ -2419,7 +2419,7 @@ abstract class AppLocalizations {
   /// Label/hint for the priority input (1–10) in the key edit dialog.
   ///
   /// In en, this message translates to:
-  /// **'Priority (1–10)'**
+  /// **'Priority (1–10, lower goes first)'**
   String get multiKeyPagePriority;
 
   /// Warning snackbar shown when the user tries to add a key that already exists.
@@ -2451,6 +2451,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get multiKeyPageDelete;
+
+  /// No description provided for @novaFirstOutputTimeoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend when the first token is slow'**
+  String get novaFirstOutputTimeoutTitle;
+
+  /// No description provided for @novaFirstOutputTimeoutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'If a streamed reply shows nothing in time, stop it and send again: up to 3 times per key, then another key. The last try waits until the longest wait, then shows TIMEOUT.'**
+  String get novaFirstOutputTimeoutSubtitle;
+
+  /// No description provided for @novaFirstOutputTimeoutSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'First-token timeout (seconds)'**
+  String get novaFirstOutputTimeoutSeconds;
+
+  /// No description provided for @novaFirstOutputMaxWaitSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest wait (seconds)'**
+  String get novaFirstOutputMaxWaitSeconds;
+
+  /// No description provided for @novaSlowReplyPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The reply is slow'**
+  String get novaSlowReplyPromptTitle;
+
+  /// No description provided for @novaSlowReplyPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This request has waited 30 seconds without a reply. Turn on first-token retry? When nothing arrives in time, Nova sends the request again or switches to another key.'**
+  String get novaSlowReplyPromptBody;
+
+  /// No description provided for @novaSlowReplyEnabledToast.
+  ///
+  /// In en, this message translates to:
+  /// **'First-token retry is on. Change it in Settings → Auto retry.'**
+  String get novaSlowReplyEnabledToast;
 
   /// No description provided for @novaEndpointBackupName.
   ///
