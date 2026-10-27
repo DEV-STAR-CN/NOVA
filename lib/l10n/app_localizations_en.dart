@@ -1292,6 +1292,80 @@ class AppLocalizationsEn extends AppLocalizations {
   String get multiKeyPageDelete => 'Delete';
 
   @override
+  String get novaImagePanelTitle => 'Image settings';
+
+  @override
+  String get novaImagePanelReset => 'Reset';
+
+  @override
+  String get novaImagePanelDefault => 'Default';
+
+  @override
+  String get novaImagePanelCustomFields => 'Custom fields';
+
+  @override
+  String get novaImagePanelCustomFieldsHint =>
+      'Sent with the request as extra fields. A field with the same name as a setting above replaces it.';
+
+  @override
+  String get novaImagePanelNoParams =>
+      'Nova doesn\'t know this model\'s parameters yet. Add them as custom fields below.';
+
+  @override
+  String get novaImagePanelRefsLimit => 'Reference images, at most';
+
+  @override
+  String get novaImageParamAspectRatio => 'Aspect ratio';
+
+  @override
+  String get novaImageParamResolution => 'Resolution';
+
+  @override
+  String get novaImageParamQuality => 'Quality';
+
+  @override
+  String get novaImageParamBackground => 'Background';
+
+  @override
+  String get novaImageParamCount => 'Images';
+
+  @override
+  String get novaImageParamCompression => 'Compression quality';
+
+  @override
+  String get novaImageParamFormat => 'Format';
+
+  @override
+  String get novaImageValueAuto => 'Auto';
+
+  @override
+  String get novaImageValueLow => 'Low';
+
+  @override
+  String get novaImageValueMedium => 'Medium';
+
+  @override
+  String get novaImageValueHigh => 'High';
+
+  @override
+  String get novaImageValueXhigh => 'Extra high';
+
+  @override
+  String get novaImageValueMax => 'Max';
+
+  @override
+  String get novaImageValueTransparent => 'Transparent';
+
+  @override
+  String get novaImageValueOpaque => 'Opaque';
+
+  @override
+  String get novaImageValueOn => 'On';
+
+  @override
+  String get novaImageValueOff => 'Off';
+
+  @override
   String get novaFirstOutputTimeoutTitle =>
       'Resend when the first token is slow';
 

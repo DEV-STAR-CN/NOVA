@@ -15,8 +15,10 @@ import '../../../../utils/app_directories.dart';
 import '../../../../utils/sandbox_path_resolver.dart';
 import '../../endpoint_latency_service.dart'
     show imageEditUrl, imageGenerationUrl;
+import '../../image_gen/image_gen_params.dart';
 import '../../model_spec/model_spec_resolver.dart';
 import '../chat_api_helpers.dart';
+import '../retry_policy.dart' show httpStatusFromError;
 import '../stream/stream_chunk.dart';
 import '../stream/stream_chunk_emit.dart';
 import '../stream/stream_chunk_ids.dart';
@@ -43,7 +45,14 @@ Stream<StreamChunk> sendOpenAIImagesStream(
   Map<String, dynamic>? extraBody,
 }) async* {
   final input = await _openAIImagesInput(messages, userImagePaths);
-  final outputMime = _openAIImagesOutputMime(config, modelId, extraBody);
+  // Nova: parameters picked in the image panel (see image_gen_params.dart).
+  final params = ImageGenParams.valuesFor(config, modelId);
+  final outputMime = _openAIImagesOutputMime(
+    config,
+    modelId,
+    extraBody,
+    picked: params['output_format']?.toString(),
+  );
   final upstreamModelId = apiModelId(config, modelId);
   if (input.imageRefs.isNotEmpty &&
       !_supportsOpenAIImageEdits(config, modelId)) {
@@ -51,24 +60,71 @@ Stream<StreamChunk> sendOpenAIImagesStream(
       'OpenAI Images API model $upstreamModelId does not support image edits with input images.',
     );
   }
-  final response = input.imageRefs.isEmpty
-      ? await _sendOpenAIImageGeneration(
+  final maxRefs = ImageGenParams.maxReferences(config, modelId);
+  if (maxRefs != null && input.imageRefs.length > maxRefs) {
+    throw ArgumentError(
+      'Too many reference images: ${input.imageRefs.length} '
+      '($upstreamModelId accepts at most $maxRefs).',
+    );
+  }
+  Future<Map<String, dynamic>> send(Map<String, Object> fields) =>
+      input.imageRefs.isEmpty
+      ? _sendOpenAIImageGeneration(
           client,
           config,
           modelId,
           input.prompt,
+          fields: fields,
           extraHeaders: extraHeaders,
           extraBody: extraBody,
         )
-      : await _sendOpenAIImageEdit(
+      : _sendOpenAIImageEdit(
           client,
           config,
           modelId,
           input.prompt,
           input.imageRefs,
+          fields: fields,
           extraHeaders: extraHeaders,
           extraBody: extraBody,
         );
+  final Map<String, dynamic> response;
+  if (ImageGenParams.targetFor(config, modelId) ==
+      ImageParamTarget.openRouter) {
+    response = await _sendOpenRouterImages(
+      client,
+      config,
+      modelId,
+      input.prompt,
+      input.imageRefs,
+      fields: params,
+      extraHeaders: extraHeaders,
+      extraBody: extraBody,
+    );
+  } else {
+    // Relays: ratio and resolution go as one `size` first; a relay that
+    // refuses it gets them under their own names, and that is remembered.
+    final format = ImageGenParams.sizeFormatFor(config, modelId);
+    Map<String, dynamic>? sized;
+    try {
+      sized = await send(ImageGenParams.openAIImagesFields(params, format));
+    } on HttpException catch (e) {
+      final status = httpStatusFromError(e);
+      if (format != ImageSizeFormat.size ||
+          !ImageGenParams.formatMatters(params) ||
+          (status != 400 && status != 422)) {
+        rethrow;
+      }
+    }
+    if (sized != null) {
+      response = sized;
+    } else {
+      response = await send(
+        ImageGenParams.openAIImagesFields(params, ImageSizeFormat.raw),
+      );
+      ImageGenParams.learnSizeFormat(config, modelId, ImageSizeFormat.raw);
+    }
+  }
   final images = await _openAIImagesFromResponse(
     response,
     outputMime: outputMime,
@@ -88,12 +144,14 @@ Future<Map<String, dynamic>> _sendOpenAIImageGeneration(
   ProviderConfig config,
   String modelId,
   String prompt, {
+  Map<String, Object> fields = const {},
   Map<String, String>? extraHeaders,
   Map<String, dynamic>? extraBody,
 }) async {
   final body = <String, dynamic>{
     'model': apiModelId(config, modelId),
     'prompt': prompt,
+    ...fields,
   };
   _applyOpenAIImagesExtraBody(body, config, modelId, extraBody);
   final response = await client.post(
@@ -115,6 +173,7 @@ Future<Map<String, dynamic>> _sendOpenAIImageEdit(
   String modelId,
   String prompt,
   List<ImageRef> imageRefs, {
+  Map<String, Object> fields = const {},
   Map<String, String>? extraHeaders,
   Map<String, dynamic>? extraBody,
 }) async {
@@ -123,6 +182,7 @@ Future<Map<String, dynamic>> _sendOpenAIImageEdit(
     final body = <String, dynamic>{
       'model': apiModelId(config, modelId),
       'prompt': prompt,
+      ...fields,
       'images': [
         for (final ref in imageRefs) {'image_url': ref.src},
       ],
@@ -155,7 +215,7 @@ Future<Map<String, dynamic>> _sendOpenAIImageEdit(
   );
   request.fields['model'] = apiModelId(config, modelId);
   request.fields['prompt'] = prompt;
-  final body = <String, dynamic>{};
+  final body = <String, dynamic>{...fields};
   _applyOpenAIImagesExtraBody(body, config, modelId, extraBody);
   for (final entry in body.entries) {
     if (entry.value == null) continue;
@@ -167,6 +227,48 @@ Future<Map<String, dynamic>> _sendOpenAIImageEdit(
   }
   final streamed = await client.send(request);
   final response = await http.Response.fromStream(streamed);
+  return _decodeOpenAIImagesResponse(response);
+}
+
+/// Nova: OpenRouter's image API takes generation and edits on one endpoint;
+/// reference images go in `input_references` as URLs or data URLs.
+Future<Map<String, dynamic>> _sendOpenRouterImages(
+  http.Client client,
+  ProviderConfig config,
+  String modelId,
+  String prompt,
+  List<ImageRef> imageRefs, {
+  required Map<String, Object> fields,
+  Map<String, String>? extraHeaders,
+  Map<String, dynamic>? extraBody,
+}) async {
+  final references = <Map<String, dynamic>>[];
+  for (final ref in imageRefs) {
+    final url = ref.kind == 'path'
+        ? await tryEncodeBase64DataUrl(ref.src, explicitMime: ref.mime)
+        : ref.src;
+    if (url == null || url.trim().isEmpty) continue;
+    references.add({
+      'type': 'image_url',
+      'image_url': {'url': url},
+    });
+  }
+  final body = <String, dynamic>{
+    'model': apiModelId(config, modelId),
+    'prompt': prompt,
+    ...fields,
+    if (references.isNotEmpty) 'input_references': references,
+  };
+  _applyOpenAIImagesExtraBody(body, config, modelId, extraBody);
+  final response = await client.post(
+    Uri.parse(imageGenerationUrl(config)),
+    headers: _openAIImagesJsonHeaders(
+      config,
+      modelId,
+      extraHeaders: extraHeaders,
+    ),
+    body: jsonEncode(body),
+  );
   return _decodeOpenAIImagesResponse(response);
 }
 
@@ -483,9 +585,10 @@ void _applyOpenAIImagesExtraBody(
 String _openAIImagesOutputMime(
   ProviderConfig config,
   String modelId,
-  Map<String, dynamic>? extraBody,
-) {
-  final body = <String, dynamic>{};
+  Map<String, dynamic>? extraBody, {
+  String? picked,
+}) {
+  final body = <String, dynamic>{if (picked != null) 'output_format': picked};
   _applyOpenAIImagesExtraBody(body, config, modelId, extraBody);
   final format = (body['output_format'] ?? '').toString().trim().toLowerCase();
   switch (format) {
@@ -535,14 +638,17 @@ Future<List<({String uri, String mimeType})>> _openAIImagesFromResponse(
     }
     final b64 = (item['b64_json'] ?? '').toString().trim();
     if (b64.isEmpty) continue;
-    final path = await AppDirectories.saveBase64Image(outputMime, b64);
+    // Nova: OpenRouter says what it returned in `media_type`.
+    final reported = (item['media_type'] ?? '').toString().trim();
+    final mime = reported.startsWith('image/') ? reported : outputMime;
+    final path = await AppDirectories.saveBase64Image(mime, b64);
     if (path == null || path.isEmpty) {
       throw const FileSystemException(
         'Failed to save OpenAI Images API base64 image.',
       );
     }
     final uri = SandboxPathResolver.canonicalize(path);
-    images.add((uri: uri, mimeType: outputMime));
+    images.add((uri: uri, mimeType: mime));
   }
   return images;
 }

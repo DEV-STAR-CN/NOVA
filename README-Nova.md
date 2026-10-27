@@ -34,6 +34,12 @@ Nova 是基于 [Kelivo](https://github.com/Chevey339/kelivo) 的 Flutter LLM 聊
   - 请求时测所有聊天地址（不带 Key，只看服务器有没有回应），用最先回应的；结果 30 分钟有效；网络不通时自动换下一个地址。
   - 生图请求用第一个生图端点；OpenRouter 自带 `https://openrouter.ai/api/v1/images`。
   - OpenRouter 拉取模型时额外拉取生图模型列表（缓存在本机），用来识别 models.dev 里没有的生图模型。
+- **绘图参数面板**：点输入框上方的"绘图模式"打开，可选比例、清晰度、质量、背景、张数等，并可添加自定义字段（和模型设置里的"自定义 body"是同一份，同名时自定义字段优先）。按"供应商 + 模型"保存，跟着备份走；没选的参数不发送。
+  - 参数来源：OpenRouter 用它的生图模型列表；其他供应商内置 gpt-image-2.5 / gpt-image-2 / nano-banana-2.1 / MAI-image-2.6，其余模型只有自定义字段。
+  - 中转站（`/images/generations`）：比例和清晰度先换算成 `size=宽x高` 发送；返回 400/422 时改发原样字段（`aspect_ratio` / `resolution`）并记住。
+  - OpenRouter：字段原样发送，参考图放进 `input_references`（原来带参考图会请求不存在的 `/images/edits`）。
+  - Gemini 原生出图模型：写进 `generationConfig.imageConfig`，也会显示"绘图模式"（没有关闭按钮）。
+  - 参考图超过模型上限时，发送前直接报错。
 - **引导**（设置 → 引导）：
   - 首次启动全屏欢迎页，可在引导页右上角"新手引导"重放；
   - 手动添加供应商后询问"是否在使用中转站"，选"是"进入多 Key 和自动重试的分步引导；

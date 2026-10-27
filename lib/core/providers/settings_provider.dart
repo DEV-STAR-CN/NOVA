@@ -46,6 +46,7 @@ import '../models/model_spec.dart';
 import '../models/reasoning_request.dart';
 import '../services/model_spec/model_spec_resolver.dart';
 import '../services/model_spec/ollama_model_service.dart';
+import '../services/image_gen/image_gen_params.dart';
 import '../../utils/provider_grouping_logic.dart';
 import '../../utils/brand_assets.dart';
 import '../../utils/image_compressor.dart';
@@ -1426,6 +1427,17 @@ class SettingsProvider extends ChangeNotifier {
       } catch (_) {}
     }
     AutoRetryConfig.current = _autoRetry;
+    // Nova: keep the image size format a relay accepted (image_gen_params).
+    ImageGenParams.persistSizeFormat = (providerKey, modelId, format) {
+      final cfg = _providerConfigs[providerKey];
+      if (cfg == null) return;
+      unawaited(
+        setProviderConfig(
+          providerKey,
+          ImageGenParams.withSizeFormat(cfg, modelId, format),
+        ),
+      );
+    };
 
     // load network TTS services
     try {

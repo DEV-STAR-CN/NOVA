@@ -2452,6 +2452,150 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get multiKeyPageDelete;
 
+  /// No description provided for @novaImagePanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Image settings'**
+  String get novaImagePanelTitle;
+
+  /// No description provided for @novaImagePanelReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get novaImagePanelReset;
+
+  /// No description provided for @novaImagePanelDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get novaImagePanelDefault;
+
+  /// No description provided for @novaImagePanelCustomFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom fields'**
+  String get novaImagePanelCustomFields;
+
+  /// No description provided for @novaImagePanelCustomFieldsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent with the request as extra fields. A field with the same name as a setting above replaces it.'**
+  String get novaImagePanelCustomFieldsHint;
+
+  /// No description provided for @novaImagePanelNoParams.
+  ///
+  /// In en, this message translates to:
+  /// **'Nova doesn\'t know this model\'s parameters yet. Add them as custom fields below.'**
+  String get novaImagePanelNoParams;
+
+  /// No description provided for @novaImagePanelRefsLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference images, at most'**
+  String get novaImagePanelRefsLimit;
+
+  /// No description provided for @novaImageParamAspectRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Aspect ratio'**
+  String get novaImageParamAspectRatio;
+
+  /// No description provided for @novaImageParamResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get novaImageParamResolution;
+
+  /// No description provided for @novaImageParamQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get novaImageParamQuality;
+
+  /// No description provided for @novaImageParamBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get novaImageParamBackground;
+
+  /// No description provided for @novaImageParamCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get novaImageParamCount;
+
+  /// No description provided for @novaImageParamCompression.
+  ///
+  /// In en, this message translates to:
+  /// **'Compression quality'**
+  String get novaImageParamCompression;
+
+  /// No description provided for @novaImageParamFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get novaImageParamFormat;
+
+  /// No description provided for @novaImageValueAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get novaImageValueAuto;
+
+  /// No description provided for @novaImageValueLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get novaImageValueLow;
+
+  /// No description provided for @novaImageValueMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get novaImageValueMedium;
+
+  /// No description provided for @novaImageValueHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get novaImageValueHigh;
+
+  /// No description provided for @novaImageValueXhigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra high'**
+  String get novaImageValueXhigh;
+
+  /// No description provided for @novaImageValueMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get novaImageValueMax;
+
+  /// No description provided for @novaImageValueTransparent.
+  ///
+  /// In en, this message translates to:
+  /// **'Transparent'**
+  String get novaImageValueTransparent;
+
+  /// No description provided for @novaImageValueOpaque.
+  ///
+  /// In en, this message translates to:
+  /// **'Opaque'**
+  String get novaImageValueOpaque;
+
+  /// No description provided for @novaImageValueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get novaImageValueOn;
+
+  /// No description provided for @novaImageValueOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get novaImageValueOff;
+
   /// No description provided for @novaFirstOutputTimeoutTitle.
   ///
   /// In en, this message translates to:

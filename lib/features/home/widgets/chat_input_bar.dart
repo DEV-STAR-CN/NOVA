@@ -71,6 +71,8 @@ import '../services/context_usage_service.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 import '../../../core/models/composer_draft.dart';
 import '../../../core/database/composer_draft_store.dart';
+import '../../../core/services/image_gen/image_gen_params.dart';
+import '../../image_gen/widgets/image_params_panel.dart';
 
 class ChatInputBarController {
   ChatInputBarController();
@@ -1016,6 +1018,43 @@ class _ChatInputBarState extends State<ChatInputBar>
   bool get _imageModeActive {
     final key = _imageModeModelKey;
     return key != null && key != _dismissedImageModeModelKey;
+  }
+
+  // Nova: Gemini image models have no Images API route to switch off, but
+  // they take image parameters too, so they get the pill without the close
+  // button.
+  bool _geminiImageModel(SettingsProvider settings) {
+    final providerKey = widget.chatModelProviderKey;
+    final modelId = widget.chatModelId;
+    if (providerKey == null || modelId == null) return false;
+    return ImageGenParams.targetFor(
+          settings.getProviderConfig(providerKey),
+          modelId,
+        ) ==
+        ImageParamTarget.gemini;
+  }
+
+  // Nova: "Image mode · 16:9 · 2K" when parameters are picked.
+  String _imageModeLabel(SettingsProvider settings, AppLocalizations l10n) {
+    final providerKey = widget.chatModelProviderKey;
+    final modelId = widget.chatModelId;
+    final base = l10n.chatInputBarImageMode;
+    if (providerKey == null || modelId == null) return base;
+    final summary = imageParamsSummary(
+      ImageGenParams.valuesFor(
+        settings.getProviderConfig(providerKey),
+        modelId,
+      ),
+      l10n,
+    );
+    return summary == null ? base : '$base · $summary';
+  }
+
+  void _openImageParams() {
+    final providerKey = widget.chatModelProviderKey;
+    final modelId = widget.chatModelId;
+    if (providerKey == null || modelId == null) return;
+    showImageParamsPanel(context, providerKey: providerKey, modelId: modelId);
   }
 
   bool get _allowImagesApiRouting {
@@ -5134,14 +5173,20 @@ class _ChatInputBarState extends State<ChatInputBar>
                         ),
                       ),
                     ),
-                    if (_imageModeActive)
+                    if (_imageModeActive || _geminiImageModel(settings))
                       PositionedDirectional(
                         top: -12,
                         start: AppSpacing.sm,
                         child: _ImageModePill(
-                          label: AppLocalizations.of(
+                          label: _imageModeLabel(
+                            settings,
+                            AppLocalizations.of(context)!,
+                          ),
+                          openTooltip: AppLocalizations.of(
                             context,
-                          )!.chatInputBarImageMode,
+                          )!.novaImagePanelTitle,
+                          onTap: _openImageParams,
+                          showClose: _imageModeActive,
                           closeTooltip: AppLocalizations.of(
                             context,
                           )!.chatInputBarDisableImageModeTooltip,
@@ -5321,11 +5366,19 @@ class _ImageModePill extends StatelessWidget {
     required this.label,
     required this.closeTooltip,
     required this.onClose,
+    this.openTooltip,
+    this.onTap,
+    this.showClose = true,
   });
 
   final String label;
   final String closeTooltip;
   final VoidCallback? onClose;
+
+  // Nova: tapping the pill opens the image parameter panel.
+  final String? openTooltip;
+  final VoidCallback? onTap;
+  final bool showClose;
 
   @override
   Widget build(BuildContext context) {
@@ -5352,7 +5405,7 @@ class _ImageModePill extends StatelessWidget {
               border: Border.all(color: border),
             ),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 172),
+              constraints: const BoxConstraints(maxWidth: 260),
               child: SizedBox(
                 height: 24,
                 child: Padding(
@@ -5360,38 +5413,54 @@ class _ImageModePill extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Lucide.Brush, size: 14, color: iconColor),
-                      const SizedBox(width: 5),
                       Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: fg,
-                            fontWeight: AppFontWeights.semibold,
-                            letterSpacing: 0,
-                          ),
-                        ),
-                      ),
-                      Tooltip(
-                        message: closeTooltip,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: onClose,
-                          child: Padding(
-                            padding: const EdgeInsets.all(5),
-                            child: Icon(
-                              Lucide.X,
-                              size: 13,
-                              color: (isDark ? scheme.onSurfaceVariant : fg)
-                                  .withValues(
-                                    alpha: onClose == null ? 0.38 : 0.78,
+                        child: Tooltip(
+                          message: openTooltip ?? '',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onTap,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Lucide.Brush, size: 14, color: iconColor),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: fg,
+                                      fontWeight: AppFontWeights.semibold,
+                                      letterSpacing: 0,
+                                    ),
                                   ),
+                                ),
+                                if (!showClose) const SizedBox(width: 6),
+                              ],
                             ),
                           ),
                         ),
                       ),
+                      if (showClose)
+                        Tooltip(
+                          message: closeTooltip,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onClose,
+                            child: Padding(
+                              padding: const EdgeInsets.all(5),
+                              child: Icon(
+                                Lucide.X,
+                                size: 13,
+                                color: (isDark ? scheme.onSurfaceVariant : fg)
+                                    .withValues(
+                                      alpha: onClose == null ? 0.38 : 0.78,
+                                    ),
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),

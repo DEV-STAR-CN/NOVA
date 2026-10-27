@@ -1232,6 +1232,78 @@ class AppLocalizationsZh extends AppLocalizations {
   String get multiKeyPageDelete => '删除';
 
   @override
+  String get novaImagePanelTitle => '绘图参数';
+
+  @override
+  String get novaImagePanelReset => '重置';
+
+  @override
+  String get novaImagePanelDefault => '默认';
+
+  @override
+  String get novaImagePanelCustomFields => '自定义字段';
+
+  @override
+  String get novaImagePanelCustomFieldsHint => '作为额外字段随请求发送；和上面的参数同名时，以这里为准。';
+
+  @override
+  String get novaImagePanelNoParams => '暂时不了解这个模型支持哪些参数，可以在下方添加自定义字段。';
+
+  @override
+  String get novaImagePanelRefsLimit => '参考图最多';
+
+  @override
+  String get novaImageParamAspectRatio => '比例';
+
+  @override
+  String get novaImageParamResolution => '清晰度';
+
+  @override
+  String get novaImageParamQuality => '质量';
+
+  @override
+  String get novaImageParamBackground => '背景';
+
+  @override
+  String get novaImageParamCount => '张数';
+
+  @override
+  String get novaImageParamCompression => '压缩质量';
+
+  @override
+  String get novaImageParamFormat => '格式';
+
+  @override
+  String get novaImageValueAuto => '自动';
+
+  @override
+  String get novaImageValueLow => '低';
+
+  @override
+  String get novaImageValueMedium => '中';
+
+  @override
+  String get novaImageValueHigh => '高';
+
+  @override
+  String get novaImageValueXhigh => '超高';
+
+  @override
+  String get novaImageValueMax => '最高';
+
+  @override
+  String get novaImageValueTransparent => '透明';
+
+  @override
+  String get novaImageValueOpaque => '不透明';
+
+  @override
+  String get novaImageValueOn => '开';
+
+  @override
+  String get novaImageValueOff => '关';
+
+  @override
   String get novaFirstOutputTimeoutTitle => '首字超时重试';
 
   @override
@@ -17939,6 +18011,78 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '删除';
+
+  @override
+  String get novaImagePanelTitle => '绘图参数';
+
+  @override
+  String get novaImagePanelReset => '重置';
+
+  @override
+  String get novaImagePanelDefault => '默认';
+
+  @override
+  String get novaImagePanelCustomFields => '自定义字段';
+
+  @override
+  String get novaImagePanelCustomFieldsHint => '作为额外字段随请求发送；和上面的参数同名时，以这里为准。';
+
+  @override
+  String get novaImagePanelNoParams => '暂时不了解这个模型支持哪些参数，可以在下方添加自定义字段。';
+
+  @override
+  String get novaImagePanelRefsLimit => '参考图最多';
+
+  @override
+  String get novaImageParamAspectRatio => '比例';
+
+  @override
+  String get novaImageParamResolution => '清晰度';
+
+  @override
+  String get novaImageParamQuality => '质量';
+
+  @override
+  String get novaImageParamBackground => '背景';
+
+  @override
+  String get novaImageParamCount => '张数';
+
+  @override
+  String get novaImageParamCompression => '压缩质量';
+
+  @override
+  String get novaImageParamFormat => '格式';
+
+  @override
+  String get novaImageValueAuto => '自动';
+
+  @override
+  String get novaImageValueLow => '低';
+
+  @override
+  String get novaImageValueMedium => '中';
+
+  @override
+  String get novaImageValueHigh => '高';
+
+  @override
+  String get novaImageValueXhigh => '超高';
+
+  @override
+  String get novaImageValueMax => '最高';
+
+  @override
+  String get novaImageValueTransparent => '透明';
+
+  @override
+  String get novaImageValueOpaque => '不透明';
+
+  @override
+  String get novaImageValueOn => '开';
+
+  @override
+  String get novaImageValueOff => '关';
 
   @override
   String get novaFirstOutputTimeoutTitle => '首字超时重试';
@@ -34653,6 +34797,78 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '刪除';
+
+  @override
+  String get novaImagePanelTitle => '繪圖參數';
+
+  @override
+  String get novaImagePanelReset => '重置';
+
+  @override
+  String get novaImagePanelDefault => '預設';
+
+  @override
+  String get novaImagePanelCustomFields => '自訂欄位';
+
+  @override
+  String get novaImagePanelCustomFieldsHint => '作為額外欄位隨請求發送；和上面的參數同名時，以這裡為準。';
+
+  @override
+  String get novaImagePanelNoParams => '暫時不了解這個模型支援哪些參數，可以在下方新增自訂欄位。';
+
+  @override
+  String get novaImagePanelRefsLimit => '參考圖最多';
+
+  @override
+  String get novaImageParamAspectRatio => '比例';
+
+  @override
+  String get novaImageParamResolution => '清晰度';
+
+  @override
+  String get novaImageParamQuality => '品質';
+
+  @override
+  String get novaImageParamBackground => '背景';
+
+  @override
+  String get novaImageParamCount => '張數';
+
+  @override
+  String get novaImageParamCompression => '壓縮品質';
+
+  @override
+  String get novaImageParamFormat => '格式';
+
+  @override
+  String get novaImageValueAuto => '自動';
+
+  @override
+  String get novaImageValueLow => '低';
+
+  @override
+  String get novaImageValueMedium => '中';
+
+  @override
+  String get novaImageValueHigh => '高';
+
+  @override
+  String get novaImageValueXhigh => '超高';
+
+  @override
+  String get novaImageValueMax => '最高';
+
+  @override
+  String get novaImageValueTransparent => '透明';
+
+  @override
+  String get novaImageValueOpaque => '不透明';
+
+  @override
+  String get novaImageValueOn => '開';
+
+  @override
+  String get novaImageValueOff => '關';
 
   @override
   String get novaFirstOutputTimeoutTitle => '首字逾時重試';

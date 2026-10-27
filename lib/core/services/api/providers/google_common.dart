@@ -22,6 +22,7 @@ import '../chat_api_helpers.dart';
 import '../native_input_attachments.dart';
 import '../tool_result_content.dart';
 import '../../model_spec/model_spec_resolver.dart';
+import '../../image_gen/image_gen_params.dart';
 import '../gemini_tool_config.dart';
 import '../reasoning/reasoning_dialects.dart';
 import '../generation/tool_loop_runner.dart';
@@ -373,6 +374,12 @@ Stream<StreamChunk> sendGoogleStream(
       effective.reasoning.replay != ReasoningReplayPolicy.none;
   final wantsImageOutput = effective.output.contains(Modality.image);
   final lastUserIndex = lastUserInputIndex(messages);
+  // Nova: ratio / resolution picked in the image panel.
+  final imageConfig = wantsImageOutput
+      ? ImageGenParams.geminiImageConfig(
+          ImageGenParams.valuesFor(config, modelId),
+        )
+      : null;
   // Non-streaming path: use generateContent
   if (!stream) {
     final isVertex = config.vertexAI == true;
@@ -628,6 +635,7 @@ Stream<StreamChunk> sendGoogleStream(
       if (temperature != null) 'temperature': temperature,
       if (topP != null) 'topP': topP,
       if (wantsImageOutput) 'responseModalities': ['TEXT', 'IMAGE'],
+      'imageConfig': ?imageConfig,
     };
 
     Map<String, dynamic> baseBody = {
@@ -1103,6 +1111,7 @@ Stream<StreamChunk> sendGoogleStream(
         if (maxTokens ?? effective.maxOutput case final resolvedMaxTokens?)
           'maxOutputTokens': resolvedMaxTokens,
         if (wantsImageOutput) 'responseModalities': ['TEXT', 'IMAGE'],
+        'imageConfig': ?imageConfig,
       };
       final body = <String, dynamic>{
         'contents': convo,

@@ -1,0 +1,146 @@
+{
+  "novaImagePanelTitle": {
+    "en": "Image settings",
+    "zh": "绘图参数",
+    "zh_Hans": "绘图参数",
+    "zh_Hant": "繪圖參數"
+  },
+  "novaImagePanelReset": {
+    "en": "Reset",
+    "zh": "重置",
+    "zh_Hans": "重置",
+    "zh_Hant": "重置"
+  },
+  "novaImagePanelDefault": {
+    "en": "Default",
+    "zh": "默认",
+    "zh_Hans": "默认",
+    "zh_Hant": "預設"
+  },
+  "novaImagePanelCustomFields": {
+    "en": "Custom fields",
+    "zh": "自定义字段",
+    "zh_Hans": "自定义字段",
+    "zh_Hant": "自訂欄位"
+  },
+  "novaImagePanelCustomFieldsHint": {
+    "en": "Sent with the request as extra fields. A field with the same name as a setting above replaces it.",
+    "zh": "作为额外字段随请求发送；和上面的参数同名时，以这里为准。",
+    "zh_Hans": "作为额外字段随请求发送；和上面的参数同名时，以这里为准。",
+    "zh_Hant": "作為額外欄位隨請求發送；和上面的參數同名時，以這裡為準。"
+  },
+  "novaImagePanelNoParams": {
+    "en": "Nova doesn't know this model's parameters yet. Add them as custom fields below.",
+    "zh": "暂时不了解这个模型支持哪些参数，可以在下方添加自定义字段。",
+    "zh_Hans": "暂时不了解这个模型支持哪些参数，可以在下方添加自定义字段。",
+    "zh_Hant": "暫時不了解這個模型支援哪些參數，可以在下方新增自訂欄位。"
+  },
+  "novaImagePanelRefsLimit": {
+    "en": "Reference images, at most",
+    "zh": "参考图最多",
+    "zh_Hans": "参考图最多",
+    "zh_Hant": "參考圖最多"
+  },
+  "novaImageParamAspectRatio": {
+    "en": "Aspect ratio",
+    "zh": "比例",
+    "zh_Hans": "比例",
+    "zh_Hant": "比例"
+  },
+  "novaImageParamResolution": {
+    "en": "Resolution",
+    "zh": "清晰度",
+    "zh_Hans": "清晰度",
+    "zh_Hant": "清晰度"
+  },
+  "novaImageParamQuality": {
+    "en": "Quality",
+    "zh": "质量",
+    "zh_Hans": "质量",
+    "zh_Hant": "品質"
+  },
+  "novaImageParamBackground": {
+    "en": "Background",
+    "zh": "背景",
+    "zh_Hans": "背景",
+    "zh_Hant": "背景"
+  },
+  "novaImageParamCount": {
+    "en": "Images",
+    "zh": "张数",
+    "zh_Hans": "张数",
+    "zh_Hant": "張數"
+  },
+  "novaImageParamCompression": {
+    "en": "Compression quality",
+    "zh": "压缩质量",
+    "zh_Hans": "压缩质量",
+    "zh_Hant": "壓縮品質"
+  },
+  "novaImageParamFormat": {
+    "en": "Format",
+    "zh": "格式",
+    "zh_Hans": "格式",
+    "zh_Hant": "格式"
+  },
+  "novaImageValueAuto": {
+    "en": "Auto",
+    "zh": "自动",
+    "zh_Hans": "自动",
+    "zh_Hant": "自動"
+  },
+  "novaImageValueLow": {
+    "en": "Low",
+    "zh": "低",
+    "zh_Hans": "低",
+    "zh_Hant": "低"
+  },
+  "novaImageValueMedium": {
+    "en": "Medium",
+    "zh": "中",
+    "zh_Hans": "中",
+    "zh_Hant": "中"
+  },
+  "novaImageValueHigh": {
+    "en": "High",
+    "zh": "高",
+    "zh_Hans": "高",
+    "zh_Hant": "高"
+  },
+  "novaImageValueXhigh": {
+    "en": "Extra high",
+    "zh": "超高",
+    "zh_Hans": "超高",
+    "zh_Hant": "超高"
+  },
+  "novaImageValueMax": {
+    "en": "Max",
+    "zh": "最高",
+    "zh_Hans": "最高",
+    "zh_Hant": "最高"
+  },
+  "novaImageValueTransparent": {
+    "en": "Transparent",
+    "zh": "透明",
+    "zh_Hans": "透明",
+    "zh_Hant": "透明"
+  },
+  "novaImageValueOpaque": {
+    "en": "Opaque",
+    "zh": "不透明",
+    "zh_Hans": "不透明",
+    "zh_Hant": "不透明"
+  },
+  "novaImageValueOn": {
+    "en": "On",
+    "zh": "开",
+    "zh_Hans": "开",
+    "zh_Hant": "開"
+  },
+  "novaImageValueOff": {
+    "en": "Off",
+    "zh": "关",
+    "zh_Hans": "关",
+    "zh_Hant": "關"
+  }
+}

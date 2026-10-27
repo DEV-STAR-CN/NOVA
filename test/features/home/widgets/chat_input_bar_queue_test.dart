@@ -551,6 +551,79 @@ void main() {
     focusNode.dispose();
   });
 
+  // Nova: the pill opens the image parameter panel and shows the picks.
+  testWidgets('image mode pill opens the parameter panel', (tester) async {
+    final controller = TextEditingController();
+    final focusNode = FocusNode();
+    final settings = SettingsProvider(createBusinessTestPreferences());
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
+    addTearDown(settings.dispose);
+    await settings.setProviderConfig(
+      'OpenAITest',
+      ProviderConfig(
+        id: 'OpenAITest',
+        enabled: true,
+        name: 'OpenAITest',
+        apiKey: 'test-key',
+        baseUrl: 'https://example.com/v1',
+        providerType: ProviderKind.openai,
+      ),
+    );
+    await settings.setCurrentModel('OpenAITest', 'gpt-image-2');
+    await tester.pumpWidget(
+      buildHarness(
+        controller: controller,
+        focusNode: focusNode,
+        settingsProvider: settings,
+        onSend: (_) async => ChatInputSubmissionResult.rejected,
+      ),
+    );
+
+    await tester.tap(find.text('Image mode'));
+    await tester.pumpAndSettle();
+    expect(find.text('Image settings'), findsOneWidget);
+    await tester.tap(find.text('16:9'));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('Image settings'))).pop();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Image mode · 16:9'), findsOneWidget);
+  });
+
+  testWidgets('Gemini image models get the pill without a close button', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    final focusNode = FocusNode();
+    final settings = SettingsProvider(createBusinessTestPreferences());
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
+    addTearDown(settings.dispose);
+    await settings.setProviderConfig(
+      'GeminiTest',
+      ProviderConfig(
+        id: 'GeminiTest',
+        enabled: true,
+        name: 'GeminiTest',
+        apiKey: 'test-key',
+        baseUrl: 'https://example.com/v1beta',
+        providerType: ProviderKind.google,
+      ),
+    );
+    await settings.setCurrentModel('GeminiTest', 'gemini-3.1-flash-image');
+    await tester.pumpWidget(
+      buildHarness(
+        controller: controller,
+        focusNode: focusNode,
+        settingsProvider: settings,
+        onSend: (_) async => ChatInputSubmissionResult.rejected,
+      ),
+    );
+    expect(find.text('Image mode'), findsOneWidget);
+    expect(find.byIcon(Lucide.X), findsNothing);
+  });
+
   testWidgets('draft persistence freezes image routing before navigation', (
     tester,
   ) async {
