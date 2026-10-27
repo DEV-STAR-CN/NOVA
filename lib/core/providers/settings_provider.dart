@@ -22,6 +22,7 @@ import 'package:path/path.dart' as p;
 import '../services/search/search_service.dart';
 import '../services/search/web_fetch_service.dart';
 import '../services/search/search_tool_service.dart';
+import '../services/image_gen/image_gen_service_config.dart';
 import '../services/tts/network_tts.dart';
 import '../services/tts/tts_text_selection.dart';
 import '../services/asr/asr_service_options.dart';
@@ -1529,6 +1530,7 @@ class SettingsProvider extends ChangeNotifier {
     }
     _backupEncryptionEnabled =
         prefs.getBool(_backupEncryptionEnabledKey) ?? false;
+    _loadImageGenServices(prefs);
     // webdav config
     final webdavStr = prefs.getString(_webDavConfigKey);
     if (webdavStr != null && webdavStr.isNotEmpty) {
@@ -1799,6 +1801,54 @@ class SettingsProvider extends ChangeNotifier {
     } else {
       await prefs.setString(_asrSelectedServiceIdKey, selectedId);
     }
+  }
+
+  // ===== Nova: image services (Settings → Image services) =====
+  static const String _imageGenServicesKey = 'image_gen_services_v1';
+  static const String _imageGenConfirmKey = 'image_gen_confirm_v1';
+
+  List<ImageGenServiceConfig> _imageGenServices =
+      const <ImageGenServiceConfig>[];
+  bool _imageGenConfirm = true;
+
+  /// Image models the agent's image_generate tool may use, in list order.
+  List<ImageGenServiceConfig> get imageGenServices => _imageGenServices;
+
+  /// Ask before each image the agent generates. On by default.
+  bool get imageGenConfirm => _imageGenConfirm;
+
+  void _loadImageGenServices(BusinessPreferences prefs) {
+    final raw = prefs.getString(_imageGenServicesKey) ?? '';
+    Object? decoded;
+    try {
+      decoded = raw.isEmpty ? null : jsonDecode(raw);
+    } catch (_) {
+      decoded = null; // A corrupt value reads as no services.
+    }
+    _imageGenServices = List.unmodifiable(
+      ImageGenServiceConfig.listFromJson(decoded),
+    );
+    _imageGenConfirm = prefs.getBool(_imageGenConfirmKey) ?? true;
+  }
+
+  Future<void> setImageGenServices(List<ImageGenServiceConfig> value) async {
+    _imageGenServices = List.unmodifiable(value);
+    notifyListeners();
+    if (_imageGenServices.isEmpty) {
+      await _preferences.remove(_imageGenServicesKey);
+      return;
+    }
+    await _preferences.setString(
+      _imageGenServicesKey,
+      jsonEncode(_imageGenServices.map((s) => s.toJson()).toList()),
+    );
+  }
+
+  Future<void> setImageGenConfirm(bool value) async {
+    if (_imageGenConfirm == value) return;
+    _imageGenConfirm = value;
+    notifyListeners();
+    await _preferences.setBool(_imageGenConfirmKey, value);
   }
 
   // ===== User Font Settings =====
@@ -6222,6 +6272,8 @@ Requirements:
     copy._ttsTextSelectionMode = _ttsTextSelectionMode;
     copy._asrServices = _asrServices;
     copy._selectedAsrServiceId = _selectedAsrServiceId;
+    copy._imageGenServices = _imageGenServices;
+    copy._imageGenConfirm = _imageGenConfirm;
     // Copy other fields
     copy._backupEncryptionEnabled = _backupEncryptionEnabled;
     copy._backupEncryptionPassword = _backupEncryptionPassword;

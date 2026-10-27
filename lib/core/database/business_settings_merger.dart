@@ -141,7 +141,9 @@ final class BusinessSettingsMerger {
           imported,
           key,
         );
-      } else if (key == _asrServicesKey || key == 'environment_variables_v1') {
+      } else if (key == _asrServicesKey ||
+          key == 'image_gen_services_v1' || // Nova
+          key == 'environment_variables_v1') {
         preferences[key] = _mergeJsonObjectListsByIdPreferExisting(
           preferences[key] as String?,
           imported as String,

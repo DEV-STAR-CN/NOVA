@@ -1,0 +1,170 @@
+{
+  "novaImageServicesTitle": {
+    "en": "Image services",
+    "zh": "生图服务",
+    "zh_Hans": "生图服务",
+    "zh_Hant": "生圖服務"
+  },
+  "novaImageServicesAddTooltip": {
+    "en": "Add image service",
+    "zh": "添加生图服务",
+    "zh_Hans": "添加生图服务",
+    "zh_Hant": "新增生圖服務"
+  },
+  "novaImageServicesEmptyTitle": {
+    "en": "No image services yet",
+    "zh": "还没有生图服务",
+    "zh_Hans": "还没有生图服务",
+    "zh_Hant": "還沒有生圖服務"
+  },
+  "novaImageServicesEmptySubtitle": {
+    "en": "Add one, then turn on the Image generation local tool in an assistant so the agent can draw with it.",
+    "zh": "添加后，在助手设置的本地工具里打开「生图」，智能体就能用它画图。",
+    "zh_Hans": "添加后，在助手设置的本地工具里打开「生图」，智能体就能用它画图。",
+    "zh_Hant": "新增後，在助理設定的本機工具裡開啟「生圖」，智慧體就能用它畫圖。"
+  },
+  "novaImageServicesAddTitle": {
+    "en": "Add image service",
+    "zh": "添加生图服务",
+    "zh_Hans": "添加生图服务",
+    "zh_Hant": "新增生圖服務"
+  },
+  "novaImageServicesEditTitle": {
+    "en": "Edit image service",
+    "zh": "编辑生图服务",
+    "zh_Hans": "编辑生图服务",
+    "zh_Hant": "編輯生圖服務"
+  },
+  "novaImageServicesFieldName": {
+    "en": "Name",
+    "zh": "名称",
+    "zh_Hans": "名称",
+    "zh_Hant": "名稱"
+  },
+  "novaImageServicesFieldNameHint": {
+    "en": "The name the agent uses, e.g. OR group",
+    "zh": "告诉智能体的名字，例如 OR分组",
+    "zh_Hans": "告诉智能体的名字，例如 OR分组",
+    "zh_Hant": "告訴智慧體的名字，例如 OR分組"
+  },
+  "novaImageServicesFieldProvider": {
+    "en": "Provider name",
+    "zh": "提供商名称",
+    "zh_Hans": "提供商名称",
+    "zh_Hant": "供應商名稱"
+  },
+  "novaImageServicesFieldProviderHint": {
+    "en": "e.g. OpenRouter01",
+    "zh": "例如 OpenRouter01",
+    "zh_Hans": "例如 OpenRouter01",
+    "zh_Hant": "例如 OpenRouter01"
+  },
+  "novaImageServicesFieldUrl": {
+    "en": "Address",
+    "zh": "地址",
+    "zh_Hans": "地址",
+    "zh_Hant": "位址"
+  },
+  "novaImageServicesFieldUrlHelp": {
+    "en": "OpenRouter: https://openrouter.ai/api/v1/images. Relays: the …/v1/images/generations address, or just …/v1.",
+    "zh": "OpenRouter 填 https://openrouter.ai/api/v1/images；中转站填 …/v1/images/generations，或只填到 …/v1。",
+    "zh_Hans": "OpenRouter 填 https://openrouter.ai/api/v1/images；中转站填 …/v1/images/generations，或只填到 …/v1。",
+    "zh_Hant": "OpenRouter 填 https://openrouter.ai/api/v1/images；中轉站填 …/v1/images/generations，或只填到 …/v1。"
+  },
+  "novaImageServicesFieldModel": {
+    "en": "Model",
+    "zh": "模型",
+    "zh_Hans": "模型",
+    "zh_Hant": "模型"
+  },
+  "novaImageServicesFieldModelHint": {
+    "en": "e.g. openai/gpt-image-2",
+    "zh": "例如 openai/gpt-image-2",
+    "zh_Hans": "例如 openai/gpt-image-2",
+    "zh_Hant": "例如 openai/gpt-image-2"
+  },
+  "novaImageServicesFieldApiKey": {
+    "en": "API Key",
+    "zh": "API Key",
+    "zh_Hans": "API Key",
+    "zh_Hant": "API Key"
+  },
+  "novaImageServicesFieldApiKeyHelp": {
+    "en": "Saved on this device and included in backups, like the other services.",
+    "zh": "保存在本机，和其他服务一样会随备份导出。",
+    "zh_Hans": "保存在本机，和其他服务一样会随备份导出。",
+    "zh_Hant": "儲存在本機，和其他服務一樣會隨備份匯出。"
+  },
+  "novaImageServicesErrorRequired": {
+    "en": "Required",
+    "zh": "必填",
+    "zh_Hans": "必填",
+    "zh_Hant": "必填"
+  },
+  "novaImageServicesErrorUrl": {
+    "en": "Enter an http or https address",
+    "zh": "请输入 http 或 https 开头的地址",
+    "zh_Hans": "请输入 http 或 https 开头的地址",
+    "zh_Hant": "請輸入 http 或 https 開頭的位址"
+  },
+  "novaImageServicesErrorDuplicate": {
+    "en": "Another image service already uses this name",
+    "zh": "已有同名的生图服务",
+    "zh_Hans": "已有同名的生图服务",
+    "zh_Hant": "已有同名的生圖服務"
+  },
+  "novaImageServicesSaveAction": {
+    "en": "Save",
+    "zh": "保存",
+    "zh_Hans": "保存",
+    "zh_Hant": "儲存"
+  },
+  "novaImageServicesCancelAction": {
+    "en": "Cancel",
+    "zh": "取消",
+    "zh_Hans": "取消",
+    "zh_Hant": "取消"
+  },
+  "novaImageServicesEditTooltip": {
+    "en": "Edit",
+    "zh": "编辑",
+    "zh_Hans": "编辑",
+    "zh_Hant": "編輯"
+  },
+  "novaImageServicesDeleteTooltip": {
+    "en": "Delete",
+    "zh": "删除",
+    "zh_Hans": "删除",
+    "zh_Hant": "刪除"
+  },
+  "novaImageServicesDeleteConfirm": {
+    "en": "Delete this image service?",
+    "zh": "删除这个生图服务？",
+    "zh_Hans": "删除这个生图服务？",
+    "zh_Hant": "刪除這個生圖服務？"
+  },
+  "novaImageServicesEnabledTooltip": {
+    "en": "Offer to the agent",
+    "zh": "提供给智能体",
+    "zh_Hans": "提供给智能体",
+    "zh_Hant": "提供給智慧體"
+  },
+  "novaImageServicesAgentSection": {
+    "en": "Agent",
+    "zh": "智能体",
+    "zh_Hans": "智能体",
+    "zh_Hant": "智慧體"
+  },
+  "novaImageServicesConfirmTitle": {
+    "en": "Ask before generating",
+    "zh": "生成前确认",
+    "zh_Hans": "生成前确认",
+    "zh_Hant": "生成前確認"
+  },
+  "novaImageServicesConfirmSubtitle": {
+    "en": "Before the agent generates an image, show the model, prompt and parameters and wait for your OK. Looking up a model's parameters is never asked.",
+    "zh": "智能体生图前，先显示模型、提示词和参数，等你确认后才发送。查询模型参数不需要确认。",
+    "zh_Hans": "智能体生图前，先显示模型、提示词和参数，等你确认后才发送。查询模型参数不需要确认。",
+    "zh_Hant": "智慧體生圖前，先顯示模型、提示詞和參數，等你確認後才送出。查詢模型參數不需要確認。"
+  }
+}

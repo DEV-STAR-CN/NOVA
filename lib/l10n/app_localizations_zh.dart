@@ -1232,6 +1232,93 @@ class AppLocalizationsZh extends AppLocalizations {
   String get multiKeyPageDelete => '删除';
 
   @override
+  String get novaImageServicesTitle => '生图服务';
+
+  @override
+  String get novaImageServicesAddTooltip => '添加生图服务';
+
+  @override
+  String get novaImageServicesEmptyTitle => '还没有生图服务';
+
+  @override
+  String get novaImageServicesEmptySubtitle =>
+      '添加后，在助手设置的本地工具里打开「生图」，智能体就能用它画图。';
+
+  @override
+  String get novaImageServicesAddTitle => '添加生图服务';
+
+  @override
+  String get novaImageServicesEditTitle => '编辑生图服务';
+
+  @override
+  String get novaImageServicesFieldName => '名称';
+
+  @override
+  String get novaImageServicesFieldNameHint => '告诉智能体的名字，例如 OR分组';
+
+  @override
+  String get novaImageServicesFieldProvider => '提供商名称';
+
+  @override
+  String get novaImageServicesFieldProviderHint => '例如 OpenRouter01';
+
+  @override
+  String get novaImageServicesFieldUrl => '地址';
+
+  @override
+  String get novaImageServicesFieldUrlHelp =>
+      'OpenRouter 填 https://openrouter.ai/api/v1/images；中转站填 …/v1/images/generations，或只填到 …/v1。';
+
+  @override
+  String get novaImageServicesFieldModel => '模型';
+
+  @override
+  String get novaImageServicesFieldModelHint => '例如 openai/gpt-image-2';
+
+  @override
+  String get novaImageServicesFieldApiKey => 'API Key';
+
+  @override
+  String get novaImageServicesFieldApiKeyHelp => '保存在本机，和其他服务一样会随备份导出。';
+
+  @override
+  String get novaImageServicesErrorRequired => '必填';
+
+  @override
+  String get novaImageServicesErrorUrl => '请输入 http 或 https 开头的地址';
+
+  @override
+  String get novaImageServicesErrorDuplicate => '已有同名的生图服务';
+
+  @override
+  String get novaImageServicesSaveAction => '保存';
+
+  @override
+  String get novaImageServicesCancelAction => '取消';
+
+  @override
+  String get novaImageServicesEditTooltip => '编辑';
+
+  @override
+  String get novaImageServicesDeleteTooltip => '删除';
+
+  @override
+  String get novaImageServicesDeleteConfirm => '删除这个生图服务？';
+
+  @override
+  String get novaImageServicesEnabledTooltip => '提供给智能体';
+
+  @override
+  String get novaImageServicesAgentSection => '智能体';
+
+  @override
+  String get novaImageServicesConfirmTitle => '生成前确认';
+
+  @override
+  String get novaImageServicesConfirmSubtitle =>
+      '智能体生图前，先显示模型、提示词和参数，等你确认后才发送。查询模型参数不需要确认。';
+
+  @override
   String get novaImagePanelTitle => '绘图参数';
 
   @override
@@ -18011,6 +18098,93 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '删除';
+
+  @override
+  String get novaImageServicesTitle => '生图服务';
+
+  @override
+  String get novaImageServicesAddTooltip => '添加生图服务';
+
+  @override
+  String get novaImageServicesEmptyTitle => '还没有生图服务';
+
+  @override
+  String get novaImageServicesEmptySubtitle =>
+      '添加后，在助手设置的本地工具里打开「生图」，智能体就能用它画图。';
+
+  @override
+  String get novaImageServicesAddTitle => '添加生图服务';
+
+  @override
+  String get novaImageServicesEditTitle => '编辑生图服务';
+
+  @override
+  String get novaImageServicesFieldName => '名称';
+
+  @override
+  String get novaImageServicesFieldNameHint => '告诉智能体的名字，例如 OR分组';
+
+  @override
+  String get novaImageServicesFieldProvider => '提供商名称';
+
+  @override
+  String get novaImageServicesFieldProviderHint => '例如 OpenRouter01';
+
+  @override
+  String get novaImageServicesFieldUrl => '地址';
+
+  @override
+  String get novaImageServicesFieldUrlHelp =>
+      'OpenRouter 填 https://openrouter.ai/api/v1/images；中转站填 …/v1/images/generations，或只填到 …/v1。';
+
+  @override
+  String get novaImageServicesFieldModel => '模型';
+
+  @override
+  String get novaImageServicesFieldModelHint => '例如 openai/gpt-image-2';
+
+  @override
+  String get novaImageServicesFieldApiKey => 'API Key';
+
+  @override
+  String get novaImageServicesFieldApiKeyHelp => '保存在本机，和其他服务一样会随备份导出。';
+
+  @override
+  String get novaImageServicesErrorRequired => '必填';
+
+  @override
+  String get novaImageServicesErrorUrl => '请输入 http 或 https 开头的地址';
+
+  @override
+  String get novaImageServicesErrorDuplicate => '已有同名的生图服务';
+
+  @override
+  String get novaImageServicesSaveAction => '保存';
+
+  @override
+  String get novaImageServicesCancelAction => '取消';
+
+  @override
+  String get novaImageServicesEditTooltip => '编辑';
+
+  @override
+  String get novaImageServicesDeleteTooltip => '删除';
+
+  @override
+  String get novaImageServicesDeleteConfirm => '删除这个生图服务？';
+
+  @override
+  String get novaImageServicesEnabledTooltip => '提供给智能体';
+
+  @override
+  String get novaImageServicesAgentSection => '智能体';
+
+  @override
+  String get novaImageServicesConfirmTitle => '生成前确认';
+
+  @override
+  String get novaImageServicesConfirmSubtitle =>
+      '智能体生图前，先显示模型、提示词和参数，等你确认后才发送。查询模型参数不需要确认。';
 
   @override
   String get novaImagePanelTitle => '绘图参数';
@@ -34797,6 +34971,93 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '刪除';
+
+  @override
+  String get novaImageServicesTitle => '生圖服務';
+
+  @override
+  String get novaImageServicesAddTooltip => '新增生圖服務';
+
+  @override
+  String get novaImageServicesEmptyTitle => '還沒有生圖服務';
+
+  @override
+  String get novaImageServicesEmptySubtitle =>
+      '新增後，在助理設定的本機工具裡開啟「生圖」，智慧體就能用它畫圖。';
+
+  @override
+  String get novaImageServicesAddTitle => '新增生圖服務';
+
+  @override
+  String get novaImageServicesEditTitle => '編輯生圖服務';
+
+  @override
+  String get novaImageServicesFieldName => '名稱';
+
+  @override
+  String get novaImageServicesFieldNameHint => '告訴智慧體的名字，例如 OR分組';
+
+  @override
+  String get novaImageServicesFieldProvider => '供應商名稱';
+
+  @override
+  String get novaImageServicesFieldProviderHint => '例如 OpenRouter01';
+
+  @override
+  String get novaImageServicesFieldUrl => '位址';
+
+  @override
+  String get novaImageServicesFieldUrlHelp =>
+      'OpenRouter 填 https://openrouter.ai/api/v1/images；中轉站填 …/v1/images/generations，或只填到 …/v1。';
+
+  @override
+  String get novaImageServicesFieldModel => '模型';
+
+  @override
+  String get novaImageServicesFieldModelHint => '例如 openai/gpt-image-2';
+
+  @override
+  String get novaImageServicesFieldApiKey => 'API Key';
+
+  @override
+  String get novaImageServicesFieldApiKeyHelp => '儲存在本機，和其他服務一樣會隨備份匯出。';
+
+  @override
+  String get novaImageServicesErrorRequired => '必填';
+
+  @override
+  String get novaImageServicesErrorUrl => '請輸入 http 或 https 開頭的位址';
+
+  @override
+  String get novaImageServicesErrorDuplicate => '已有同名的生圖服務';
+
+  @override
+  String get novaImageServicesSaveAction => '儲存';
+
+  @override
+  String get novaImageServicesCancelAction => '取消';
+
+  @override
+  String get novaImageServicesEditTooltip => '編輯';
+
+  @override
+  String get novaImageServicesDeleteTooltip => '刪除';
+
+  @override
+  String get novaImageServicesDeleteConfirm => '刪除這個生圖服務？';
+
+  @override
+  String get novaImageServicesEnabledTooltip => '提供給智慧體';
+
+  @override
+  String get novaImageServicesAgentSection => '智慧體';
+
+  @override
+  String get novaImageServicesConfirmTitle => '生成前確認';
+
+  @override
+  String get novaImageServicesConfirmSubtitle =>
+      '智慧體生圖前，先顯示模型、提示詞和參數，等你確認後才送出。查詢模型參數不需要確認。';
 
   @override
   String get novaImagePanelTitle => '繪圖參數';

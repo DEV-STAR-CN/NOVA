@@ -40,6 +40,10 @@ Nova 是基于 [Kelivo](https://github.com/Chevey339/kelivo) 的 Flutter LLM 聊
   - OpenRouter：字段原样发送，参考图放进 `input_references`（原来带参考图会请求不存在的 `/images/edits`）。
   - Gemini 原生出图模型：写进 `generationConfig.imageConfig`，也会显示"绘图模式"（没有关闭按钮）。
   - 参考图超过模型上限时，发送前直接报错。
+- **生图服务**（设置 → 生图服务，在"语音服务"下面；电脑版在左侧菜单）：添加智能体可以用来画图的模型，每条填名称（告诉智能体的名字）、提供商名称、地址、模型、API Key；每条可单独开关。另有"生成前确认"开关，默认打开。
+  - 地址填 OpenRouter 的 `https://openrouter.ai/api/v1/images`，或中转站的 `…/v1/images/generations`（只填到 `…/v1` 也可以）。
+  - 存在普通设置 `image_gen_services_v1` / `image_gen_confirm_v1` 里，和语音、搜索服务一样**连同 API Key 一起进备份**；导入备份时按 id 合并，本机已有的条目不会被覆盖。
+  - 智能体调用它的本地工具 `image_generate` 在下一步实现。
 - **搜索引用规则进工具描述**：上游开启网络搜索时会往系统提示词里追加一段 `<citations>` 引用规则，"设置 → 工具描述"改不到。现在这段规则是 `search_web` 默认描述的一部分，可以直接修改；已经改过 `search_web` 描述的用户，升级后会自动在末尾补上一次（之后删掉也不会再补，标记只存本机）。
 - **引导**（设置 → 引导）：
   - 首次启动全屏欢迎页，可在引导页右上角"新手引导"重放；

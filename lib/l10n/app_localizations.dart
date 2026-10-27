@@ -2452,6 +2452,174 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get multiKeyPageDelete;
 
+  /// No description provided for @novaImageServicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Image services'**
+  String get novaImageServicesTitle;
+
+  /// No description provided for @novaImageServicesAddTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add image service'**
+  String get novaImageServicesAddTooltip;
+
+  /// No description provided for @novaImageServicesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No image services yet'**
+  String get novaImageServicesEmptyTitle;
+
+  /// No description provided for @novaImageServicesEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one, then turn on the Image generation local tool in an assistant so the agent can draw with it.'**
+  String get novaImageServicesEmptySubtitle;
+
+  /// No description provided for @novaImageServicesAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add image service'**
+  String get novaImageServicesAddTitle;
+
+  /// No description provided for @novaImageServicesEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit image service'**
+  String get novaImageServicesEditTitle;
+
+  /// No description provided for @novaImageServicesFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get novaImageServicesFieldName;
+
+  /// No description provided for @novaImageServicesFieldNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The name the agent uses, e.g. OR group'**
+  String get novaImageServicesFieldNameHint;
+
+  /// No description provided for @novaImageServicesFieldProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider name'**
+  String get novaImageServicesFieldProvider;
+
+  /// No description provided for @novaImageServicesFieldProviderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. OpenRouter01'**
+  String get novaImageServicesFieldProviderHint;
+
+  /// No description provided for @novaImageServicesFieldUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get novaImageServicesFieldUrl;
+
+  /// No description provided for @novaImageServicesFieldUrlHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter: https://openrouter.ai/api/v1/images. Relays: the …/v1/images/generations address, or just …/v1.'**
+  String get novaImageServicesFieldUrlHelp;
+
+  /// No description provided for @novaImageServicesFieldModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get novaImageServicesFieldModel;
+
+  /// No description provided for @novaImageServicesFieldModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. openai/gpt-image-2'**
+  String get novaImageServicesFieldModelHint;
+
+  /// No description provided for @novaImageServicesFieldApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API Key'**
+  String get novaImageServicesFieldApiKey;
+
+  /// No description provided for @novaImageServicesFieldApiKeyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device and included in backups, like the other services.'**
+  String get novaImageServicesFieldApiKeyHelp;
+
+  /// No description provided for @novaImageServicesErrorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get novaImageServicesErrorRequired;
+
+  /// No description provided for @novaImageServicesErrorUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an http or https address'**
+  String get novaImageServicesErrorUrl;
+
+  /// No description provided for @novaImageServicesErrorDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Another image service already uses this name'**
+  String get novaImageServicesErrorDuplicate;
+
+  /// No description provided for @novaImageServicesSaveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get novaImageServicesSaveAction;
+
+  /// No description provided for @novaImageServicesCancelAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get novaImageServicesCancelAction;
+
+  /// No description provided for @novaImageServicesEditTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get novaImageServicesEditTooltip;
+
+  /// No description provided for @novaImageServicesDeleteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get novaImageServicesDeleteTooltip;
+
+  /// No description provided for @novaImageServicesDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this image service?'**
+  String get novaImageServicesDeleteConfirm;
+
+  /// No description provided for @novaImageServicesEnabledTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer to the agent'**
+  String get novaImageServicesEnabledTooltip;
+
+  /// No description provided for @novaImageServicesAgentSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get novaImageServicesAgentSection;
+
+  /// No description provided for @novaImageServicesConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before generating'**
+  String get novaImageServicesConfirmTitle;
+
+  /// No description provided for @novaImageServicesConfirmSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the agent generates an image, show the model, prompt and parameters and wait for your OK. Looking up a model\'s parameters is never asked.'**
+  String get novaImageServicesConfirmSubtitle;
+
   /// No description provided for @novaImagePanelTitle.
   ///
   /// In en, this message translates to:

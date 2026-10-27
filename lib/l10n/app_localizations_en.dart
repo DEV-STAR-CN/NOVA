@@ -1292,6 +1292,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String get multiKeyPageDelete => 'Delete';
 
   @override
+  String get novaImageServicesTitle => 'Image services';
+
+  @override
+  String get novaImageServicesAddTooltip => 'Add image service';
+
+  @override
+  String get novaImageServicesEmptyTitle => 'No image services yet';
+
+  @override
+  String get novaImageServicesEmptySubtitle =>
+      'Add one, then turn on the Image generation local tool in an assistant so the agent can draw with it.';
+
+  @override
+  String get novaImageServicesAddTitle => 'Add image service';
+
+  @override
+  String get novaImageServicesEditTitle => 'Edit image service';
+
+  @override
+  String get novaImageServicesFieldName => 'Name';
+
+  @override
+  String get novaImageServicesFieldNameHint =>
+      'The name the agent uses, e.g. OR group';
+
+  @override
+  String get novaImageServicesFieldProvider => 'Provider name';
+
+  @override
+  String get novaImageServicesFieldProviderHint => 'e.g. OpenRouter01';
+
+  @override
+  String get novaImageServicesFieldUrl => 'Address';
+
+  @override
+  String get novaImageServicesFieldUrlHelp =>
+      'OpenRouter: https://openrouter.ai/api/v1/images. Relays: the …/v1/images/generations address, or just …/v1.';
+
+  @override
+  String get novaImageServicesFieldModel => 'Model';
+
+  @override
+  String get novaImageServicesFieldModelHint => 'e.g. openai/gpt-image-2';
+
+  @override
+  String get novaImageServicesFieldApiKey => 'API Key';
+
+  @override
+  String get novaImageServicesFieldApiKeyHelp =>
+      'Saved on this device and included in backups, like the other services.';
+
+  @override
+  String get novaImageServicesErrorRequired => 'Required';
+
+  @override
+  String get novaImageServicesErrorUrl => 'Enter an http or https address';
+
+  @override
+  String get novaImageServicesErrorDuplicate =>
+      'Another image service already uses this name';
+
+  @override
+  String get novaImageServicesSaveAction => 'Save';
+
+  @override
+  String get novaImageServicesCancelAction => 'Cancel';
+
+  @override
+  String get novaImageServicesEditTooltip => 'Edit';
+
+  @override
+  String get novaImageServicesDeleteTooltip => 'Delete';
+
+  @override
+  String get novaImageServicesDeleteConfirm => 'Delete this image service?';
+
+  @override
+  String get novaImageServicesEnabledTooltip => 'Offer to the agent';
+
+  @override
+  String get novaImageServicesAgentSection => 'Agent';
+
+  @override
+  String get novaImageServicesConfirmTitle => 'Ask before generating';
+
+  @override
+  String get novaImageServicesConfirmSubtitle =>
+      'Before the agent generates an image, show the model, prompt and parameters and wait for your OK. Looking up a model\'s parameters is never asked.';
+
+  @override
   String get novaImagePanelTitle => 'Image settings';
 
   @override

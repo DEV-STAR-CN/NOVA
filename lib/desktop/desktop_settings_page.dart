@@ -86,6 +86,7 @@ import '../features/guide/widgets/nova_prompts.dart' show maybeShowRelayPrompt;
 import 'setting/workspace_pane.dart';
 import 'setting/skills_settings_pane.dart';
 import 'setting/tts_services_pane.dart';
+import 'setting/image_gen_services_pane.dart';
 import 'setting/memory_settings_pane.dart';
 import 'setting/quick_phrases_pane.dart';
 import 'setting/instruction_injection_pane.dart';
@@ -148,6 +149,7 @@ enum _SettingsMenuItem {
   worldBook,
   memory,
   tts,
+  imageGenServices, // Nova
   networkProxy,
   backup,
   scheduledTasks,
@@ -398,6 +400,10 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
                       );
                     case _SettingsMenuItem.tts:
                       return const DesktopTtsServicesPane(key: ValueKey('tts'));
+                    case _SettingsMenuItem.imageGenServices:
+                      return const DesktopImageGenServicesPane(
+                        key: ValueKey('imageGenServices'),
+                      );
                     case _SettingsMenuItem.stats:
                       return const DesktopStatsPane(key: ValueKey('stats'));
                     case _SettingsMenuItem.guide:
@@ -480,6 +486,11 @@ class _SettingsMenu extends StatelessWidget {
       ),
       (_SettingsMenuItem.memory, lucide.Lucide.Brain, l10n.settingsPageMemory),
       (_SettingsMenuItem.tts, lucide.Lucide.Volume2, l10n.settingsPageTts),
+      (
+        _SettingsMenuItem.imageGenServices,
+        lucide.Lucide.Image,
+        l10n.novaImageServicesTitle,
+      ),
       (
         _SettingsMenuItem.networkProxy,
         lucide.Lucide.EthernetPort,

@@ -37,6 +37,7 @@ final class BackupSettingsValidator {
     'search_services_v1',
     'tts_services_v1',
     'asr_services_v1',
+    'image_gen_services_v1', // Nova
     'instruction_injections_v1',
     'assistant_tags_v1',
   };
