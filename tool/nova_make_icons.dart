@@ -64,7 +64,8 @@ void main(List<String> args) {
 
   // Android: legacy launcher icons, and the adaptive icon's foreground layer
   // (108dp per density; ic_launcher.xml insets it by 16%). The adaptive
-  // background colour ic_launcher_background is transparent in colors.xml.
+  // background colour ic_launcher_background is white in colors.xml:
+  // launchers fill a transparent adaptive background with black.
   const res = 'android/app/src/main/res';
   const densities = {
     'mdpi': 1.0,
