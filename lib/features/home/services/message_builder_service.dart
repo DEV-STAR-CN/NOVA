@@ -37,7 +37,6 @@ import '../../../core/services/memory/memory_prompts.dart';
 import '../../../core/services/memory/memory_snapshot.dart';
 import '../../../core/models/skills_binding.dart';
 import '../../../core/providers/workspace_provider.dart';
-import '../../../core/services/search/search_tool_service.dart';
 import '../../../core/services/skills/skills_service.dart';
 import '../../../core/services/workspace/workspace_runtime.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
@@ -2217,23 +2216,6 @@ class MessageBuilderService {
           source: ContextSource.memoryRules,
         );
       }
-    }
-  }
-
-  /// Inject search tool usage prompt into apiMessages.
-  void injectSearchPrompt(
-    List<Map<String, dynamic>> apiMessages,
-    SettingsProvider settings,
-    Assistant? assistant,
-    bool hasBuiltInSearch,
-  ) {
-    if (assistant?.searchEnabled == true && !hasBuiltInSearch) {
-      final prompt = SearchToolService.getSystemPrompt();
-      _appendToSystemMessage(
-        apiMessages,
-        prompt,
-        source: ContextSource.searchPrompt,
-      );
     }
   }
 

@@ -297,12 +297,9 @@ class MessageGenerationService {
       providerKey,
       modelId,
     );
-    messageBuilderService.injectSearchPrompt(
-      apiMessages,
-      settings,
-      assistant,
-      hasBuiltInSearch,
-    );
+    // Nova: the search citation rules now live in the search_web tool
+    // description (SearchToolService.toolDescription), so nothing is added to
+    // the system prompt for search.
     await messageBuilderService.injectInstructionPrompts(
       apiMessages,
       assistantId,

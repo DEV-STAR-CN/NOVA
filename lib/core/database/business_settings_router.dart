@@ -42,6 +42,8 @@ final class BusinessKeyRegistry {
     'nova_prompt_muted_autoRetry_v1',
     'nova_prompt_muted_keySwitch_v1',
     'nova_prompt_muted_slowReply_v1',
+    // Nova: search citation rules moved into the tool description (SettingsProvider).
+    'nova_search_citations_in_tool_v1',
   };
 
   static const discardedKeys = <String>{

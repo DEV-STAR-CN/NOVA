@@ -9,7 +9,6 @@ import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/services/logging/context_log_models.dart';
 import 'package:Kelivo/core/services/logging/context_logger.dart';
-import 'package:Kelivo/core/services/search/search_tool_service.dart';
 import 'package:Kelivo/features/home/services/message_builder_service.dart';
 
 import '../../../support/business_test_harness.dart';
@@ -74,7 +73,7 @@ void main() {
 
   test(
     'source attribution works with logging disabled and is stripped before sending',
-    () {
+    () async {
       final service = _service();
       final apiMessages = service.buildApiMessages(
         messages: [
@@ -85,17 +84,16 @@ void main() {
         currentConversation: Conversation(title: 'test'),
       );
 
-      service.injectSearchPrompt(
+      await service.injectMemoryAndRecentChats(
         apiMessages,
-        SettingsProvider(createBusinessTestPreferences()),
-        const Assistant(id: 'a1', name: 'A', searchEnabled: true),
-        false,
+        const Assistant(id: 'a1', name: 'A', allowPastConversationRecall: true),
+        settings: SettingsProvider(createBusinessTestPreferences()),
       );
 
       expect(_hasSegmentsKey(apiMessages), isTrue);
       expect(
         segmentsFromTaggedMessage(apiMessages.first).single.source,
-        ContextSource.searchPrompt,
+        ContextSource.memoryRules,
       );
       service.stripInternalRevisionIds(apiMessages);
       expect(_hasSegmentsKey(apiMessages), isFalse);
@@ -170,39 +168,36 @@ void main() {
     },
   );
 
-  test(
-    'injectSearchPrompt appends a second segment and keeps \\n\\n',
-    () async {
-      await ContextLogger.setEnabled(true);
-      final service = _service();
-      final apiMessages = <Map<String, dynamic>>[
-        {'role': 'system', 'content': 'sys'},
-      ];
-      ContextSegmentTags.replaceWithSingle(
-        apiMessages.first,
-        source: ContextSource.systemPrompt,
-        length: 3,
-      );
+  test('an appended system segment keeps \\n\\n', () async {
+    await ContextLogger.setEnabled(true);
+    final service = _service();
+    final apiMessages = <Map<String, dynamic>>[
+      {'role': 'system', 'content': 'sys'},
+    ];
+    ContextSegmentTags.replaceWithSingle(
+      apiMessages.first,
+      source: ContextSource.systemPrompt,
+      length: 3,
+    );
 
-      service.injectSearchPrompt(
-        apiMessages,
-        SettingsProvider(createBusinessTestPreferences()),
-        const Assistant(id: 'a1', name: 'A', searchEnabled: true),
-        false,
-      );
+    await service.injectMemoryAndRecentChats(
+      apiMessages,
+      const Assistant(id: 'a1', name: 'A', allowPastConversationRecall: true),
+      settings: SettingsProvider(createBusinessTestPreferences()),
+    );
 
-      final content = apiMessages.first['content'] as String;
-      final prompt = SearchToolService.getSystemPrompt();
-      expect(content, 'sys\n\n$prompt');
+    final content = apiMessages.first['content'] as String;
+    expect(content, startsWith('sys\n\n'));
+    final prompt = content.substring('sys\n\n'.length);
+    expect(prompt, isNotEmpty);
 
-      final tags = ContextSegmentTags.read(apiMessages.first);
-      expect(tags, hasLength(2));
-      expect(tags[0]['source'], ContextSource.systemPrompt.wireName);
-      expect(tags[0]['length'], 3);
-      expect(tags[1]['source'], ContextSource.searchPrompt.wireName);
-      expect(tags[1]['length'], 2 + prompt.length);
-    },
-  );
+    final tags = ContextSegmentTags.read(apiMessages.first);
+    expect(tags, hasLength(2));
+    expect(tags[0]['source'], ContextSource.systemPrompt.wireName);
+    expect(tags[0]['length'], 3);
+    expect(tags[1]['source'], ContextSource.memoryRules.wireName);
+    expect(tags[1]['length'], 2 + prompt.length);
+  });
 
   test('stripInternalRevisionIds removes the segments key', () async {
     await ContextLogger.setEnabled(true);

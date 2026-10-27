@@ -40,6 +40,7 @@ Nova 是基于 [Kelivo](https://github.com/Chevey339/kelivo) 的 Flutter LLM 聊
   - OpenRouter：字段原样发送，参考图放进 `input_references`（原来带参考图会请求不存在的 `/images/edits`）。
   - Gemini 原生出图模型：写进 `generationConfig.imageConfig`，也会显示"绘图模式"（没有关闭按钮）。
   - 参考图超过模型上限时，发送前直接报错。
+- **搜索引用规则进工具描述**：上游开启网络搜索时会往系统提示词里追加一段 `<citations>` 引用规则，"设置 → 工具描述"改不到。现在这段规则是 `search_web` 默认描述的一部分，可以直接修改；已经改过 `search_web` 描述的用户，升级后会自动在末尾补上一次（之后删掉也不会再补，标记只存本机）。
 - **引导**（设置 → 引导）：
   - 首次启动全屏欢迎页，可在引导页右上角"新手引导"重放；
   - 手动添加供应商后询问"是否在使用中转站"，选"是"进入多 Key 和自动重试的分步引导；

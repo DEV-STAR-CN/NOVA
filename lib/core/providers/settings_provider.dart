@@ -21,6 +21,7 @@ import '../models/request_budget.dart';
 import 'package:path/path.dart' as p;
 import '../services/search/search_service.dart';
 import '../services/search/web_fetch_service.dart';
+import '../services/search/search_tool_service.dart';
 import '../services/tts/network_tts.dart';
 import '../services/tts/tts_text_selection.dart';
 import '../services/asr/asr_service_options.dart';
@@ -1346,6 +1347,7 @@ class SettingsProvider extends ChangeNotifier {
     _toolSchemaOverrides = _decodeToolSchemaOverrides(
       prefs.getString(_toolSchemaOverridesKey),
     );
+    await _migrateSearchCitations(localPreferences);
     _mobileAssistantEditTabOrder = List.unmodifiable(
       prefs.getStringList(_mobileAssistantEditTabOrderKey) ?? const <String>[],
     );
@@ -3295,6 +3297,34 @@ class SettingsProvider extends ChangeNotifier {
       _toolSchemaOverrideExitFlushHandler = null;
     }
     super.dispose();
+  }
+
+  static const String _searchCitationsMigratedKey =
+      'nova_search_citations_in_tool_v1';
+
+  // Nova: the citation rules moved from the system prompt into the default
+  // search_web description. A description the user had already customised
+  // would lose them, so they are appended to it once. The marker keeps a user
+  // who later deletes them from getting them back.
+  Future<void> _migrateSearchCitations(SharedPreferences local) async {
+    if (local.getBool(_searchCitationsMigratedKey) == true) return;
+    final current = _toolSchemaOverrides[SearchToolService.toolName];
+    final desc = current?.description;
+    if (current != null &&
+        desc != null &&
+        desc.trim().isNotEmpty &&
+        !desc.contains(SearchToolService.citationsTag)) {
+      _toolSchemaOverrides = {
+        ..._toolSchemaOverrides,
+        SearchToolService.toolName: ToolSchemaOverride(
+          description:
+              '${desc.trimRight()}\n\n${SearchToolService.citationRules}',
+          paramDescriptions: current.paramDescriptions,
+        ),
+      };
+      await _persistToolSchemaOverrides();
+    }
+    await local.setBool(_searchCitationsMigratedKey, true);
   }
 
   static Map<String, ToolSchemaOverride> _decodeToolSchemaOverrides(

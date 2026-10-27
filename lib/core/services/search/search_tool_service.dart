@@ -5,6 +5,9 @@ import '../../providers/settings_provider.dart';
 
 class SearchToolService {
   static const String toolName = 'search_web';
+  // Nova: the citation rules used to be appended to the system prompt
+  // (getSystemPrompt) whenever search was on, where Settings -> Tool
+  // descriptions could not reach them. They are part of the description now.
   static const String toolDescription = '''
 Search the web for current information, news, and real-time data.
 
@@ -25,7 +28,21 @@ Response format:
 - items[]: search results, each with index (result number), id (short unique id), title, url, text
 - answer: an optional pre-synthesized answer (may be absent)
 
-Cite supporting results with [cite:id] using the exact id from the tool result.''';
+$citationRules''';
+
+  /// Marks the citation block; descriptions saved before the move get it
+  /// appended once (see SettingsProvider).
+  static const String citationsTag = '<citations>';
+
+  static const String citationRules = '''
+<citations>
+When a statement in your answer is based on a search_web result, append a citation marker immediately after that statement: [cite:id], where id is the exact `id` field of the supporting result item.
+- Example: "The event took place yesterday afternoon. [cite:a1b2c3]"
+- Chain markers when several results support one statement: [cite:a1b2c3][cite:d4e5f6]
+- Copy ids exactly as returned by the tool. Never invent, renumber, or reuse ids from other results.
+- Place markers inline right after the supported statement (after its punctuation). Do not collect them at the end of the response, and do not add a "References" or "Sources" section — the app renders citations from the inline markers.
+- Statements from your own knowledge take no marker.
+</citations>''';
 
   static final RegExp _schemeRe = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:');
 
@@ -115,18 +132,5 @@ Cite supporting results with [cite:id] using the exact id from the tool result.'
     } catch (e) {
       return jsonEncode({'error': 'Search failed: $e'});
     }
-  }
-
-  static String getSystemPrompt() {
-    return '''
-<citations>
-When a statement in your answer is based on a search_web result, append a citation marker immediately after that statement: [cite:id], where id is the exact `id` field of the supporting result item.
-- Example: "The event took place yesterday afternoon. [cite:a1b2c3]"
-- Chain markers when several results support one statement: [cite:a1b2c3][cite:d4e5f6]
-- Copy ids exactly as returned by the tool. Never invent, renumber, or reuse ids from other results.
-- Place markers inline right after the supported statement (after its punctuation). Do not collect them at the end of the response, and do not add a "References" or "Sources" section — the app renders citations from the inline markers.
-- Statements from your own knowledge take no marker.
-</citations>
-''';
   }
 }
