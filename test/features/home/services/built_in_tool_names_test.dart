@@ -34,6 +34,7 @@ void main() {
       LocalToolNames.currentLocation,
       LocalToolNames.phoneControl,
       LocalToolNames.browser,
+      LocalToolNames.imageGenerate, // Nova
       LocalToolNames.weather,
       LocalToolNames.healthSummary,
       LocalToolNames.remindersQuery,

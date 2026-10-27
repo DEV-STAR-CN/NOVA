@@ -91,6 +91,7 @@ import '../../../shared/widgets/emoji_text.dart';
 import '../../../utils/platform_utils.dart';
 import '../../home/services/ask_user_interaction_service.dart';
 import '../../home/services/local_tools_service.dart';
+import '../../home/services/image_generate_tool.dart';
 import '../../home/services/tool_approval_service.dart';
 import '../utils/assistant_paragraph_splitter.dart';
 import '../utils/thinking_tag_parser.dart';
@@ -567,6 +568,7 @@ IconData? _localToolIconFor(String name, Map<String, dynamic> args) {
     LocalToolNames.currentLocation => Lucide.MapPin,
     LocalToolNames.phoneControl => Lucide.Smartphone,
     LocalToolNames.browser => LucideIcons.appWindow,
+    LocalToolNames.imageGenerate => Lucide.Image,
     LocalToolNames.weather => Lucide.CloudSun,
     LocalToolNames.healthSummary => Lucide.HeartPulse,
     LocalToolNames.remindersQuery => Lucide.ListTodo,
@@ -604,6 +606,10 @@ String? _localToolTitleFor(
       l10n,
       args['action']?.toString() ?? '',
     ),
+    LocalToolNames.imageGenerate =>
+      ImageGenerateTool.isGenerateCall(args)
+          ? l10n.novaImageToolGenerating
+          : l10n.novaImageToolLookup,
     LocalToolNames.weather => l10n.assistantEditLocalToolWeatherTitle,
     LocalToolNames.healthSummary => l10n.assistantEditLocalToolHealthTitle,
     LocalToolNames.remindersQuery =>

@@ -1,0 +1,26 @@
+{
+  "novaImageToolTitle": {
+    "en": "Image generation",
+    "zh": "生图",
+    "zh_Hans": "生图",
+    "zh_Hant": "生圖"
+  },
+  "novaImageToolSubtitle": {
+    "en": "Let the agent draw with the models in Settings → Image services. Tap the gear to manage them.",
+    "zh": "让智能体用「设置 → 生图服务」里的模型画图，点齿轮管理这些模型。",
+    "zh_Hans": "让智能体用「设置 → 生图服务」里的模型画图，点齿轮管理这些模型。",
+    "zh_Hant": "讓智慧體用「設定 → 生圖服務」裡的模型畫圖，點齒輪管理這些模型。"
+  },
+  "novaImageToolGenerating": {
+    "en": "Generating image",
+    "zh": "生成图片",
+    "zh_Hans": "生成图片",
+    "zh_Hant": "生成圖片"
+  },
+  "novaImageToolLookup": {
+    "en": "Looking up image model",
+    "zh": "查询生图模型",
+    "zh_Hans": "查询生图模型",
+    "zh_Hant": "查詢生圖模型"
+  }
+}

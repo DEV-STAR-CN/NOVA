@@ -1232,6 +1232,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get multiKeyPageDelete => '删除';
 
   @override
+  String get novaImageToolTitle => '生图';
+
+  @override
+  String get novaImageToolSubtitle => '让智能体用「设置 → 生图服务」里的模型画图，点齿轮管理这些模型。';
+
+  @override
+  String get novaImageToolGenerating => '生成图片';
+
+  @override
+  String get novaImageToolLookup => '查询生图模型';
+
+  @override
   String get novaImageServicesTitle => '生图服务';
 
   @override
@@ -18098,6 +18110,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '删除';
+
+  @override
+  String get novaImageToolTitle => '生图';
+
+  @override
+  String get novaImageToolSubtitle => '让智能体用「设置 → 生图服务」里的模型画图，点齿轮管理这些模型。';
+
+  @override
+  String get novaImageToolGenerating => '生成图片';
+
+  @override
+  String get novaImageToolLookup => '查询生图模型';
 
   @override
   String get novaImageServicesTitle => '生图服务';
@@ -34971,6 +34995,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '刪除';
+
+  @override
+  String get novaImageToolTitle => '生圖';
+
+  @override
+  String get novaImageToolSubtitle => '讓智慧體用「設定 → 生圖服務」裡的模型畫圖，點齒輪管理這些模型。';
+
+  @override
+  String get novaImageToolGenerating => '生成圖片';
+
+  @override
+  String get novaImageToolLookup => '查詢生圖模型';
 
   @override
   String get novaImageServicesTitle => '生圖服務';

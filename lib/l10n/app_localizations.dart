@@ -2452,6 +2452,30 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get multiKeyPageDelete;
 
+  /// No description provided for @novaImageToolTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Image generation'**
+  String get novaImageToolTitle;
+
+  /// No description provided for @novaImageToolSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the agent draw with the models in Settings → Image services. Tap the gear to manage them.'**
+  String get novaImageToolSubtitle;
+
+  /// No description provided for @novaImageToolGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating image'**
+  String get novaImageToolGenerating;
+
+  /// No description provided for @novaImageToolLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking up image model'**
+  String get novaImageToolLookup;
+
   /// No description provided for @novaImageServicesTitle.
   ///
   /// In en, this message translates to:

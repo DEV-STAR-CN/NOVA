@@ -176,6 +176,23 @@ class _LocalToolsTab extends StatelessWidget {
                 onOpenSettings: () => PhoneControlSettingsPage.open(context),
               ),
             ],
+            // Nova: draws with Settings → Image services.
+            _iosDivider(context),
+            _LocalToolRow(
+              icon: Lucide.Image,
+              title: l10n.novaImageToolTitle,
+              subtitle: l10n.novaImageToolSubtitle,
+              enabled: assistant.localToolIds.contains(
+                LocalToolNames.imageGenerate,
+              ),
+              onChanged: (value) =>
+                  toggleTool(LocalToolNames.imageGenerate, value),
+              onOpenSettings: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ImageGenServicesPage(),
+                ),
+              ),
+            ),
             if (DeviceLocalTools.iosDeviceToolsSupported)
               FutureBuilder<bool>(
                 future: DeviceLocalTools.prefetchIosCapabilities(),

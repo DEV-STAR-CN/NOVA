@@ -8,6 +8,7 @@ import '../../../core/models/assistant.dart';
 import '../../../core/models/health_data_type.dart';
 import '../../../core/services/browser/browser_tools_service.dart';
 import 'calculator_service.dart';
+import 'image_generate_tool.dart';
 
 typedef TextToSpeechStarter = Future<void> Function(String text);
 
@@ -25,6 +26,8 @@ class LocalToolNames {
   static const String currentLocation = 'get_current_location';
   static const String phoneControl = 'phone_control';
   static const String browser = BrowserToolsService.toolName;
+  // Nova: draws with Settings → Image services (image_generate_tool.dart).
+  static const String imageGenerate = ImageGenerateTool.name;
   static const String weather = 'get_weather';
   static const String healthSummary = 'get_health_summary';
   static const String remindersQuery = 'reminders_query';
@@ -43,6 +46,7 @@ class LocalToolNames {
     currentLocation,
     phoneControl,
     browser,
+    imageGenerate,
     weather,
     healthSummary,
     remindersQuery,
@@ -450,6 +454,8 @@ class LocalToolsService {
         return BrowserToolsService.getToolDefinition();
       case LocalToolNames.phoneControl:
         return _phoneControlDefinition;
+      case LocalToolNames.imageGenerate:
+        return ImageGenerateTool.definition;
       case LocalToolNames.timeInfo:
         return _timeInfoDefinition;
       case LocalToolNames.clipboard:

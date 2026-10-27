@@ -38,6 +38,7 @@ import '../../../core/services/workspace/workspace_tools_service.dart';
 import '../../../core/providers/workspace_provider.dart';
 import 'ask_user_interaction_service.dart';
 import 'built_in_tool_names.dart';
+import 'image_generate_tool.dart';
 import 'local_tools_service.dart';
 import 'tool_approval_service.dart';
 
@@ -358,8 +359,15 @@ class ToolHandlerService {
     }
 
     final overrides = settings.toolSchemaOverrides;
-    if (overrides.isEmpty) return toolDefs;
-    return ToolSchemaOverrides.apply(toolDefs, overrides);
+    final applied = overrides.isEmpty
+        ? toolDefs
+        : ToolSchemaOverrides.apply(toolDefs, overrides);
+    // Nova: image_generate lists the image services after any custom
+    // description, and is left out while none is usable.
+    return ImageGenerateTool.withAvailableList(
+      applied,
+      settings.imageGenServices,
+    );
   }
 
   /// Build MCP tool definitions from connected servers.
@@ -652,7 +660,14 @@ class ToolHandlerService {
           }
 
           // Full access skips only the ordinary execution prompt.
-          if (LocalToolNames.requiresUserApproval.contains(name)) {
+          // Nova: generating an image costs money, so it asks too unless the
+          // user turned that off in Settings → Image services.
+          final needsApproval =
+              LocalToolNames.requiresUserApproval.contains(name) ||
+              (name == LocalToolNames.imageGenerate &&
+                  settings.imageGenConfirm &&
+                  ImageGenerateTool.isGenerateCall(args));
+          if (needsApproval) {
             final current = assistant == null
                 ? null
                 : assistantProvider.getById(assistant.id);
@@ -687,6 +702,17 @@ class ToolHandlerService {
                 tool: name,
               );
             }
+          }
+
+          // Nova: image_generate needs the image services, so it is handled
+          // here rather than in LocalToolsService.
+          if (name == LocalToolNames.imageGenerate &&
+              assistant != null &&
+              assistant.localToolIds.contains(name)) {
+            return await ImageGenerateTool.handle(
+              args,
+              settings.imageGenServices,
+            );
           }
 
           // Local tools

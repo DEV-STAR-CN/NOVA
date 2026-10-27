@@ -1262,6 +1262,275 @@ class AppLocalizationsKo extends AppLocalizations {
   String get multiKeyPageDelete => '삭제';
 
   @override
+  String get novaImageToolTitle => 'Image generation';
+
+  @override
+  String get novaImageToolSubtitle =>
+      'Let the agent draw with the models in Settings → Image services. Tap the gear to manage them.';
+
+  @override
+  String get novaImageToolGenerating => 'Generating image';
+
+  @override
+  String get novaImageToolLookup => 'Looking up image model';
+
+  @override
+  String get novaImageServicesTitle => 'Image services';
+
+  @override
+  String get novaImageServicesAddTooltip => 'Add image service';
+
+  @override
+  String get novaImageServicesEmptyTitle => 'No image services yet';
+
+  @override
+  String get novaImageServicesEmptySubtitle =>
+      'Add one, then turn on the Image generation local tool in an assistant so the agent can draw with it.';
+
+  @override
+  String get novaImageServicesAddTitle => 'Add image service';
+
+  @override
+  String get novaImageServicesEditTitle => 'Edit image service';
+
+  @override
+  String get novaImageServicesFieldName => 'Name';
+
+  @override
+  String get novaImageServicesFieldNameHint =>
+      'The name the agent uses, e.g. OR group';
+
+  @override
+  String get novaImageServicesFieldProvider => 'Provider name';
+
+  @override
+  String get novaImageServicesFieldProviderHint => 'e.g. OpenRouter01';
+
+  @override
+  String get novaImageServicesFieldUrl => 'Address';
+
+  @override
+  String get novaImageServicesFieldUrlHelp =>
+      'OpenRouter: https://openrouter.ai/api/v1/images. Relays: the …/v1/images/generations address, or just …/v1.';
+
+  @override
+  String get novaImageServicesFieldModel => 'Model';
+
+  @override
+  String get novaImageServicesFieldModelHint => 'e.g. openai/gpt-image-2';
+
+  @override
+  String get novaImageServicesFieldApiKey => 'API Key';
+
+  @override
+  String get novaImageServicesFieldApiKeyHelp =>
+      'Saved on this device and included in backups, like the other services.';
+
+  @override
+  String get novaImageServicesErrorRequired => 'Required';
+
+  @override
+  String get novaImageServicesErrorUrl => 'Enter an http or https address';
+
+  @override
+  String get novaImageServicesErrorDuplicate =>
+      'Another image service already uses this name';
+
+  @override
+  String get novaImageServicesSaveAction => 'Save';
+
+  @override
+  String get novaImageServicesCancelAction => 'Cancel';
+
+  @override
+  String get novaImageServicesEditTooltip => 'Edit';
+
+  @override
+  String get novaImageServicesDeleteTooltip => 'Delete';
+
+  @override
+  String get novaImageServicesDeleteConfirm => 'Delete this image service?';
+
+  @override
+  String get novaImageServicesEnabledTooltip => 'Offer to the agent';
+
+  @override
+  String get novaImageServicesAgentSection => 'Agent';
+
+  @override
+  String get novaImageServicesConfirmTitle => 'Ask before generating';
+
+  @override
+  String get novaImageServicesConfirmSubtitle =>
+      'Before the agent generates an image, show the model, prompt and parameters and wait for your OK. Looking up a model\'s parameters is never asked.';
+
+  @override
+  String get novaImagePanelTitle => 'Image settings';
+
+  @override
+  String get novaImagePanelReset => 'Reset';
+
+  @override
+  String get novaImagePanelDefault => 'Default';
+
+  @override
+  String get novaImagePanelCustomFields => 'Custom fields';
+
+  @override
+  String get novaImagePanelCustomFieldsHint =>
+      'Sent with the request as extra fields. A field with the same name as a setting above replaces it.';
+
+  @override
+  String get novaImagePanelNoParams =>
+      'Nova doesn\'t know this model\'s parameters yet. Add them as custom fields below.';
+
+  @override
+  String get novaImagePanelRefsLimit => 'Reference images, at most';
+
+  @override
+  String get novaImageParamAspectRatio => 'Aspect ratio';
+
+  @override
+  String get novaImageParamResolution => 'Resolution';
+
+  @override
+  String get novaImageParamQuality => 'Quality';
+
+  @override
+  String get novaImageParamBackground => 'Background';
+
+  @override
+  String get novaImageParamCount => 'Images';
+
+  @override
+  String get novaImageParamCompression => 'Compression quality';
+
+  @override
+  String get novaImageParamFormat => 'Format';
+
+  @override
+  String get novaImageValueAuto => 'Auto';
+
+  @override
+  String get novaImageValueLow => 'Low';
+
+  @override
+  String get novaImageValueMedium => 'Medium';
+
+  @override
+  String get novaImageValueHigh => 'High';
+
+  @override
+  String get novaImageValueXhigh => 'Extra high';
+
+  @override
+  String get novaImageValueMax => 'Max';
+
+  @override
+  String get novaImageValueTransparent => 'Transparent';
+
+  @override
+  String get novaImageValueOpaque => 'Opaque';
+
+  @override
+  String get novaImageValueOn => 'On';
+
+  @override
+  String get novaImageValueOff => 'Off';
+
+  @override
+  String get novaFirstOutputTimeoutTitle =>
+      'Resend when the first token is slow';
+
+  @override
+  String get novaFirstOutputTimeoutSubtitle =>
+      'If a streamed reply shows nothing in time, stop it and send again: up to 3 times per key, then another key. The last try waits until the longest wait, then shows TIMEOUT.';
+
+  @override
+  String get novaFirstOutputTimeoutSeconds => 'First-token timeout (seconds)';
+
+  @override
+  String get novaFirstOutputMaxWaitSeconds => 'Longest wait (seconds)';
+
+  @override
+  String get novaSlowReplyPromptTitle => 'The reply is slow';
+
+  @override
+  String get novaSlowReplyPromptBody =>
+      'This request has waited 30 seconds without a reply. Turn on first-token retry? When nothing arrives in time, Nova sends the request again or switches to another key.';
+
+  @override
+  String get novaSlowReplyEnabledToast =>
+      'First-token retry is on. Change it in Settings → Auto retry.';
+
+  @override
+  String get novaEndpointBackupName => 'Backup';
+
+  @override
+  String get novaEndpointMainName => 'Main';
+
+  @override
+  String get novaEndpointAddTooltip => 'Add a backup address';
+
+  @override
+  String get novaEndpointLimitReached => 'Up to 10 backup addresses';
+
+  @override
+  String get novaEndpointAddTitle => 'Add address';
+
+  @override
+  String get novaEndpointEditTitle => 'Edit address';
+
+  @override
+  String get novaEndpointNameLabel => 'Name';
+
+  @override
+  String get novaEndpointNameHint => 'Leave empty for \"Backup\"';
+
+  @override
+  String get novaEndpointUrlLabel => 'Base URL';
+
+  @override
+  String get novaEndpointUrlInvalid =>
+      'Enter an address starting with http:// or https://';
+
+  @override
+  String get novaEndpointImageLabel => 'Image endpoint';
+
+  @override
+  String get novaEndpointImageSubtitle =>
+      'Only used for image generation; not part of the latency choice';
+
+  @override
+  String get novaEndpointImagePathLabel => 'Image path';
+
+  @override
+  String get novaEndpointOpenRouterNote =>
+      'OpenRouter already has its image endpoint built in.';
+
+  @override
+  String get novaEndpointSave => 'Save';
+
+  @override
+  String get novaEndpointDelete => 'Delete';
+
+  @override
+  String get novaEndpointCancel => 'Cancel';
+
+  @override
+  String get novaEndpointLatencyTimeout => 'Timeout';
+
+  @override
+  String get novaEndpointLatencyTest => 'Test';
+
+  @override
+  String get novaEndpointLatencyTooltip =>
+      'Tap to test again. Requests use the fastest address automatically.';
+
+  @override
+  String get novaEndpointImageBadge => 'Image';
+
+  @override
   String get novaPromptYes => 'Yes';
 
   @override

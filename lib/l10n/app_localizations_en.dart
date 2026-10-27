@@ -1292,6 +1292,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get multiKeyPageDelete => 'Delete';
 
   @override
+  String get novaImageToolTitle => 'Image generation';
+
+  @override
+  String get novaImageToolSubtitle =>
+      'Let the agent draw with the models in Settings → Image services. Tap the gear to manage them.';
+
+  @override
+  String get novaImageToolGenerating => 'Generating image';
+
+  @override
+  String get novaImageToolLookup => 'Looking up image model';
+
+  @override
   String get novaImageServicesTitle => 'Image services';
 
   @override
