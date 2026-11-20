@@ -1,3 +1,5 @@
+import '../widgets/custom_theme_widgets.dart';
+import '../widgets/attachment_cleanup_button.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -5,18 +7,22 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:provider/provider.dart';
 
+import '../../../desktop/macos_window_drag_area.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/haptics.dart';
 import '../../../core/services/native_file_save.dart';
 import '../../../core/services/storage/storage_usage_service.dart';
+import '../../../core/services/storage/storage_attachment_usage.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_checkbox.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
+import '../../../shared/widgets/selection_back_scope.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../utils/platform_utils.dart';
+import '../../../utils/safe_resize_image.dart';
 import '../../backup/pages/local_snapshots_page.dart';
 import '../../chat/pages/image_viewer_page.dart';
 import '../../workspace/pages/environment_page.dart';
@@ -24,6 +30,7 @@ import '../../workspace/pages/skills_page.dart';
 import '../../workspace/pages/workspaces_page.dart';
 import 'log_viewer_page.dart';
 import '../widgets/storage_contents_list.dart';
+import '../widgets/windows_data_directory_tile.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import 'package:Kelivo/shared/widgets/section_card.dart';
 
@@ -108,7 +115,6 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       StorageUsageCategoryKey.restoreTraces,
       StorageUsageCategoryKey.displacedDatabases,
       StorageUsageCategoryKey.localSnapshots,
-      StorageUsageCategoryKey.assistantData,
       StorageUsageCategoryKey.cache,
       StorageUsageCategoryKey.logs,
       StorageUsageCategoryKey.workspaceFiles,
@@ -136,8 +142,6 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
         return Lucide.Database;
       case StorageUsageCategoryKey.localSnapshots:
         return Lucide.Shield;
-      case StorageUsageCategoryKey.assistantData:
-        return Lucide.Bot;
       case StorageUsageCategoryKey.cache:
         return Lucide.Boxes;
       case StorageUsageCategoryKey.logs:
@@ -171,8 +175,6 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
         return l10n.storageSpaceCategoryDisplacedDatabases;
       case StorageUsageCategoryKey.localSnapshots:
         return l10n.localSnapshotSectionTitle;
-      case StorageUsageCategoryKey.assistantData:
-        return l10n.storageSpaceCategoryAssistantData;
       case StorageUsageCategoryKey.cache:
         return l10n.storageSpaceCategoryCache;
       case StorageUsageCategoryKey.logs:
@@ -214,12 +216,11 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
         return l10n.storageSpaceCategoryFonts;
       case 'local_models':
         return l10n.storageSpaceCategoryLocalModels;
+      case 'retained_data':
+        return l10n.recoveryRetainedData;
+      case 'app_documents':
       case 'app':
         return l10n.storageSpaceSubOtherApp;
-      case 'avatars':
-        return l10n.storageSpaceSubAssistantAvatars;
-      case 'images':
-        return l10n.storageSpaceSubAssistantImages;
       case 'avatar_cache':
         return l10n.storageSpaceSubCacheAvatars;
       case 'other_cache':
@@ -280,7 +281,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -314,7 +315,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -348,7 +349,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -382,7 +383,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -416,7 +417,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       message: l10n.storageSpaceClearLegacyChatDataConfirmMessage,
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -450,7 +451,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       message: l10n.storageSpaceClearRestoreTracesConfirmMessage,
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -484,7 +485,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       message: l10n.storageSpaceClearDisplacedDatabasesConfirmMessage,
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -518,7 +519,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -552,7 +553,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -592,12 +593,19 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       ),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
       await StorageUsageService.clearOrphanSessionFiles(
         conversationIds: conversationIds,
+        protectedPaths:
+            context
+                .read<ChatService?>()
+                ?.transientAttachmentReferences
+                .keys
+                .toSet() ??
+            const {},
       );
       if (!mounted) return;
       showAppSnackBar(
@@ -684,6 +692,11 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
         ),
         title: Text(l10n.storageSpacePageTitle),
         actions: [
+          AttachmentCleanupButton(
+            onChanged: () async {
+              await _refreshReport();
+            },
+          ),
           IosIconButton(
             icon: Lucide.RefreshCw,
             size: 20,
@@ -727,6 +740,13 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
             ),
           ),
           const Spacer(),
+          AttachmentCleanupButton(
+            size: 18,
+            minSize: 32,
+            onChanged: () async {
+              await _refreshReport();
+            },
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 8, top: 2),
             child: IosIconButton(
@@ -750,6 +770,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (PlatformUtils.isWindows) const WindowsDataDirectoryTile(),
               Row(
                 children: [
                   Text(
@@ -839,7 +860,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          topBar,
+          MacosWindowDragArea(child: topBar),
           Expanded(child: content),
         ],
       );
@@ -1009,7 +1030,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -1042,7 +1063,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -1075,7 +1096,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -1108,7 +1129,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -1141,7 +1162,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       message: l10n.storageSpaceClearLegacyChatDataConfirmMessage,
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -1181,7 +1202,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       message: l10n.storageSpaceClearDisplacedDatabasesConfirmMessage,
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -1221,7 +1242,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       message: l10n.storageSpaceClearRestoreTracesConfirmMessage,
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -1260,7 +1281,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -1293,7 +1314,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       message: l10n.storageSpaceClearConfirmMessage(targetName),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
@@ -1332,12 +1353,19 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       ),
       actionLabel: l10n.storageSpaceClearButton,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     setState(() => _clearing = true);
     try {
       await StorageUsageService.clearOrphanSessionFiles(
         conversationIds: conversationIds,
+        protectedPaths:
+            context
+                .read<ChatService?>()
+                ?.transientAttachmentReferences
+                .keys
+                .toSet() ??
+            const {},
       );
       if (!mounted) return;
       showAppSnackBar(
@@ -1805,39 +1833,13 @@ class _CategoryDetail extends StatelessWidget {
 
     if (category.key == StorageUsageCategoryKey.images ||
         category.key == StorageUsageCategoryKey.files) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(fontSize: 16, fontWeight: AppFontWeights.emphasis),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: cs.onSurface.withValues(alpha: 0.7),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            hint,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: cs.onSurface.withValues(alpha: 0.7),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: _UploadManager(
-              key: ValueKey(category.key),
-              images: category.key == StorageUsageCategoryKey.images,
-              refreshReport: refreshReport,
-              fmtBytes: fmtBytes,
-            ),
-          ),
-        ],
+      return _UploadManager(
+        key: ValueKey(category.key),
+        images: category.key == StorageUsageCategoryKey.images,
+        category: category,
+        title: title,
+        refreshReport: refreshReport,
+        fmtBytes: fmtBytes,
       );
     }
 
@@ -2063,11 +2065,15 @@ class _UploadManager extends StatefulWidget {
   const _UploadManager({
     super.key,
     required this.images,
+    required this.category,
+    required this.title,
     required this.refreshReport,
     required this.fmtBytes,
   });
 
   final bool images;
+  final StorageUsageCategory category;
+  final String title;
   final Future<void> Function() refreshReport;
   final String Function(int) fmtBytes;
 
@@ -2075,16 +2081,18 @@ class _UploadManager extends StatefulWidget {
   State<_UploadManager> createState() => _UploadManagerState();
 }
 
-enum _StorageImageSourceFilter { all, userUpload, assistant }
+enum _StorageImageFilter { all, chat, tool, avatar }
 
 enum _StorageEntrySort { newest, oldest, largest, smallest }
 
 class _UploadManagerState extends State<_UploadManager> {
   bool _loading = false;
+  bool _loadFailed = false;
+  bool _deleting = false;
   List<StorageFileEntry> _entries = const <StorageFileEntry>[];
   List<StorageFileEntry> _visibleEntries = const <StorageFileEntry>[];
   final Set<String> _selected = <String>{};
-  _StorageImageSourceFilter _sourceFilter = _StorageImageSourceFilter.all;
+  _StorageImageFilter _imageFilter = _StorageImageFilter.all;
   _StorageEntrySort _sort = _StorageEntrySort.newest;
 
   bool get _selectMode => _selected.isNotEmpty;
@@ -2105,9 +2113,11 @@ class _UploadManagerState extends State<_UploadManager> {
         _entries = const <StorageFileEntry>[];
         _visibleEntries = const <StorageFileEntry>[];
         _loading = false;
-        _sourceFilter = _StorageImageSourceFilter.all;
+        _imageFilter = _StorageImageFilter.all;
         _sort = _StorageEntrySort.newest;
       });
+      _load();
+    } else if (oldWidget.category != widget.category) {
       _load();
     }
   }
@@ -2118,14 +2128,30 @@ class _UploadManagerState extends State<_UploadManager> {
     try {
       final list = await StorageUsageService.listUploadEntries(
         images: widget.images,
+        generationActive:
+            context.read<ChatService?>()?.hasTransientGeneration ?? false,
+        additionalReferences:
+            context.read<ChatService?>()?.transientAttachmentReferences ??
+            const {},
       );
       if (!mounted) return;
       setState(() {
         _entries = list;
         _visibleEntries = _buildVisibleEntries();
-        final paths = _entries.map((e) => e.path).toSet();
+        _loadFailed = false;
+        final paths = _visibleEntries
+            .where((e) => !e.isInUse)
+            .map((e) => e.path)
+            .toSet();
         _selected.removeWhere((p) => !paths.contains(p));
       });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loadFailed = true;
+          _selected.clear();
+        });
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -2135,12 +2161,12 @@ class _UploadManagerState extends State<_UploadManager> {
     if (!widget.images) return _entries;
 
     final entries = _entries.where((entry) {
-      return switch (_sourceFilter) {
-        _StorageImageSourceFilter.all => true,
-        _StorageImageSourceFilter.userUpload =>
-          entry.source == StorageFileSource.userUpload,
-        _StorageImageSourceFilter.assistant =>
-          entry.source == StorageFileSource.assistant,
+      return switch (_imageFilter) {
+        _StorageImageFilter.all => true,
+        _StorageImageFilter.chat => entry.imageKind == StorageImageKind.chat,
+        _StorageImageFilter.tool => entry.imageKind == StorageImageKind.tool,
+        _StorageImageFilter.avatar =>
+          entry.imageKind == StorageImageKind.avatar,
       };
     }).toList();
 
@@ -2156,10 +2182,10 @@ class _UploadManagerState extends State<_UploadManager> {
     return entries;
   }
 
-  void _setSourceFilter(_StorageImageSourceFilter filter) {
-    if (_sourceFilter == filter) return;
+  void _setImageFilter(_StorageImageFilter filter) {
+    if (_imageFilter == filter) return;
     setState(() {
-      _sourceFilter = filter;
+      _imageFilter = filter;
       _visibleEntries = _buildVisibleEntries();
       _selected.clear();
     });
@@ -2174,6 +2200,9 @@ class _UploadManagerState extends State<_UploadManager> {
   }
 
   void _toggleSelect(String path) {
+    if (_loading || !_visibleEntries.any((e) => e.path == path && !e.isInUse)) {
+      return;
+    }
     setState(() {
       if (_selected.contains(path)) {
         _selected.remove(path);
@@ -2187,7 +2216,7 @@ class _UploadManagerState extends State<_UploadManager> {
     setState(() {
       _selected
         ..clear()
-        ..addAll(entries.map((e) => e.path));
+        ..addAll(entries.where((e) => !e.isInUse).map((e) => e.path));
     });
   }
 
@@ -2196,40 +2225,69 @@ class _UploadManagerState extends State<_UploadManager> {
   }
 
   Future<void> _deleteSelected() async {
-    if (_selected.isEmpty) return;
+    if (_selected.isEmpty || _deleting) return;
     final l10n = AppLocalizations.of(context)!;
-    final count = _selected.length;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(l10n.storageSpaceDeleteConfirmTitle),
-          content: Text(l10n.storageSpaceDeleteUploadsConfirmMessage(count)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(l10n.homePageCancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(l10n.homePageDelete),
-            ),
-          ],
-        );
-      },
+    // Back can clear or replace the selection while deletion awaits file I/O.
+    // Keep the targets shown in this confirmation independent of that UI state.
+    final pathsToDelete = _selected.toList(growable: false);
+    final count = pathsToDelete.length;
+    final ok = await showAppDialog<bool>(
+      context,
+      maxWidth: 420,
+      child: Builder(
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l10n.storageAttachmentDeleteConfirm(count)),
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  IosTileButton(
+                    label: l10n.homePageCancel,
+                    icon: Lucide.X,
+                    onTap: () => Navigator.of(ctx).pop(false),
+                  ),
+                  IosTileButton(
+                    label: l10n.homePageDelete,
+                    icon: Lucide.Trash2,
+                    backgroundColor: Theme.of(ctx).colorScheme.error,
+                    onTap: () => Navigator.of(ctx).pop(true),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
+    setState(() => _deleting = true);
 
     try {
       final deleted = await StorageUsageService.deleteUploadFiles(
-        _selected,
+        pathsToDelete,
         images: widget.images,
+        generationActive:
+            context.read<ChatService?>()?.hasTransientGeneration ?? false,
+        protectedPaths:
+            context
+                .read<ChatService?>()
+                ?.transientAttachmentReferences
+                .keys
+                .toSet() ??
+            const {},
       );
       if (!mounted) return;
       _clearSelection();
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceDeletedUploadsDone(deleted),
+        message: deleted < count
+            ? l10n.storageSpaceDeletedUploadsPartial(deleted, count - deleted)
+            : l10n.storageSpaceDeletedUploadsDone(deleted),
         type: NotificationType.success,
       );
     } catch (error) {
@@ -2240,7 +2298,7 @@ class _UploadManagerState extends State<_UploadManager> {
         type: NotificationType.error,
       );
     }
-    await _load();
+    if (mounted) setState(() => _deleting = false);
     await widget.refreshReport();
   }
 
@@ -2302,13 +2360,8 @@ class _UploadManagerState extends State<_UploadManager> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (_entries.isEmpty) {
-      return Center(
-        child: Text(
-          l10n.storageSpaceNoUploads,
-          style: TextStyle(color: cs.onSurface.withValues(alpha: 0.7)),
-        ),
-      );
+    if (_loadFailed) {
+      return Center(child: Text(l10n.storageSpaceLoadFailed));
     }
 
     final entries = _visibleEntries;
@@ -2317,140 +2370,178 @@ class _UploadManagerState extends State<_UploadManager> {
       runSpacing: 10,
       children: [
         IosTileButton(
+          label: l10n.storageAttachmentCleanUnused,
+          icon: Lucide.Trash2,
+          enabled: !_loading && !_deleting && entries.any((e) => !e.isInUse),
+          onTap: () {
+            _selectAll(entries);
+            _deleteSelected();
+          },
+        ),
+        IosTileButton(
           label: _selectMode
               ? l10n.storageSpaceClearSelection
               : l10n.storageSpaceSelectAll,
           icon: _selectMode ? Lucide.XCircle : Lucide.CheckSquare,
           backgroundColor: cs.primary,
-          enabled: entries.isNotEmpty,
+          enabled: !_loading && !_deleting && entries.any((e) => !e.isInUse),
           onTap: _selectMode ? _clearSelection : () => _selectAll(entries),
         ),
         IosTileButton(
           label: l10n.homePageDelete,
           icon: Lucide.Trash2,
           backgroundColor: cs.error,
-          enabled: _selected.isNotEmpty,
+          enabled: !_loading && !_deleting && _selected.isNotEmpty,
           onTap: _deleteSelected,
         ),
       ],
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (widget.images) ...[
-          _StorageImageOrganizer(
-            sourceFilter: _sourceFilter,
-            sort: _sort,
-            onSourceChanged: _setSourceFilter,
-            onSortChanged: _setSort,
-          ),
-          const SizedBox(height: 12),
-        ],
-        actions,
-        const SizedBox(height: 12),
-        Expanded(
-          child: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(
-                    _selectMode
-                        ? l10n.storageSpaceSelectedCount(_selected.length)
-                        : l10n.storageSpaceUploadsCount(entries.length),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: cs.onSurface.withValues(alpha: 0.65),
-                    ),
-                  ),
+    final content = CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.title,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: AppFontWeights.emphasis,
                 ),
               ),
-              if (entries.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: Text(
-                      l10n.storageSpaceNoUploads,
-                      style: TextStyle(
-                        color: cs.onSurface.withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ),
-                )
-              else if (widget.images)
-                SliverPadding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  sliver: SliverGrid(
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 140,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 1,
-                        ),
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final e = entries[index];
-                      final selected = _selected.contains(e.path);
-                      return _ImageTile(
-                        path: e.path,
-                        selected: selected,
-                        onToggle: () => _toggleSelect(e.path),
-                        onTap: () {
-                          if (_selectMode) {
-                            _toggleSelect(e.path);
-                          } else {
-                            _openImageViewer(entries, index);
-                          }
-                        },
-                        onLongPress: () => _toggleSelect(e.path),
-                      );
-                    }, childCount: entries.length),
-                  ),
-                )
-              else
-                SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final e = entries[index];
-                    final selected = _selected.contains(e.path);
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _FileRow(
-                        entry: e,
-                        selected: selected,
-                        fmtBytes: widget.fmtBytes,
-                        onTap: () {
-                          if (_selectMode) {
-                            _toggleSelect(e.path);
-                          } else {
-                            _openFile(e.path);
-                          }
-                        },
-                        onLongPress: () => _toggleSelect(e.path),
-                        onToggle: () => _toggleSelect(e.path),
-                      ),
-                    );
-                  }, childCount: entries.length),
+              const SizedBox(height: 6),
+              Text(
+                widget.fmtBytes(
+                  entries.fold<int>(0, (sum, entry) => sum + entry.bytes),
                 ),
+                key: const ValueKey('storage-visible-bytes'),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: cs.onSurface.withValues(alpha: 0.7),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.storageAttachmentProtectedHint,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: cs.onSurface.withValues(alpha: 0.7),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (widget.images) ...[
+                _StorageImageOrganizer(
+                  imageFilter: _imageFilter,
+                  sort: _sort,
+                  onImageChanged: _setImageFilter,
+                  onSortChanged: _setSort,
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (entries.isNotEmpty) ...[actions, const SizedBox(height: 12)],
             ],
           ),
         ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              _selectMode
+                  ? l10n.storageSpaceSelectedCount(_selected.length)
+                  : l10n.storageSpaceUploadsCount(entries.length),
+              style: TextStyle(
+                fontSize: 12.5,
+                color: cs.onSurface.withValues(alpha: 0.65),
+              ),
+            ),
+          ),
+        ),
+        if (entries.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Text(
+                l10n.storageSpaceNoUploads,
+                style: TextStyle(color: cs.onSurface.withValues(alpha: 0.7)),
+              ),
+            ),
+          )
+        else if (widget.images)
+          SliverPadding(
+            padding: const EdgeInsets.only(bottom: 16),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 140,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 1,
+              ),
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final e = entries[index];
+                final selected = _selected.contains(e.path);
+                return _ImageTile(
+                  key: ValueKey('storage-image-${e.path}'),
+                  entry: e,
+                  selected: selected,
+                  onToggle: () => _toggleSelect(e.path),
+                  onTap: () {
+                    if (_selectMode && !e.isInUse) {
+                      _toggleSelect(e.path);
+                    } else {
+                      _openImageViewer(entries, index);
+                    }
+                  },
+                  onLongPress: () => _toggleSelect(e.path),
+                );
+              }, childCount: entries.length),
+            ),
+          )
+        else
+          SliverList(
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final e = entries[index];
+              final selected = _selected.contains(e.path);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _FileRow(
+                  entry: e,
+                  selected: selected,
+                  fmtBytes: widget.fmtBytes,
+                  onTap: () {
+                    if (_selectMode && !e.isInUse) {
+                      _toggleSelect(e.path);
+                    } else {
+                      _openFile(e.path);
+                    }
+                  },
+                  onLongPress: () => _toggleSelect(e.path),
+                  onToggle: () => _toggleSelect(e.path),
+                ),
+              );
+            }, childCount: entries.length),
+          ),
       ],
+    );
+    return SelectionBackScope(
+      selecting: _selectMode,
+      onCancel: _clearSelection,
+      child: content,
     );
   }
 }
 
 class _StorageImageOrganizer extends StatelessWidget {
   const _StorageImageOrganizer({
-    required this.sourceFilter,
+    required this.imageFilter,
     required this.sort,
-    required this.onSourceChanged,
+    required this.onImageChanged,
     required this.onSortChanged,
   });
 
-  final _StorageImageSourceFilter sourceFilter;
+  final _StorageImageFilter imageFilter;
   final _StorageEntrySort sort;
-  final ValueChanged<_StorageImageSourceFilter> onSourceChanged;
+  final ValueChanged<_StorageImageFilter> onImageChanged;
   final ValueChanged<_StorageEntrySort> onSortChanged;
 
   @override
@@ -2458,21 +2549,16 @@ class _StorageImageOrganizer extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Column(
       children: [
-        _StorageChoiceRow<_StorageImageSourceFilter>(
-          label: l10n.storageSpaceSourceLabel,
-          value: sourceFilter,
+        _StorageChoiceRow<_StorageImageFilter>(
+          label: l10n.storageSpaceImageTypeLabel,
+          value: imageFilter,
           options: [
-            (_StorageImageSourceFilter.all, l10n.storageSpaceSourceAll),
-            (
-              _StorageImageSourceFilter.userUpload,
-              l10n.storageSpaceSourceUserUpload,
-            ),
-            (
-              _StorageImageSourceFilter.assistant,
-              l10n.storageSpaceSourceAssistant,
-            ),
+            (_StorageImageFilter.all, l10n.storageSpaceImageTypeAll),
+            (_StorageImageFilter.chat, l10n.storageSpaceImageTypeChat),
+            (_StorageImageFilter.tool, l10n.storageSpaceImageTypeTool),
+            (_StorageImageFilter.avatar, l10n.storageSpaceImageTypeAvatar),
           ],
-          onChanged: onSourceChanged,
+          onChanged: onImageChanged,
         ),
         const SizedBox(height: 8),
         _StorageChoiceRow<_StorageEntrySort>(
@@ -2584,14 +2670,18 @@ class _StorageChoiceRow<T> extends StatelessWidget {
 
 class _ImageTile extends StatelessWidget {
   const _ImageTile({
-    required this.path,
+    super.key,
+    required this.entry,
     required this.selected,
     required this.onToggle,
     required this.onTap,
     required this.onLongPress,
   });
 
-  final String path;
+  static const _maxTileEdge = 1024;
+  static const _maxDecodeEdge = 4096;
+
+  final StorageFileEntry entry;
   final bool selected;
   final VoidCallback onToggle;
   final VoidCallback onTap;
@@ -2607,7 +2697,7 @@ class _ImageTile extends StatelessWidget {
         final side = constraints.maxWidth.isFinite && constraints.maxWidth > 0
             ? constraints.maxWidth
             : 140.0;
-        final int cachePx = (side * dpr).clamp(64.0, 1024.0).round();
+        final cachePx = (side * dpr).clamp(64, _maxTileEdge).round();
 
         return Container(
           decoration: BoxDecoration(
@@ -2628,11 +2718,16 @@ class _ImageTile extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.file(
-                  File(path),
+                Image(
+                  image: SafeResizeImage.wrap(
+                    FileImage(File(entry.path)),
+                    width: cachePx,
+                    height: cachePx,
+                    fit: SafeResizeFit.cover,
+                    maxEdge: _maxDecodeEdge,
+                    maxPixels: _maxTileEdge * _maxTileEdge,
+                  ),
                   fit: BoxFit.cover,
-                  cacheWidth: cachePx,
-                  cacheHeight: cachePx,
                   filterQuality: FilterQuality.low,
                   errorBuilder: (_, __, ___) {
                     return Container(
@@ -2646,25 +2741,121 @@ class _ImageTile extends StatelessWidget {
                     );
                   },
                 ),
+                if (!entry.isInUse || entry.conversations.isNotEmpty)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: ColoredBox(
+                      color: cs.surface.withValues(alpha: 0.94),
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: _AttachmentStatus(entry: entry),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   top: 6,
                   right: 6,
-                  child: IosCheckbox(
-                    value: selected,
-                    size: 20,
-                    hitTestSize: 22,
-                    borderWidth: 1.6,
-                    activeColor: cs.primary,
-                    borderColor: cs.primary.withValues(alpha: 0.55),
-                    onChanged: (_) => onToggle(),
-                    enableHaptics: false,
-                  ),
+                  child: entry.isInUse
+                      ? const _StorageInUseLabel()
+                      : IosCheckbox(
+                          value: selected,
+                          size: 20,
+                          hitTestSize: 22,
+                          borderWidth: 1.6,
+                          activeColor: cs.primary,
+                          borderColor: cs.primary.withValues(alpha: 0.55),
+                          onChanged: (_) => onToggle(),
+                          enableHaptics: false,
+                        ),
                 ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _AttachmentStatus extends StatelessWidget {
+  const _AttachmentStatus({required this.entry});
+  final StorageFileEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final pending = entry.pendingDeletionAt;
+    final text = entry.conversations.isNotEmpty
+        ? l10n.storageAttachmentConversations(
+            entry.conversations.values.join(', '),
+          )
+        : entry.isInUse
+        ? l10n.storageSpaceImageInUse
+        : pending != null
+        ? l10n.storageAttachmentPending(
+            MaterialLocalizations.of(
+              context,
+            ).formatMediumDate(pending.toLocal()),
+          )
+        : l10n.storageAttachmentUnused;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showAppDialog<void>(
+        context,
+        maxWidth: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppDialogHeader(title: l10n.storageAttachmentDetailsTitle),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .5,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                child: Text(text),
+              ),
+            ),
+          ],
+        ),
+      ),
+      child: Tooltip(
+        message: text,
+        child: Text(
+          text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StorageInUseLabel extends StatelessWidget {
+  const _StorageInUseLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: AppLocalizations.of(context)!.storageAttachmentProtectedHint,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: cs.surface.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          AppLocalizations.of(context)!.storageSpaceImageInUse,
+          style: TextStyle(fontSize: 11, color: cs.onSurface),
+        ),
+      ),
     );
   }
 }
@@ -2707,16 +2898,19 @@ class _FileRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
-            IosCheckbox(
-              value: selected,
-              size: 20,
-              hitTestSize: 22,
-              borderWidth: 1.6,
-              activeColor: cs.primary,
-              borderColor: cs.primary.withValues(alpha: 0.55),
-              onChanged: (_) => onToggle(),
-              enableHaptics: false,
-            ),
+            if (entry.isInUse)
+              const _StorageInUseLabel()
+            else
+              IosCheckbox(
+                value: selected,
+                size: 20,
+                hitTestSize: 22,
+                borderWidth: 1.6,
+                activeColor: cs.primary,
+                borderColor: cs.primary.withValues(alpha: 0.55),
+                onChanged: (_) => onToggle(),
+                enableHaptics: false,
+              ),
             const SizedBox(width: 10),
             Icon(
               Lucide.Paperclip,
@@ -2746,6 +2940,9 @@ class _FileRow extends StatelessWidget {
                       color: cs.onSurface.withValues(alpha: 0.65),
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  if (!entry.isInUse || entry.conversations.isNotEmpty)
+                    _AttachmentStatus(entry: entry),
                 ],
               ),
             ),

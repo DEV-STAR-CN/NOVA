@@ -3,6 +3,7 @@ import 'dart:io';
 
 import "../../../support/business_test_harness.dart";
 import 'package:Kelivo/core/providers/assistant_provider.dart';
+import 'package:Kelivo/core/providers/user_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/providers/update_provider.dart';
 import 'package:Kelivo/core/providers/backup_reminder_provider.dart';
@@ -10,6 +11,11 @@ import 'package:Kelivo/core/providers/tag_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/models/conversation.dart';
 import 'package:Kelivo/features/home/widgets/side_drawer.dart';
+import 'package:Kelivo/features/home/pages/home_mobile_layout.dart';
+import 'package:Kelivo/shared/animations/status_animation.dart';
+import 'package:Kelivo/shared/widgets/interactive_drawer.dart';
+import 'package:Kelivo/shared/widgets/ios_tactile.dart';
+import 'package:Kelivo/shared/widgets/visible_route_theme.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -162,15 +168,22 @@ void main() {
     ChatService service, {
     bool desktopTopicsOnly = true,
     bool desktopAssistantsOnly = false,
+    bool useDesktopTabs = false,
     bool globalSearchMode = false,
     String globalSearchQuery = '',
     Locale locale = const Locale('en'),
     ValueNotifier<Locale>? localeListenable,
+    ValueNotifier<Set<String>>? loadingConversationIds,
     bool showChatListDate = false,
+    AssistantProvider? assistantProvider,
+    InteractiveDrawerController? mobileDrawer,
+    SettingsProvider? settingsProvider,
     FutureOr<void> Function(String id, {bool closeDrawer})?
     onSelectConversation,
   }) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = mobileDrawer == null
+        ? const Size(1200, 900)
+        : const Size(400, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -178,36 +191,89 @@ void main() {
     final assistantPrefs = createBusinessTestPreferences();
     final backupPrefs = createBusinessTestPreferences();
     final tagPrefs = createBusinessTestPreferences();
-    final settings = SettingsProvider(settingsPrefs);
-    Widget materialFor(Locale currentLocale) {
+    final settings = settingsProvider ?? SettingsProvider(settingsPrefs);
+    final scaffoldKey = GlobalKey<ScaffoldState>();
+    final closeTick = ValueNotifier(0);
+    addTearDown(closeTick.dispose);
+    Widget materialFor(Locale currentLocale, Set<String> loadingIds) {
       return MaterialApp(
         locale: currentLocale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SideDrawer(
-            userName: 'User',
-            assistantName: 'Assistant',
-            embedded: true,
-            desktopTopicsOnly: desktopTopicsOnly,
-            desktopAssistantsOnly: desktopAssistantsOnly,
-            globalSearchMode: globalSearchMode,
-            globalSearchQuery: globalSearchQuery,
-            showBottomBar: false,
-            onSelectConversation: onSelectConversation,
-          ),
-        ),
+        home: mobileDrawer != null
+            ? VisibleRouteTheme(
+                child: HomeMobileScaffold(
+                  scaffoldKey: scaffoldKey,
+                  drawerController: mobileDrawer,
+                  assistantPickerCloseTick: closeTick,
+                  loadingConversationIds: loadingIds,
+                  title: 'Conversation',
+                  providerName: null,
+                  modelDisplay: null,
+                  onToggleDrawer: mobileDrawer.toggle,
+                  onDismissKeyboard: () {},
+                  onSelectConversation: (id) => onSelectConversation?.call(id),
+                  onNewConversation: () {},
+                  onOpenMiniMap: () {},
+                  onCreateNewConversation: () async {},
+                  onToggleTemporaryConversation: () async {},
+                  onSelectModel: () {},
+                  canToggleTemporaryConversation: false,
+                  temporaryConversationEnabled: false,
+                  globalSearchMode: false,
+                  globalSearchQuery: '',
+                  onGlobalSearchQueryChanged: (_) {},
+                  onEnterGlobalSearch: () {},
+                  onExitGlobalSearch: () {},
+                  onOpenGlobalSearchResult: (_, _, _) async {},
+                  body: const SizedBox.expand(),
+                ),
+              )
+            : Scaffold(
+                body: SideDrawer(
+                  userName: 'User',
+                  assistantName: 'Assistant',
+                  embedded: true,
+                  desktopTopicsOnly: desktopTopicsOnly,
+                  desktopAssistantsOnly: desktopAssistantsOnly,
+                  useDesktopTabs: useDesktopTabs,
+                  loadingConversationIds: loadingIds,
+                  globalSearchMode: globalSearchMode,
+                  globalSearchQuery: globalSearchQuery,
+                  showBottomBar: false,
+                  onSelectConversation: onSelectConversation,
+                ),
+              ),
       );
+    }
+
+    Widget withLoadingIds(Locale currentLocale) {
+      return loadingConversationIds == null
+          ? materialFor(currentLocale, const {})
+          : ValueListenableBuilder<Set<String>>(
+              valueListenable: loadingConversationIds,
+              builder: (_, ids, __) => materialFor(currentLocale, ids),
+            );
     }
 
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          if (mobileDrawer != null)
+            ChangeNotifierProvider(
+              create: (_) =>
+                  UserProvider(preferences: createBusinessTestPreferences()),
+            ),
           ChangeNotifierProvider<ChatService>.value(value: service),
           ChangeNotifierProvider<SettingsProvider>.value(value: settings),
-          ChangeNotifierProvider(
-            create: (_) => AssistantProvider(preferences: assistantPrefs),
-          ),
+          if (assistantProvider != null)
+            ChangeNotifierProvider<AssistantProvider>.value(
+              value: assistantProvider,
+            )
+          else
+            ChangeNotifierProvider(
+              create: (_) => AssistantProvider(preferences: assistantPrefs),
+            ),
           ChangeNotifierProvider(
             create: (_) => BackupReminderProvider(preferences: backupPrefs),
           ),
@@ -217,10 +283,11 @@ void main() {
           ChangeNotifierProvider(create: (_) => UpdateProvider()),
         ],
         child: localeListenable == null
-            ? materialFor(locale)
+            ? withLoadingIds(locale)
             : ValueListenableBuilder<Locale>(
                 valueListenable: localeListenable,
-                builder: (_, currentLocale, __) => materialFor(currentLocale),
+                builder: (_, currentLocale, __) =>
+                    withLoadingIds(currentLocale),
               ),
       ),
     );
@@ -238,6 +305,291 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 400));
   }
+
+  Finder assistantLoadingDots(String name) => find.descendant(
+    of: find.ancestor(of: find.text(name), matching: find.byType(IosCardPress)),
+    matching: find.byType(StatusAnimation),
+  );
+
+  for (final useTabs in [false, true]) {
+    testWidgets(
+      'desktop assistant indicators aggregate generation (tabs: $useTabs)',
+      (tester) async {
+        await asDesktop(() async {
+          final service = createService();
+          late AssistantProvider assistants;
+          final loading = ValueNotifier(<String>{});
+          addTearDown(loading.dispose);
+          late String first;
+          late String second;
+          late Conversation firstTopic;
+          late Conversation anotherFirstTopic;
+          late Conversation secondTopic;
+          await tester.runAsync(() async {
+            await service.init();
+            assistants = AssistantProvider(
+              preferences: createBusinessTestPreferences(),
+            );
+            await assistants.loaded;
+            first = await assistants.addAssistant(name: 'First');
+            second = await assistants.addAssistant(name: 'Second');
+            await assistants.setCurrentAssistant(first);
+            firstTopic = await service.createConversation(assistantId: first);
+            anotherFirstTopic = await service.createConversation(
+              assistantId: first,
+            );
+            secondTopic = await service.createConversation(assistantId: second);
+          });
+          addTearDown(assistants.dispose);
+          await pumpDrawer(
+            tester,
+            service,
+            assistantProvider: assistants,
+            loadingConversationIds: loading,
+            desktopTopicsOnly: false,
+            desktopAssistantsOnly: !useTabs,
+            useDesktopTabs: useTabs,
+          );
+          expect(assistantLoadingDots('First'), findsNothing);
+          expect(assistantLoadingDots('Second'), findsNothing);
+
+          loading.value = {firstTopic.id, anotherFirstTopic.id, secondTopic.id};
+          await tester.pump();
+          expect(assistantLoadingDots('First'), findsOneWidget);
+          expect(assistantLoadingDots('Second'), findsOneWidget);
+          final rowComputes = SideDrawer.debugSidebarRowsComputeCount;
+          final listBuilds = SideDrawer.debugConversationListBuildCount;
+          service.poke();
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(SideDrawer.debugSidebarRowsComputeCount, rowComputes);
+          expect(SideDrawer.debugConversationListBuildCount, listBuilds);
+
+          // Completing one conversation must leave the other one's assistant
+          // indicator alive, including after switching the selected assistant.
+          loading.value = {anotherFirstTopic.id, secondTopic.id};
+          await tester.runAsync(() => assistants.setCurrentAssistant(second));
+          await tester.pump();
+          expect(assistantLoadingDots('First'), findsOneWidget);
+          expect(assistantLoadingDots('Second'), findsOneWidget);
+
+          loading.value = {secondTopic.id};
+          await tester.pump();
+          expect(assistantLoadingDots('First'), findsNothing);
+          expect(assistantLoadingDots('Second'), findsOneWidget);
+
+          // A stale ID must not light up the selected assistant.
+          loading.value = {'missing-conversation'};
+          await tester.pump();
+          expect(assistantLoadingDots('First'), findsNothing);
+          expect(assistantLoadingDots('Second'), findsNothing);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        });
+      },
+    );
+  }
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('mobile assistant indicators update on $platform', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = platform;
+      try {
+        final service = createService();
+        late AssistantProvider assistants;
+        final loading = ValueNotifier(<String>{});
+        addTearDown(loading.dispose);
+        late String first;
+        late String second;
+        late Conversation firstTopic;
+        late Conversation secondTopic;
+        await tester.runAsync(() async {
+          await service.init();
+          assistants = AssistantProvider(
+            preferences: createBusinessTestPreferences(),
+          );
+          await assistants.loaded;
+          first = await assistants.addAssistant(name: 'First');
+          second = await assistants.addAssistant(name: 'Second');
+          await assistants.setCurrentAssistant(first);
+          firstTopic = await service.createConversation(assistantId: first);
+          secondTopic = await service.createConversation(assistantId: second);
+        });
+        addTearDown(assistants.dispose);
+        final drawer = InteractiveDrawerController();
+        addTearDown(drawer.dispose);
+        await pumpDrawer(
+          tester,
+          service,
+          assistantProvider: assistants,
+          loadingConversationIds: loading,
+          mobileDrawer: drawer,
+        );
+        await drawer.open();
+        await tester.pumpAndSettle();
+        expect(assistantLoadingDots('First'), findsNothing);
+        loading.value = {firstTopic.id, secondTopic.id};
+        await tester.pump();
+        expect(assistantLoadingDots('First'), findsOneWidget);
+
+        await tester.tap(find.text('First'));
+        await tester.pumpAndSettle();
+        // Current-assistant header and its expanded list row both show a dot.
+        expect(assistantLoadingDots('First'), findsNWidgets(2));
+        expect(assistantLoadingDots('Second'), findsOneWidget);
+        await tester.runAsync(() => assistants.setCurrentAssistant(second));
+        await tester.pumpAndSettle();
+        expect(assistantLoadingDots('First'), findsOneWidget);
+        expect(assistantLoadingDots('Second'), findsNWidgets(2));
+
+        loading.value = {firstTopic.id};
+        await tester.pump();
+        expect(assistantLoadingDots('First'), findsOneWidget);
+        expect(assistantLoadingDots('Second'), findsNothing);
+        loading.value = {};
+        await tester.pump();
+        expect(assistantLoadingDots('First'), findsNothing);
+        expect(assistantLoadingDots('Second'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
+
+  testWidgets('assistant indicators follow conversation ownership updates', (
+    tester,
+  ) async {
+    await asDesktop(() async {
+      final service = createService();
+      late AssistantProvider assistants;
+      final loading = ValueNotifier(<String>{});
+      addTearDown(loading.dispose);
+      late String first;
+      late String second;
+      late Conversation topic;
+      late Conversation orphan;
+      late Conversation unbound;
+      await tester.runAsync(() async {
+        await service.init();
+        assistants = AssistantProvider(
+          preferences: createBusinessTestPreferences(),
+        );
+        await assistants.loaded;
+        first = await assistants.addAssistant(name: 'First');
+        second = await assistants.addAssistant(name: 'Second');
+        await assistants.setCurrentAssistant(first);
+        topic = await service.createConversation(assistantId: first);
+        orphan = await service.createConversation(assistantId: 'missing-owner');
+        unbound = await service.createConversation();
+      });
+      addTearDown(assistants.dispose);
+      loading.value = {topic.id};
+      await pumpDrawer(
+        tester,
+        service,
+        assistantProvider: assistants,
+        loadingConversationIds: loading,
+        desktopTopicsOnly: false,
+        desktopAssistantsOnly: true,
+      );
+      expect(assistantLoadingDots('First'), findsOneWidget);
+      expect(assistantLoadingDots('Second'), findsNothing);
+      await tester.runAsync(
+        () => service.moveConversationToAssistant(
+          conversationId: topic.id,
+          assistantId: second,
+        ),
+      );
+      await tester.pump();
+      expect(assistantLoadingDots('First'), findsNothing);
+      expect(assistantLoadingDots('Second'), findsOneWidget);
+      await tester.runAsync(() => service.deleteConversation(topic.id));
+      await tester.pump();
+      expect(assistantLoadingDots('Second'), findsNothing);
+
+      // Orphaned conversations keep their recovery assistant across selection
+      // changes, while unbound conversations follow the selected assistant.
+      loading.value = {orphan.id};
+      await tester.runAsync(() => assistants.setCurrentAssistant(second));
+      await tester.pump();
+      expect(assistantLoadingDots('First'), findsOneWidget);
+      expect(assistantLoadingDots('Second'), findsNothing);
+      loading.value = {unbound.id};
+      await tester.pump();
+      expect(assistantLoadingDots('First'), findsNothing);
+      expect(assistantLoadingDots('Second'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  });
+
+  testWidgets(
+    'mobile topic taps close the drawer unless keep-open is enabled',
+    (tester) async {
+      final service = createService();
+      late SettingsProvider settings;
+      await tester.runAsync(() async {
+        await service.init();
+        settings = SettingsProvider(createBusinessTestPreferences());
+        await settings.loaded;
+      });
+      service.seedConversationsForTest([
+        Conversation(id: 'one', title: 'Topic one'),
+        Conversation(id: 'two', title: 'Topic two'),
+      ]);
+      final drawer = InteractiveDrawerController();
+      String? selected;
+      await pumpDrawer(
+        tester,
+        service,
+        mobileDrawer: drawer,
+        settingsProvider: settings,
+        onSelectConversation: (id, {closeDrawer = true}) => selected = id,
+      );
+      for (final keepOpen in [false, true, false]) {
+        await tester.runAsync(
+          () => settings.setKeepSidebarOpenOnTopicTap(keepOpen),
+        );
+        await drawer.open();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Topic two'));
+        await tester.pumpAndSettle();
+        expect(selected, 'two');
+        expect(drawer.isOpen, keepOpen);
+        expect(drawer.isClosed, !keepOpen);
+      }
+      // Covering the page freezes its theme but must not act like a user
+      // request to close the drawer or collapse the inline assistant list.
+      await tester.runAsync(
+        () => settings.setKeepAssistantListExpandedOnSidebarClose(true),
+      );
+      await drawer.open();
+      await tester.pumpAndSettle();
+      final sideDrawer = tester.widget<SideDrawer>(find.byType(SideDrawer));
+      await tester.tap(find.text(sideDrawer.assistantName).first);
+      await tester.pumpAndSettle();
+      final inlineAssistants = find.byKey(const ValueKey('assistants-inline'));
+      expect(inlineAssistants, findsOneWidget);
+      final drawerState = tester.state(find.byType(InteractiveDrawer));
+      final navigator = Navigator.of(tester.element(find.byType(SideDrawer)));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byType(InteractiveDrawer)), same(drawerState));
+      expect(drawer.isOpen, isTrue);
+      expect(inlineAssistants, findsOneWidget);
+      await tester.tap(find.text('Topic one'));
+      await tester.pumpAndSettle();
+      expect(selected, 'one');
+      expect(drawer.isClosed, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      drawer.dispose();
+    },
+  );
 
   Finder drawerScrollable(WidgetTester tester) {
     // Prefer the onstage conversation ListView. PageTransitionSwitcher can
@@ -272,6 +624,84 @@ void main() {
         )
         .first;
   }
+
+  testWidgets('orphaned topics remain visible after switching assistants', (
+    tester,
+  ) async {
+    await asDesktop(() async {
+      final service = createService();
+      late AssistantProvider assistants;
+      late String first;
+      late String second;
+      await tester.runAsync(() async {
+        await service.init();
+        await service.createConversation(
+          title: 'Orphaned topic',
+          assistantId: 'missing-assistant',
+        );
+        assistants = AssistantProvider(
+          preferences: createBusinessTestPreferences(),
+        );
+        await assistants.loaded;
+        first = await assistants.addAssistant(name: 'First');
+        second = await assistants.addAssistant(name: 'Second');
+        await assistants.setCurrentAssistant(first);
+        await service.createConversation(
+          title: 'First topic',
+          assistantId: first,
+        );
+        await service.createConversation(
+          title: 'Second topic',
+          assistantId: second,
+        );
+      });
+      await pumpDrawer(tester, service, assistantProvider: assistants);
+      await tester.pumpAndSettle();
+      expect(find.text('Orphaned topic'), findsOneWidget);
+      expect(find.text('First topic'), findsOneWidget);
+      expect(find.text('Second topic'), findsNothing);
+
+      await tester.runAsync(() => assistants.setCurrentAssistant(second));
+      await tester.pumpAndSettle();
+      expect(find.text('Orphaned topic'), findsNothing);
+      expect(find.text('First topic'), findsNothing);
+      expect(find.text('Second topic'), findsOneWidget);
+      await tester.runAsync(() => assistants.setCurrentAssistant(first));
+      await tester.pumpAndSettle();
+      expect(find.text('Orphaned topic'), findsOneWidget);
+      expect(
+        service
+            .getAllConversations()
+            .singleWhere((c) => c.title == 'Orphaned topic')
+            .assistantId,
+        'missing-assistant',
+      );
+      // Reordering must not move recovered history away from the selected
+      // assistant, including after reopening the persisted assistant snapshot.
+      await tester.runAsync(() => assistants.reorderAssistants(1, 0));
+      await tester.pumpAndSettle();
+      expect(assistants.currentAssistantId, first);
+      expect(find.text('Orphaned topic'), findsOneWidget);
+      expect(find.text('First topic'), findsOneWidget);
+      final originalAssistants = assistants;
+      await tester.runAsync(() async {
+        assistants = AssistantProvider(
+          preferences: originalAssistants.preferences,
+        );
+        await assistants.loaded;
+      });
+      await pumpDrawer(tester, service, assistantProvider: assistants);
+      await tester.pumpAndSettle();
+      expect(assistants.assistants.first.id, second);
+      expect(assistants.currentAssistantId, first);
+      expect(find.text('Orphaned topic'), findsOneWidget);
+      await tester.runAsync(() => assistants.deleteAssistant(first));
+      await tester.pumpAndSettle();
+      expect(assistants.currentAssistantId, second);
+      expect(find.text('Orphaned topic'), findsOneWidget);
+      expect(find.text('Second topic'), findsOneWidget);
+    });
+  });
 
   testWidgets('list does not rebuild on unrelated ChatService notify', (
     tester,

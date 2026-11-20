@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/providers/external_backup_auto_provider.dart';
 import '../../support/business_test_harness.dart';
 
 import 'dart:io';
@@ -55,6 +56,32 @@ Widget _buildHarness({
           autoLoad: false,
         ),
       ),
+      ChangeNotifierProvider(
+        create: (ctx) => BackupProvider(
+          chatService: ctx.read<ChatService>(),
+          businessPreferences: businessPreferences,
+          businessRepository: businessRepository,
+          initialConfig: settings.webDavConfig,
+        ),
+      ),
+      ChangeNotifierProvider(
+        create: (ctx) => S3BackupProvider(
+          chatService: ctx.read<ChatService>(),
+          businessPreferences: businessPreferences,
+          businessRepository: businessRepository,
+          initialConfig: settings.s3Config,
+        ),
+      ),
+      ChangeNotifierProvider(
+        create: (ctx) => ExternalBackupAutoProvider(
+          preferences: businessPreferences,
+          settings: ctx.read<SettingsProvider>(),
+          reminder: ctx.read<BackupReminderProvider>(),
+          webdav: ctx.read<BackupProvider>(),
+          s3: ctx.read<S3BackupProvider>(),
+          desktop: false,
+        ),
+      ),
     ],
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -104,6 +131,16 @@ Widget _buildDesktopHarness({
           businessRepository: businessRepository,
           businessPreferences: businessPreferences,
           initialConfig: settings.s3Config,
+        ),
+      ),
+      ChangeNotifierProvider(
+        create: (ctx) => ExternalBackupAutoProvider(
+          preferences: businessPreferences,
+          settings: ctx.read<SettingsProvider>(),
+          reminder: ctx.read<BackupReminderProvider>(),
+          webdav: ctx.read<BackupProvider>(),
+          s3: ctx.read<S3BackupProvider>(),
+          desktop: true,
         ),
       ),
     ],
@@ -175,6 +212,71 @@ void main() {
 
   for (final desktop in [false, true]) {
     testWidgets(
+      '${desktop ? 'desktop' : 'mobile'} keeps encryption enabled after leaving and reopening the page',
+      (tester) async {
+        await tester.binding.setSurfaceSize(
+          desktop ? const Size(1100, 800) : const Size(390, 844),
+        );
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final business = await createBusinessTestHarness();
+        final settings = SettingsProvider(business.preferences);
+        addTearDown(settings.dispose);
+        await settings.loaded;
+        Future<void> openPage() => desktop
+            ? _pumpDesktopBackupPane(
+                tester,
+                settings: settings,
+                business: business,
+              )
+            : _pumpBackupPage(tester, settings: settings, business: business);
+        await openPage();
+        final control = find.byKey(const ValueKey('backup-encryption-switch'));
+        await tester.ensureVisible(control);
+        await tester.tap(control);
+        await tester.pumpAndSettle();
+        for (final key in ['backup-password', 'backup-password-confirmation']) {
+          await tester.enterText(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(TextField),
+            ),
+            'session password',
+          );
+        }
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        // Argon2 runs outside the widget tester's fake clock.
+        final deadline = DateTime.now().add(const Duration(seconds: 12));
+        while (!settings.backupEncryptionEnabled &&
+            DateTime.now().isBefore(deadline)) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 25)),
+          );
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(settings.backupEncryptionEnabled, isTrue);
+        expect(tester.widget<IosSwitch>(control).value, isTrue);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await openPage();
+        await tester.ensureVisible(control);
+        expect(tester.widget<IosSwitch>(control).value, isTrue);
+        expect(
+          await settings.resolveBackupEncryptionPassword(() async {
+            fail('Reopening the page must reuse the session password.');
+          }),
+          'session password',
+        );
+        expect(
+          business.preferences.getBool('backup_encryption_enabled_v1'),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
       '${desktop ? 'desktop' : 'mobile'} saves category switches to both backup providers',
       (tester) async {
         await tester.binding.setSurfaceSize(
@@ -193,7 +295,7 @@ void main() {
         } else {
           await _pumpBackupPage(tester, settings: settings, business: business);
         }
-        expect(find.text('Export to File').hitTestable(), findsOneWidget);
+        expect(find.text('Back Up Now').hitTestable(), findsOneWidget);
         expect(find.text('Import Backup File').hitTestable(), findsOneWidget);
         expect(
           find.byKey(const ValueKey('backup-scope-providers')),
