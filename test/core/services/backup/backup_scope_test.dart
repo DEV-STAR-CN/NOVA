@@ -18,6 +18,7 @@ import 'package:Kelivo/core/database/business_settings_router.dart';
 import 'package:Kelivo/core/database/chat_database_repository.dart';
 import 'package:Kelivo/core/models/backup.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
+import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/backup/backup_cancel_token.dart';
 import 'package:Kelivo/core/services/backup/backup_task_progress.dart';
 import 'package:Kelivo/core/services/backup/data_sync.dart';
@@ -82,6 +83,10 @@ Map<String, Object?> _fixture(String prefix) => {
   'world_books_v1': jsonEncode([
     {'id': prefix, 'name': '$prefix book'},
   ]),
+  'world_books_grouping_v1': jsonEncode({
+    'names': {'$prefix-group': '$prefix folder'},
+    'memberships': {prefix: '$prefix-group'},
+  }),
   'skills_v1': jsonEncode([
     {
       'id': prefix,
@@ -232,8 +237,13 @@ void main() {
             BackupCategory.providers,
             BackupCategory.settings,
           });
-          final backup = await exporter.prepareBackupFile(
+          final stagedBackup = await exporter.prepareBackupFile(
             WebDavConfig(scope: scope),
+          );
+          final backup = File('${root.path}/exported.zip');
+          await DataSync.completeLocalFileExport(
+            exported: stagedBackup,
+            persist: (file) => file.copy(backup.path),
           );
           final archive = ZipDecoder().decodeBytes(await backup.readAsBytes());
           for (final entry in assets.entries) {
@@ -308,17 +318,59 @@ void main() {
         BackupCategory.environmentVariables,
       });
       expect(
-        WebDavConfig.fromJsonString(
+        WebDavConfig.fromPreference(
           WebDavConfig(scope: scope).toJsonString(),
         ).scope.excluded,
         scope.excluded,
       );
       expect(
-        S3Config.fromJsonString(
+        S3Config.fromPreference(
           S3Config(scope: scope).toJsonString(),
         ).scope.excluded,
         scope.excluded,
       );
+    },
+  );
+
+  test(
+    'file export honors an exclusion that survives only in the S3 settings',
+    () async {
+      const scope = BackupScope(
+        excluded: {
+          BackupCategory.chats,
+          BackupCategory.files,
+          BackupCategory.workspaces,
+        },
+      );
+      final flags = {...scope.toJson(), 'chats': 'invalid'};
+      final prefs = BusinessPreferences(sourceRepository);
+      await prefs.setMany({
+        'webdav_config_v1': jsonEncode({'scope': flags}),
+        's3_config_v1': const S3Config(scope: scope).toJsonString(),
+      });
+      final settings = SettingsProvider(prefs);
+      final config = settings.webDavConfig;
+      await settings.loaded;
+      for (final name in [
+        'images/photo.png',
+        'workspaces/example/file',
+        'skills/example/SKILL.md',
+      ]) {
+        final file = File('${root.path}/$name');
+        await file.parent.create(recursive: true);
+        await file.writeAsString('fixture');
+      }
+      final exported = await exporter.exportToFile(config);
+      final archive = ZipDecoder().decodeBytes(await exported.readAsBytes());
+      final manifest = jsonDecode(
+        utf8.decode(archive.findFile('manifest.json')!.readBytes()!),
+      );
+      expect(manifest['scope'], scope.toJson());
+      expect(archive.findFile('database/kelivo.db'), isNull);
+      expect(archive.findFile('images/photo.png'), isNull);
+      expect(archive.findFile('workspaces/example/file'), isNull);
+      expect(archive.findFile('skills/example/SKILL.md'), isNotNull);
+      expect(() => BackupScope.fromJson(flags), throwsFormatException);
     },
   );
 
@@ -364,6 +416,10 @@ void main() {
               exported.containsKey('orphaned_conversations_assistant_id_v1'),
               category == BackupCategory.assistants,
             );
+            expect(
+              exported.containsKey('world_books_grouping_v1'),
+              category == BackupCategory.worldBooks,
+            );
             for (final entry in keys.entries) {
               expect(
                 exported.containsKey(entry.value),
@@ -390,6 +446,12 @@ void main() {
             after['orphaned_conversations_assistant_id_v1'],
             category == BackupCategory.assistants ? 'source' : 'local',
           );
+          expect(
+            after['world_books_grouping_v1'],
+            category == BackupCategory.worldBooks
+                ? incoming['world_books_grouping_v1']
+                : before['world_books_grouping_v1'],
+          );
           for (final entry in keys.entries) {
             expect(
               after[entry.value],
@@ -403,6 +465,32 @@ void main() {
       );
     }
   }
+
+  test('merging a World Book backup retains both libraries’ folders', () async {
+    final scope = _only({BackupCategory.worldBooks});
+    final config = WebDavConfig(scope: scope);
+    final backup = await exporter.prepareBackupFile(config);
+
+    await importer.restoreFromLocalFile(
+      backup,
+      config,
+      mode: RestoreMode.merge,
+    );
+
+    final restored = await BusinessRestoreService(
+      targetRepository,
+    ).exportSettings();
+    expect(jsonDecode(restored['world_books_grouping_v1']! as String), {
+      'names': {'local-group': 'local folder', 'source-group': 'source folder'},
+      'memberships': {'local': 'local-group', 'source': 'source-group'},
+    });
+    expect(
+      (await targetRepository.readEntities(
+        BusinessEntityKind.worldBook,
+      )).map((row) => row.id),
+      ['local', 'source'],
+    );
+  });
 
   for (final category in [
     BackupCategory.files,

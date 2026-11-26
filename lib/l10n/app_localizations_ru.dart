@@ -144,6 +144,20 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось загрузить файлы или проверить использование изображений. Обновите и повторите попытку.';
 
   @override
+  String get storageSpaceCopyErrorDetails => 'Копировать сведения об ошибке';
+
+  @override
+  String get storageAttachmentChecking => 'Проверка использования вложений…';
+
+  @override
+  String get storageAttachmentCheckFailed =>
+      'Не удалось проверить использование вложений. Обновите, чтобы повторить попытку.';
+
+  @override
+  String get storageSpaceCopyErrorFailed =>
+      'Не удалось скопировать сведения об ошибке. Попробуйте ещё раз.';
+
+  @override
   String get storageSpaceTotalLabel => 'Использовано';
 
   @override
@@ -2137,6 +2151,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get hotkeysResetAll => 'Сбросить все по умолчанию';
 
   @override
+  String hotkeysShortcutInUse(String action) {
+    return 'Это сочетание клавиш уже назначено действию «$action».';
+  }
+
+  @override
+  String get hotkeysTextEditing => 'Редактирование текста и перемещение фокуса';
+
+  @override
   String get assistantEditTemperatureTitle => 'Температура';
 
   @override
@@ -2225,7 +2247,25 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выберите iCloud Drive или папку вне «На моём iPhone > Nova». Файлы в папке Nova удаляются вместе с приложением. Резервная копия не сохранена.';
 
   @override
+  String get backupPageChooseNewFile =>
+      'Выберите новое имя файла или другую папку для сохранения резервной копии.';
+
+  @override
+  String backupArchiveFileSizeLimit(String name, String limit) {
+    return 'Файл резервной копии «$name» превышает предельный размер одного файла $limit.';
+  }
+
+  @override
+  String backupArchiveTotalSizeLimit(String limit) {
+    return 'Размер резервной копии в распакованном виде превышает предел $limit.';
+  }
+
+  @override
   String get backupPageFilesLabel => 'Файлы и изображения';
+
+  @override
+  String get backupPageSettingsSaveFailed =>
+      'Не удалось сохранить настройки резервного копирования. Попробуйте ещё раз.';
 
   @override
   String get backupPageScopeTitle => 'Содержимое резервной копии и импорта';
@@ -2351,7 +2391,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Установка резервной копии';
 
   @override
-  String get restoreProgressStageVerifying => 'Проверка';
+  String get restoreProgressStageVerifying => 'Проверка восстановленных данных';
 
   @override
   String get restoreProgressStageRollingBack =>
@@ -2668,13 +2708,43 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupProgressPreparing => 'Подготовка';
 
   @override
+  String get backupProgressScanning => 'Сканирование файлов резервной копии';
+
+  @override
+  String backupProgressDiscoveredFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Найдено $count файла',
+      many: 'Найдено $count файлов',
+      few: 'Найдено $count файла',
+      one: 'Найден $count файл',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupProgressCheckingDatabase => 'Проверка базы данных';
+
+  @override
+  String get backupProgressChoosingDestination => 'Выбор места сохранения';
+
+  @override
+  String get backupProgressSavingFile => 'Сохранение файла резервной копии';
+
+  @override
+  String backupProgressElapsed(String time) {
+    return 'Прошло $time';
+  }
+
+  @override
   String get backupProgressSnapshotting => 'Создание снимка базы данных';
 
   @override
   String get backupProgressPacking => 'Упаковка';
 
   @override
-  String get backupProgressVerifying => 'Проверка';
+  String get backupProgressVerifying => 'Проверка архива резервной копии';
 
   @override
   String get backupProgressUploading => 'Загрузка';
@@ -2686,13 +2756,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupProgressExtracting => 'Распаковка';
 
   @override
-  String get backupProgressValidating => 'Валидация';
+  String get backupProgressValidating => 'Проверка файлов восстановления';
 
   @override
   String get backupProgressReadingSettings => 'Чтение настроек';
 
   @override
-  String get backupProgressStaging => 'Подготовка данных';
+  String get backupProgressStaging => 'Подготовка файлов восстановления';
 
   @override
   String get backupProgressCommitting => 'Фиксация';
@@ -2739,6 +2809,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get backupPageImportFromOtherApps => 'Импорт из других приложений';
+
+  @override
+  String get backupPageImportFromOtherAppsSubtitle =>
+      'Резервные копии новых версий Chatbox и Cherry Studio 2.x, а также ChatGPT, Claude, DeepSeek, Gemini, Grok, Open WebUI, NextChat и LobeChat. Файл конвертируется локально в браузере в резервную копию Nova и не загружается.';
+
+  @override
+  String get backupPageOpenImportToolbox => 'Открыть инструменты';
+
+  @override
+  String backupPageImportToolboxOpenFailed(String url) {
+    return 'Не удалось открыть браузер. Откройте этот адрес вручную: $url';
+  }
+
+  @override
+  String get backupPageToolboxImportMergeOnlyHint =>
+      'Этот файл конвертирован официальными инструментами. При импорте данные будут объединены с существующими, а чаты и ассистенты на этом устройстве не будут заменены.';
 
   @override
   String get backupPageNotSupportedYet => 'Пока не поддерживается';
@@ -2826,7 +2912,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String backupPageCherryStudioUnsupportedBackupVersion(String version) {
-    return 'Эта резервная копия использует версию формата Cherry Studio $version, которую Nova пока не может импортировать. Экспортируйте резервную копию из Cherry Studio v1 или дождитесь обновления Nova с поддержкой резервных копий Cherry Studio v2.';
+    return 'Это резервная копия Cherry Studio 2.x (версия формата $version), её нельзя импортировать в приложение напрямую. Конвертируйте её официальными инструментами в резервную копию Nova, затем откройте «Импорт файла резервной копии» и выберите «Объединение». Конвертация выполняется локально в браузере, файл не загружается.';
+  }
+
+  @override
+  String backupPageChatboxUnsupportedBackupVersion(String version) {
+    return 'Это резервная копия новой версии Chatbox (версия формата $version), её нельзя импортировать в приложение напрямую. Конвертируйте её официальными инструментами в резервную копию Nova, затем откройте «Импорт файла резервной копии» и выберите «Объединение». Конвертация выполняется локально в браузере, файл не загружается.';
   }
 
   @override
@@ -3598,6 +3689,9 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get messageExportSheetShowThinkingAndToolCards =>
       'Показывать карточки рассуждений и инструментов';
+
+  @override
+  String get messageExportSheetExpandAllSteps => 'Развернуть все шаги';
 
   @override
   String get messageExportSheetShowThinkingContent =>
@@ -4795,6 +4889,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Отправлять ссылки на изображения http(s) как есть; при выключении удалённые ссылки отбрасываются и отправляются только локальные изображения';
 
   @override
+  String get modelSpecFormResponseSpeedTiers => 'Уровни скорости ответа';
+
+  @override
+  String get modelSpecFormResponseSpeedTiersSubtitle =>
+      'Настройте, какие уровни ускорения доступны для этой модели в чатах. Снимите оба флажка, чтобы оставить только «Стандартный».';
+
+  @override
   String get modelSpecFormPromptCacheControl => 'Маркер кэша промпта';
 
   @override
@@ -5010,6 +5111,62 @@ class AppLocalizationsRu extends AppLocalizations {
   String get providerDetailPageClaudePromptCachingTtl1h => '1 час';
 
   @override
+  String get providerBalanceAutoRefresh => 'Автоматическое обновление баланса';
+
+  @override
+  String get providerBalanceScopeProvider => 'Этот провайдер';
+
+  @override
+  String get providerBalanceScopeGlobal => 'Глобальные настройки по умолчанию';
+
+  @override
+  String get providerBalanceInterval => 'Обновление по таймеру';
+
+  @override
+  String get providerBalanceRefreshOnReply => 'Обновлять после ответов';
+
+  @override
+  String providerBalanceFollowDefault(String value) {
+    return 'По умолчанию · $value';
+  }
+
+  @override
+  String get providerBalanceRefreshOff => 'Выкл.';
+
+  @override
+  String get providerBalanceRefreshOn => 'Вкл.';
+
+  @override
+  String providerBalanceRefreshMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count минуты',
+      many: '$count минут',
+      few: '$count минуты',
+      one: '$count минута',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get providerBalanceRefreshHour => '1 час';
+
+  @override
+  String get providerBalanceCustomInterval => 'Свой интервал…';
+
+  @override
+  String get providerBalanceIntervalMinutes => 'Интервал в минутах';
+
+  @override
+  String get providerBalanceRefreshNow => 'Обновить баланс сейчас';
+
+  @override
+  String providerBalanceLastUpdated(String date, String time) {
+    return 'Последнее обновление: $date в $time';
+  }
+
+  @override
   String get providerDetailPageBalanceTitle => 'Баланс аккаунта';
 
   @override
@@ -5046,11 +5203,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get providerDetailPageBalanceQuerying => 'Проверка...';
 
   @override
-  String get providerDetailPageBalanceResetDefaultsButton => 'Сбросить';
+  String get providerDetailPageBalanceResetDefaultsButton =>
+      'Восстановить настройки баланса по умолчанию';
 
   @override
-  String get providerDetailPageBalanceResetDefaultsTooltip =>
-      'Сбросить настройки баланса';
+  String get providerDetailPageBalanceResetConfirmMessage =>
+      'Это заменит пользовательские настройки запроса баланса этого провайдера, восстановит состояние его переключателя баланса по умолчанию и настроит автоматическое обновление в соответствии с глобальными настройками.';
+
+  @override
+  String get providerDetailPageBalanceResetConfirmButton =>
+      'Восстановить по умолчанию';
 
   @override
   String providerDetailPageBalanceResult(String value) {
@@ -5410,6 +5572,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get providerDetailPageModelsTitle => 'Модели';
 
   @override
+  String get providerDetailPageReorderModels => 'Изменить порядок моделей';
+
+  @override
   String get providerModelsGetButton => 'Получить';
 
   @override
@@ -5541,6 +5706,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get miniMapScrollToBottomTooltip => 'Прокрутить вниз';
+
+  @override
+  String get miniMapSearchHint => 'Поиск по миникарте';
+
+  @override
+  String miniMapSearchMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count совпадения',
+      many: '$count совпадений',
+      few: '$count совпадения',
+      one: '$count совпадение',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get miniMapSearchNoResults => 'Нет подходящих сообщений';
+
+  @override
+  String get miniMapSearchFailed => 'Не удалось выполнить поиск сообщений';
 
   @override
   String get conversationFindHint => 'Найти';
@@ -5681,10 +5868,32 @@ class AppLocalizationsRu extends AppLocalizations {
       'Регион (необязательно, по умолчанию: us-en)';
 
   @override
+  String get searchServicesFourGetUrlInvalid =>
+      'Введите базовый URL HTTP или HTTPS.';
+
+  @override
+  String get searchServicesFourGetScraperOptional =>
+      'Вышестоящий движок (необязательно)';
+
+  @override
+  String get searchServicesFourGetPassOptional => 'Cookie pass (необязательно)';
+
+  @override
+  String get searchServicesFourGetPassHelp =>
+      'Если экземпляр требует CAPTCHA, пройдите её и вставьте значение cookie pass.';
+
+  @override
   String get searchServiceEditorProviderTypeTitle => 'Поисковый провайдер';
 
   @override
   String get searchServiceEditorConfigurationTitle => 'Конфигурация';
+
+  @override
+  String get searchServiceEditorChangeIcon => 'Сменить значок';
+
+  @override
+  String get searchServiceEditorIconFailed =>
+      'Не удалось использовать этот значок. Выберите другое изображение или значок.';
 
   @override
   String get searchServiceEditorNoConfiguration =>
@@ -6256,6 +6465,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get displaySettingsPageAutoSwitchTopicsTitle => 'Автопереход к темам';
+
+  @override
+  String get desktopDisplaySettingsFullWidthChatTitle => 'Чат на всю ширину';
+
+  @override
+  String get desktopDisplaySettingsFullWidthChatSubtitle =>
+      'Растянуть сообщения и поле ввода на всю доступную ширину области чата.';
 
   @override
   String get desktopDisplaySettingsTopicPositionTitle => 'Положение тем';
@@ -7111,6 +7327,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Метапоисковик, уважающий приватность. Требуется собственный экземпляр; без отслеживания.';
 
   @override
+  String get searchProviderFourGetDescription =>
+      'Веб-поиск через публичный или самостоятельно размещённый экземпляр 4get с включённым API.';
+
+  @override
   String get searchProviderTavilyDescription =>
       'Поисковый API на базе ИИ, оптимизированный для LLM. Предоставляет качественные релевантные результаты.';
 
@@ -7150,6 +7370,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get searchServiceNameSearXNG => 'SearXNG';
+
+  @override
+  String get searchServiceNameFourGet => '4get';
 
   @override
   String get searchServiceNameLinkUp => 'LinkUp';
@@ -7269,6 +7492,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get searchProviderYouDescription =>
       'You.com Search API. Возвращает веб-результаты и новости с highlights или сниппетами.';
+
+  @override
+  String get searchServiceNameKeenable => 'Keenable';
+
+  @override
+  String get searchProviderKeenableDescription =>
+      'Keenable Search. API-ключ необязателен; без него используется публичный эндпоинт.';
 
   @override
   String get searchServicesDialogContentMode => 'Режим контента';
@@ -10158,6 +10388,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'Пустые строки разбивают ответ ассистента на отдельные пузыри для каждого абзаца';
 
   @override
+  String get messageStyleSettingsPageCustomizeThinkingToolCards =>
+      'Настроить карточки рассуждений и инструментов';
+
+  @override
+  String get messageStyleSettingsPageCustomizeThinkingToolCardsSubtitle =>
+      'Задайте отдельный вид для рассуждений и вызовов инструментов';
+
+  @override
   String get messageStyleSettingsPageStyleFrostedSubtitle =>
       'Полупрозрачное матовое стекло';
 
@@ -10211,8 +10449,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get messageStyleSettingsPageRoleAssistant => 'Ассистент';
 
   @override
+  String get messageStyleSettingsPageRoleThinkingTool => 'Карточки';
+
+  @override
   String get messageStyleSettingsPageRoleAssistantHint =>
-      'Настройки ассистента также применяются к карточкам рассуждения, вызова инструментов и перевода.';
+      'Карточки перевода используют стиль ассистента. Карточки рассуждений и инструментов по умолчанию также используют его.';
 
   @override
   String get localSnapshotSectionTitle => 'Локальные копии';
@@ -12280,7 +12521,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get workspaceToolHelpViewImage =>
-      'Позволить модели просмотреть изображение из рабочей области.';
+      'Позволяет модели просматривать изображения в рабочей области или изображения по публичным URL.';
 
   @override
   String get workspaceToolHelpWrite =>
@@ -12392,8 +12633,40 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось переключить чат. Ваш черновик сохранён.';
 
   @override
+  String attachmentEncodingUnrecognized(String name) {
+    return 'Не удалось распознать кодировку текста в «$name». Сохраните файл в UTF-8 и отправьте снова.';
+  }
+
+  @override
+  String get attachmentEncodingUnrecognizedShort => 'Кодировка не распознана';
+
+  @override
+  String attachmentNotText(String name) {
+    return '«$name» — не текстовый файл, поэтому его нельзя использовать здесь.';
+  }
+
+  @override
+  String get attachmentNotTextShort => 'Не текстовый файл';
+
+  @override
+  String attachmentTruncatedNotice(int count) {
+    return 'Файл слишком большой, поэтому прочитаны только первые $count символов. Разделите его и отправьте снова, если нужна остальная часть.';
+  }
+
+  @override
+  String get attachmentTruncatedCard => 'Будет отправлено только начало';
+
+  @override
+  String attachmentDocumentTooLarge(String name) {
+    return '«$name» слишком большой для чтения в обычном чате.';
+  }
+
+  @override
+  String get attachmentDocumentTooLargeShort => 'Файл слишком большой';
+
+  @override
   String attachmentRequiresWorkspace(String name) {
-    return 'Чтобы использовать «$name», привяжите рабочую область и включите файловые инструменты или переместите этот черновик в чат с рабочей областью. Этот файл нельзя прочитать напрямую в обычном чате.';
+    return 'Чтобы использовать «$name», привяжите рабочую область и включите файловые инструменты или перенесите этот черновик в чат с рабочей областью. Этот файл нельзя прочитать напрямую в обычном чате.';
   }
 
   @override
@@ -15647,7 +15920,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get compressOverSnack =>
-      'Сводка всё ещё слишком длинная и превысит лимит, поэтому она не была использована. Сожмите ещё раз или переключитесь на модель с большим контекстом.';
+      'Результат может превысить контекстное окно модели чата. Вы можете просмотреть и применить сводку.';
 
   @override
   String get contextSummaryHint =>
@@ -16758,6 +17031,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get imageContextOmitted => 'Не включено';
 
   @override
+  String get imageContextExclude => 'Исключить из контекста';
+
+  @override
+  String get imageContextRestore => 'Отменить исключение';
+
+  @override
+  String get imageContextExcluded => 'Исключено вами';
+
+  @override
+  String get imageContextExcludedWithOriginal =>
+      'Исходное изображение исключено';
+
+  @override
   String get imageContextPin => 'Закрепить изображение';
 
   @override
@@ -16783,7 +17069,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get imageContextActionsHint =>
-      'Закрепите, чтобы отдать приоритет изображению, или снова добавьте его в поле ввода.';
+      'Исключайте отдельные изображения, закрепляйте их для приоритетного сохранения или снова добавляйте в поле ввода.';
 
   @override
   String get imageContextEmptyDescription =>
@@ -17001,21 +17287,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get compressionTrigger => 'Начинать при';
 
   @override
-  String get compressionTarget => 'Сжимать до';
+  String get compressionTarget => 'Целевой расход';
 
   @override
-  String get compressionWindow => 'Ёмкость модели сводки';
+  String get compressionWindow => 'Окно планирования автосжатия';
 
   @override
-  String get compressionRequests => 'Максимум запросов';
-
-  @override
-  String get compressionReference =>
-      'Учитывать книги мира и историческую память';
+  String get compressionReference => 'Использовать справочные материалы';
 
   @override
   String get compressionReferenceHint =>
-      'Мировые книги сопоставляются только с историей, которая сжимается, с использованием снимков памяти того времени. Это нужно только для объяснения имён и правил — это не означает, что те события произошли или что персонаж уже о них знает.';
+      'Сводка может опираться на системный промпт ассистента, записи мировой книги, совпавшие с этой частью чата, и сохранённые на тот момент воспоминания. История чата определяет, что произошло и что знает каждый персонаж.';
+
+  @override
+  String get compressionInstructionInjections =>
+      'Учитывать внедрённые инструкции при сжатии';
+
+  @override
+  String get compressionInstructionInjectionsHint =>
+      'Отправлять модели, которая составляет сводку, включённые для этого чата карточки инструкций как справочный материал.';
 
   @override
   String get compressionToolReferences =>
@@ -17074,16 +17364,12 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get compressionBudgetError =>
-      'Для этого потребуется больше запросов к модели, чем позволяет текущий лимит, поэтому контекст не изменён. Увеличьте «Максимум запросов» или переключитесь на модель с большим контекстом.';
-
-  @override
   String get compressionIncomplete =>
       'Сводка была обрезана или отклонена, контекст не изменён. Увеличьте лимит вывода или попробуйте другую модель.';
 
   @override
-  String get compressionReferenceTooLarge =>
-      'Справочные материалы уже занимают всю ёмкость этой модели, и для сводки не остаётся места. Используйте меньше справочных материалов или переключитесь на модель с большим контекстом.';
+  String get compressionProviderContextRejected =>
+      'Провайдер сообщил, что запрос слишком большой. Попробуйте модель с большим контекстом.';
 
   @override
   String get compressionReferenceChanged =>
@@ -17091,7 +17377,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get compressionTargetNotReached =>
-      'Даже после сжатия использование всё ещё будет выше порога автоматического запуска, поэтому исходный контекст сохранён. Сократите сводку или увеличьте «Запускать при».';
+      'По оценке, результат займёт не меньше контекста, чем исходный. Вы можете просмотреть и сократить сводку.';
 
   @override
   String get compressionTemplateMissing =>
@@ -17180,8 +17466,16 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сжать один раз, затем повторить неудачный ответ';
 
   @override
-  String compressionPlannedCalls(int count, int limit) {
-    return 'Ожидается запросов: $count · лимит $limit, включая повторы';
+  String compressionPlannedCalls(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Около $count запроса',
+      many: 'Около $count запросов',
+      few: 'Около $count запросов',
+      one: 'Около $count запроса',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -17275,9 +17569,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get compressionTurnUnit => 'ходов';
 
   @override
-  String get compressionCallUnit => 'вызовов';
-
-  @override
   String get compressionRequestTimeout => 'Тайм-аут запроса сжатия';
 
   @override
@@ -17300,10 +17591,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get compressionAdvancedHint =>
-      'Справочные материалы, повторное обращение к оригиналам и лимит запросов';
+      'Фоновые ссылки, исходная история и оценки окна';
 
   @override
   String get compressionAutomaticWindow => 'Авто';
+
+  @override
+  String compressionSummaryWindowEstimate(String tokens, String source) {
+    return 'Окно модели сводки · $tokens токенов · $source';
+  }
 
   @override
   String get compressionAutoOffHint => 'Сжимайте вручную, когда потребуется.';
@@ -17347,7 +17643,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get compressionAutoKeepHint =>
-      'Автоматическое сжатие всегда сохраняет недавние оригиналы независимо от диапазона, выбранного для ручного запуска. Число ходов общее с ручным сжатием.';
+      'Автоматическое сжатие сохраняет последние ходы, пока есть место. При необходимости оно может суммировать дополнительные старые ходы и всегда защищает текущий запрос.';
 
   @override
   String get requestBudgetTitle => 'Лимиты изображений и запросов';
@@ -17492,6 +17788,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get languageDisplayTurkish => 'Турецкий';
+
+  @override
+  String get languageDisplayBangla => 'Бенгальский';
 
   @override
   String sideDrawerDeleteConfirmContent(String title) {
@@ -17745,8 +18044,24 @@ class AppLocalizationsRu extends AppLocalizations {
       'Ваши сообщения из частей, сжатых ранее, тоже можно включить.';
 
   @override
-  String compressionCarryPreview(int count, String tokens) {
-    return 'Будет отправлено $count · около $tokens токенов';
+  String compressionCarryPreview(int count, int replyCount, String tokens) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count сообщения пользователя',
+      many: '$count сообщений пользователя',
+      few: '$count сообщения пользователя',
+      one: '$count сообщение пользователя',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      replyCount,
+      locale: localeName,
+      other: '$replyCount ответа',
+      many: '$replyCount ответов',
+      few: '$replyCount ответа',
+      one: '$replyCount ответ',
+    );
+    return '$_temp0 · $_temp1 · около $tokens токенов';
   }
 
   @override
@@ -17935,6 +18250,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get compressionCarryListTitle => 'Предпросмотр сообщений';
+
+  @override
+  String get compressionCarrySelectAllReplies => 'Выбрать все ответы';
+
+  @override
+  String get compressionCarryDeselectAllReplies =>
+      'Снять выбор со всех ответов';
+
+  @override
+  String get compressionCarryPairNotFit =>
+      'Это сообщение и ответ на него превышают оставшийся бюджет. Оба будут пропущены.';
 
   @override
   String compressionCarryImageCount(int count) {
@@ -18127,4 +18453,65 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get backupMacKeychainAccessDenied =>
       'macOS запретила доступ к паролю резервной копии. Если появится системный запрос, разрешите Nova доступ к нему. Также можно проверить связку ключей по умолчанию и разрешения элемента пароля в «Связке ключей».';
+
+  @override
+  String get worldBookGroupActions => 'Действия с группой';
+
+  @override
+  String get worldBookGroupLabel => 'Группа';
+
+  @override
+  String get worldBookOrder => 'Настроить порядок внедрения';
+
+  @override
+  String worldBookGroupSelectedBooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Выбрано $count книги',
+      many: 'Выбрано $count книг',
+      few: 'Выбрано $count книги',
+      one: 'Выбрана $count книга',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get worldBookGroupUngrouped => 'Без группы';
+
+  @override
+  String get worldBookGroupNew => 'Новая группа';
+
+  @override
+  String get worldBookGroupName => 'Название группы';
+
+  @override
+  String get worldBookGroupNameInvalid => 'Введите уникальное название группы.';
+
+  @override
+  String get worldBookGroupRename => 'Переименовать группу';
+
+  @override
+  String get worldBookGroupDelete => 'Удалить группу';
+
+  @override
+  String worldBookGroupDeleteMessage(String group) {
+    return 'Книги в «$group» будут перемещены в «Без группы».';
+  }
+
+  @override
+  String get worldBookGroupMove => 'Переместить в группу';
+
+  @override
+  String get worldBookGroupSelectBooks => 'Выбрать книги мира';
+
+  @override
+  String get worldBookGroupSaveFailed =>
+      'Не удалось сохранить изменения. Попробуйте ещё раз.';
+
+  @override
+  String get worldBookGroupSelectAll => 'Выбрать все в группе';
+
+  @override
+  String get worldBookGroupClearSelection => 'Снять выбор группы';
 }

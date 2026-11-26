@@ -1,3 +1,4 @@
+import '../services/composer_document_route.dart';
 import 'package:Kelivo/features/chat/utils/prompt_injection_selection.dart';
 import 'dart:io';
 
@@ -10,6 +11,7 @@ import '../../../core/models/conversation_mcp_settings.dart';
 import '../../../core/services/api/reasoning/reasoning_level_options.dart';
 import '../../../core/services/api/reasoning/reasoning_dialects.dart';
 import '../../../core/services/api/reasoning/reasoning_selection.dart';
+import '../../../core/services/api/response_speed.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/models/workspace_binding.dart';
 import '../../../core/models/skills_binding.dart';
@@ -47,6 +49,7 @@ class ChatInputSection extends StatelessWidget {
   const ChatInputSection({
     super.key,
     required this.inputBarKey,
+    this.documentRoute = regularDocumentRoute,
     this.chatModelProviderKey,
     this.chatModelId,
     this.chatModelIsConversationOverride = false,
@@ -98,6 +101,7 @@ class ChatInputSection extends StatelessWidget {
   });
 
   final GlobalKey inputBarKey;
+  final ComposerDocumentRoute documentRoute;
   final FocusNode inputFocus;
   final TextEditingController inputController;
   final ChatInputBarController mediaController;
@@ -174,10 +178,18 @@ class ChatInputSection extends StatelessWidget {
     final mid = chatModelId;
     final supportsModelTools =
         pk != null && mid != null && isToolModel(pk, mid);
+    final supportsReasoning =
+        pk != null && mid != null && isReasoningModel(pk, mid);
+    final config = pk == null ? null : settings.getProviderConfig(pk);
     final selectedReasoning = _selectedReasoning(settings, a, pk, mid);
-    final reasoningSpec = (pk != null && mid != null)
-        ? ModelSpecResolver.instance.spec(settings.getProviderConfig(pk), mid)
+    final reasoningSpec = (config != null && mid != null)
+        ? ModelSpecResolver.instance.spec(config, mid)
         : null;
+    final showResponseSpeedAction =
+        !supportsReasoning &&
+        config != null &&
+        mid != null &&
+        ResponseSpeedCapabilities.resolve(config, mid).tiers.isNotEmpty;
     final effectiveReasoning = reasoningSpec == null
         ? selectedReasoning
         : ReasoningRequest(
@@ -207,6 +219,7 @@ class ChatInputSection extends StatelessWidget {
         ? _toolsState(context, a, workspaceBound)
         : (active: false, connectionIssue: false);
     final bar = ChatInputBar(
+      documentRoute: documentRoute,
       chatModelProviderKey: pk,
       chatModelId: mid,
       onMore: onMore,
@@ -242,9 +255,8 @@ class ChatInputSection extends StatelessWidget {
       reasoningCustomBudget: reasoningSpec != null
           ? isCustomBudgetSelection(reasoningSpec, selectedReasoning)
           : false,
-      supportsReasoning: (pk != null && mid != null)
-          ? isReasoningModel(pk, mid)
-          : false,
+      supportsReasoning: supportsReasoning,
+      showResponseSpeedAction: showResponseSpeedAction,
       onOpenSearch: onOpenSearch,
       onSend: onSend,
       loading: isLoading,

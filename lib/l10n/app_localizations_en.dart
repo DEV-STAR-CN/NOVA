@@ -142,6 +142,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not load files or check which images are in use. Please refresh and try again.';
 
   @override
+  String get storageSpaceCopyErrorDetails => 'Copy error details';
+
+  @override
+  String get storageAttachmentChecking => 'Checking attachment usage…';
+
+  @override
+  String get storageAttachmentCheckFailed =>
+      'Could not check attachment usage. Refresh to try again.';
+
+  @override
+  String get storageSpaceCopyErrorFailed =>
+      'Could not copy the error details. Please try again.';
+
+  @override
   String get storageSpaceTotalLabel => 'Used';
 
   @override
@@ -2109,6 +2123,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hotkeysResetAll => 'Reset all to defaults';
 
   @override
+  String hotkeysShortcutInUse(String action) {
+    return 'This shortcut is already assigned to $action.';
+  }
+
+  @override
+  String get hotkeysTextEditing => 'Text editing and focus navigation';
+
+  @override
   String get assistantEditTemperatureTitle => 'Temperature';
 
   @override
@@ -2195,7 +2217,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose iCloud Drive or a folder outside On My iPhone > Nova. Files in the Nova folder are deleted with the app. The backup was not saved.';
 
   @override
+  String get backupPageChooseNewFile =>
+      'Choose a new filename or another folder to save your backup.';
+
+  @override
+  String backupArchiveFileSizeLimit(String name, String limit) {
+    return 'The backup file “$name” exceeds the per-file limit of $limit.';
+  }
+
+  @override
+  String backupArchiveTotalSizeLimit(String limit) {
+    return 'The uncompressed backup exceeds the $limit limit.';
+  }
+
+  @override
   String get backupPageFilesLabel => 'Files and Images';
+
+  @override
+  String get backupPageSettingsSaveFailed =>
+      'Could not save the backup settings. Please try again.';
 
   @override
   String get backupPageScopeTitle => 'Backup and import content';
@@ -2321,7 +2361,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreProgressStageInstallingBackup => 'Installing the backup';
 
   @override
-  String get restoreProgressStageVerifying => 'Verifying';
+  String get restoreProgressStageVerifying => 'Checking restored data';
 
   @override
   String get restoreProgressStageRollingBack => 'Restoring your previous data';
@@ -2631,13 +2671,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupProgressPreparing => 'Preparing';
 
   @override
+  String get backupProgressScanning => 'Scanning backup files';
+
+  @override
+  String backupProgressDiscoveredFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files found',
+      one: '1 file found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupProgressCheckingDatabase => 'Checking the database';
+
+  @override
+  String get backupProgressChoosingDestination => 'Choosing where to save';
+
+  @override
+  String get backupProgressSavingFile => 'Saving backup file';
+
+  @override
+  String backupProgressElapsed(String time) {
+    return 'Elapsed $time';
+  }
+
+  @override
   String get backupProgressSnapshotting => 'Creating database snapshot';
 
   @override
   String get backupProgressPacking => 'Packing';
 
   @override
-  String get backupProgressVerifying => 'Verifying';
+  String get backupProgressVerifying => 'Checking backup archive';
 
   @override
   String get backupProgressUploading => 'Uploading';
@@ -2649,13 +2717,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupProgressExtracting => 'Extracting';
 
   @override
-  String get backupProgressValidating => 'Validating';
+  String get backupProgressValidating => 'Checking restore files';
 
   @override
   String get backupProgressReadingSettings => 'Reading settings';
 
   @override
-  String get backupProgressStaging => 'Staging';
+  String get backupProgressStaging => 'Preparing restore files';
 
   @override
   String get backupProgressCommitting => 'Committing';
@@ -2700,6 +2768,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupPageImportFromOtherApps => 'Import from Other Apps';
+
+  @override
+  String get backupPageImportFromOtherAppsSubtitle =>
+      'Newer Chatbox and Cherry Studio 2.x backups, plus ChatGPT, Claude, DeepSeek, Gemini, Grok, Open WebUI, NextChat, and LobeChat. Converts locally in your browser into a Nova backup; the file is not uploaded.';
+
+  @override
+  String get backupPageOpenImportToolbox => 'Open Toolbox';
+
+  @override
+  String backupPageImportToolboxOpenFailed(String url) {
+    return 'Couldn’t open the browser. Open this URL yourself: $url';
+  }
+
+  @override
+  String get backupPageToolboxImportMergeOnlyHint =>
+      'This file was converted by the official toolbox. It will be merged into your existing data and will not replace chats or assistants already on this device.';
 
   @override
   String get backupPageNotSupportedYet => 'Not supported yet';
@@ -2787,7 +2871,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupPageCherryStudioUnsupportedBackupVersion(String version) {
-    return 'This backup uses Cherry Studio format version $version, which Nova cannot import yet. Export from Cherry Studio v1 instead, or wait for a Nova update that supports Cherry Studio v2 backups.';
+    return 'This is a Cherry Studio 2.x backup (format version $version) and can’t be imported in the app directly. Convert it with the official toolbox into a Nova backup, then use Import Backup File and choose Merge. Conversion happens in your browser; the file is not uploaded.';
+  }
+
+  @override
+  String backupPageChatboxUnsupportedBackupVersion(String version) {
+    return 'This is a newer Chatbox backup (format version $version) and can’t be imported in the app directly. Convert it with the official toolbox into a Nova backup, then use Import Backup File and choose Merge. Conversion happens in your browser; the file is not uploaded.';
   }
 
   @override
@@ -3554,6 +3643,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get messageExportSheetShowThinkingAndToolCards =>
       'Show Deep Thinking and tool cards';
+
+  @override
+  String get messageExportSheetExpandAllSteps => 'Expand all steps';
 
   @override
   String get messageExportSheetShowThinkingContent => 'Show thinking content';
@@ -4739,6 +4831,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Send http(s) image links as-is; when off, remote links are dropped and only local images are sent';
 
   @override
+  String get modelSpecFormResponseSpeedTiers => 'Response speed tiers';
+
+  @override
+  String get modelSpecFormResponseSpeedTiersSubtitle =>
+      'Customize which acceleration tiers this model offers in chats. Clear both to offer only Standard.';
+
+  @override
   String get modelSpecFormPromptCacheControl => 'Prompt cache marker';
 
   @override
@@ -4953,6 +5052,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providerDetailPageClaudePromptCachingTtl1h => '1 hour';
 
   @override
+  String get providerBalanceAutoRefresh => 'Automatic balance refresh';
+
+  @override
+  String get providerBalanceScopeProvider => 'This provider';
+
+  @override
+  String get providerBalanceScopeGlobal => 'Global defaults';
+
+  @override
+  String get providerBalanceInterval => 'Timed refresh';
+
+  @override
+  String get providerBalanceRefreshOnReply => 'Refresh after replies';
+
+  @override
+  String providerBalanceFollowDefault(String value) {
+    return 'Default · $value';
+  }
+
+  @override
+  String get providerBalanceRefreshOff => 'Off';
+
+  @override
+  String get providerBalanceRefreshOn => 'On';
+
+  @override
+  String providerBalanceRefreshMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get providerBalanceRefreshHour => '1 hour';
+
+  @override
+  String get providerBalanceCustomInterval => 'Custom interval…';
+
+  @override
+  String get providerBalanceIntervalMinutes => 'Interval in minutes';
+
+  @override
+  String get providerBalanceRefreshNow => 'Refresh balance now';
+
+  @override
+  String providerBalanceLastUpdated(String date, String time) {
+    return 'Last updated $date at $time';
+  }
+
+  @override
   String get providerDetailPageBalanceTitle => 'Account Balance';
 
   @override
@@ -4986,11 +5139,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providerDetailPageBalanceQuerying => 'Checking...';
 
   @override
-  String get providerDetailPageBalanceResetDefaultsButton => 'Reset';
+  String get providerDetailPageBalanceResetDefaultsButton =>
+      'Restore default balance settings';
 
   @override
-  String get providerDetailPageBalanceResetDefaultsTooltip =>
-      'Reset balance settings';
+  String get providerDetailPageBalanceResetConfirmMessage =>
+      'This will replace this provider’s custom balance request settings, restore the default state of its balance switch, and make automatic refresh follow the global settings.';
+
+  @override
+  String get providerDetailPageBalanceResetConfirmButton => 'Restore defaults';
 
   @override
   String providerDetailPageBalanceResult(String value) {
@@ -5346,6 +5503,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providerDetailPageModelsTitle => 'Models';
 
   @override
+  String get providerDetailPageReorderModels => 'Reorder models';
+
+  @override
   String get providerModelsGetButton => 'Get';
 
   @override
@@ -5477,6 +5637,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get miniMapScrollToBottomTooltip => 'Scroll to bottom';
+
+  @override
+  String get miniMapSearchHint => 'Search minimap';
+
+  @override
+  String miniMapSearchMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches',
+      one: '1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get miniMapSearchNoResults => 'No matching messages';
+
+  @override
+  String get miniMapSearchFailed => 'Couldn’t search messages';
 
   @override
   String get conversationFindHint => 'Find';
@@ -5611,10 +5791,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'Region (optional, default: us-en)';
 
   @override
+  String get searchServicesFourGetUrlInvalid =>
+      'Enter an HTTP or HTTPS base URL.';
+
+  @override
+  String get searchServicesFourGetScraperOptional =>
+      'Upstream engine (optional)';
+
+  @override
+  String get searchServicesFourGetPassOptional => 'Pass cookie (optional)';
+
+  @override
+  String get searchServicesFourGetPassHelp =>
+      'If the instance requires a CAPTCHA, complete it and paste the value of the pass cookie.';
+
+  @override
   String get searchServiceEditorProviderTypeTitle => 'Search provider';
 
   @override
   String get searchServiceEditorConfigurationTitle => 'Configuration';
+
+  @override
+  String get searchServiceEditorChangeIcon => 'Change icon';
+
+  @override
+  String get searchServiceEditorIconFailed =>
+      'Could not use this icon. Choose another image or icon.';
 
   @override
   String get searchServiceEditorNoConfiguration =>
@@ -6172,6 +6374,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get displaySettingsPageAutoSwitchTopicsTitle =>
       'Auto switch to Topics';
+
+  @override
+  String get desktopDisplaySettingsFullWidthChatTitle => 'Full-width chat';
+
+  @override
+  String get desktopDisplaySettingsFullWidthChatSubtitle =>
+      'Expand messages and the input box to fill the chat area.';
 
   @override
   String get desktopDisplaySettingsTopicPositionTitle => 'Topic position';
@@ -7012,6 +7221,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Privacy-respecting metasearch engine. Self-hosted instance required; no tracking.';
 
   @override
+  String get searchProviderFourGetDescription =>
+      'Web search through a public or self-hosted 4get instance with the API enabled.';
+
+  @override
   String get searchProviderTavilyDescription =>
       'AI search API optimized for LLMs. Provides high-quality, relevant results.';
 
@@ -7051,6 +7264,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchServiceNameSearXNG => 'SearXNG';
+
+  @override
+  String get searchServiceNameFourGet => '4get';
 
   @override
   String get searchServiceNameLinkUp => 'LinkUp';
@@ -7170,6 +7386,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get searchProviderYouDescription =>
       'You.com Search API. Returns web and news results with highlights or snippets.';
+
+  @override
+  String get searchServiceNameKeenable => 'Keenable';
+
+  @override
+  String get searchProviderKeenableDescription =>
+      'Keenable Search. An API key is optional; without one, requests use the public endpoint.';
 
   @override
   String get searchServicesDialogContentMode => 'Content mode';
@@ -10022,6 +10245,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Blank lines break an assistant reply into one bubble per paragraph';
 
   @override
+  String get messageStyleSettingsPageCustomizeThinkingToolCards =>
+      'Customize thinking and tool cards';
+
+  @override
+  String get messageStyleSettingsPageCustomizeThinkingToolCardsSubtitle =>
+      'Give thinking and tool calls their own appearance';
+
+  @override
   String get messageStyleSettingsPageStyleFrostedSubtitle =>
       'Translucent frosted glass';
 
@@ -10073,8 +10304,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageStyleSettingsPageRoleAssistant => 'Assistant';
 
   @override
+  String get messageStyleSettingsPageRoleThinkingTool => 'Cards';
+
+  @override
   String get messageStyleSettingsPageRoleAssistantHint =>
-      'Assistant settings also apply to thinking, tool-call, and translation cards.';
+      'Translation cards follow the assistant style. Thinking and tool cards follow it by default.';
 
   @override
   String get localSnapshotSectionTitle => 'Local Copies';
@@ -12115,7 +12349,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceToolHelpViewImage =>
-      'Let the model inspect an image from the workspace.';
+      'Let the model inspect workspace images or images at public URLs.';
 
   @override
   String get workspaceToolHelpWrite =>
@@ -12223,6 +12457,38 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get incomingShareMoveFailed =>
       'Could not switch conversations. Your draft has been kept.';
+
+  @override
+  String attachmentEncodingUnrecognized(String name) {
+    return 'Couldn’t recognize the text encoding of “$name”. Save it as UTF-8 and send it again.';
+  }
+
+  @override
+  String get attachmentEncodingUnrecognizedShort => 'Encoding unrecognized';
+
+  @override
+  String attachmentNotText(String name) {
+    return '“$name” isn’t a text file, so it can’t be used here.';
+  }
+
+  @override
+  String get attachmentNotTextShort => 'Not a text file';
+
+  @override
+  String attachmentTruncatedNotice(int count) {
+    return 'This file is too large, so only the first $count characters were read. Split it and send again if you need the rest.';
+  }
+
+  @override
+  String get attachmentTruncatedCard => 'Only the beginning will be sent';
+
+  @override
+  String attachmentDocumentTooLarge(String name) {
+    return '“$name” is too large to read in a regular chat.';
+  }
+
+  @override
+  String get attachmentDocumentTooLargeShort => 'File too large';
 
   @override
   String attachmentRequiresWorkspace(String name) {
@@ -15402,7 +15668,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compressOverSnack =>
-      'The summary is still too long and would exceed the limit, so it wasn’t used. Compress again, or switch to a model with a larger context.';
+      'The result may exceed the chat model’s window. You can review and apply the summary.';
 
   @override
   String get contextSummaryHint =>
@@ -16482,6 +16748,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageContextOmitted => 'Not included';
 
   @override
+  String get imageContextExclude => 'Exclude from context';
+
+  @override
+  String get imageContextRestore => 'Remove exclusion';
+
+  @override
+  String get imageContextExcluded => 'Excluded by you';
+
+  @override
+  String get imageContextExcludedWithOriginal => 'Original image excluded';
+
+  @override
   String get imageContextPin => 'Pin image';
 
   @override
@@ -16507,7 +16785,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imageContextActionsHint =>
-      'Pin to prioritize an image, or add it to the composer again.';
+      'Exclude individual images, pin them for priority, or add them to the composer again.';
 
   @override
   String get imageContextEmptyDescription =>
@@ -16721,21 +16999,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compressionTrigger => 'Start at';
 
   @override
-  String get compressionTarget => 'Compress to';
+  String get compressionTarget => 'Aim for';
 
   @override
-  String get compressionWindow => 'Summary model capacity';
+  String get compressionWindow => 'Auto compression planning window';
 
   @override
-  String get compressionRequests => 'Maximum requests';
-
-  @override
-  String get compressionReference =>
-      'Reference world books and historical memory';
+  String get compressionReference => 'Use background references';
 
   @override
   String get compressionReferenceHint =>
-      'World books are matched only against the history being compressed, using memory snapshots from that time. This is only to explain names and rules — it doesn’t mean those events happened, or that a character already knows them.';
+      'The summary can draw on the assistant’s system prompt, world book entries matched to this part of the chat, and memories saved at the time. The chat history establishes what happened and what each character knows.';
+
+  @override
+  String get compressionInstructionInjections =>
+      'Use instruction injections as references';
+
+  @override
+  String get compressionInstructionInjectionsHint =>
+      'Send the instruction cards enabled for this chat to the summary model as background references.';
 
   @override
   String get compressionToolReferences =>
@@ -16793,16 +17075,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get compressionBudgetError =>
-      'This would take more model requests than the current limit allows, so the context is unchanged. Raise Maximum requests, or switch to a model with a larger context.';
-
-  @override
   String get compressionIncomplete =>
       'The summary was cut off or refused, and the context is unchanged. Raise the output limit, or try a different model.';
 
   @override
-  String get compressionReferenceTooLarge =>
-      'Reference material already fills this model’s capacity, leaving no room for the summary. Use fewer references, or switch to a model with a larger context.';
+  String get compressionProviderContextRejected =>
+      'The provider reported that the request was too large. Try a model with a larger context.';
 
   @override
   String get compressionReferenceChanged =>
@@ -16810,7 +17088,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compressionTargetNotReached =>
-      'Even after compression, usage would still be above the automatic starting point, so the original context was kept. Shorten the summary, or raise Start at.';
+      'The result is estimated to use at least as much context as the original. You can review and shorten the summary.';
 
   @override
   String get compressionTemplateMissing =>
@@ -16899,8 +17177,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Compress once, then retry the reply that failed';
 
   @override
-  String compressionPlannedCalls(int count, int limit) {
-    return 'Estimated $count request(s) · limit $limit, including retries';
+  String compressionPlannedCalls(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'About $count requests',
+      one: 'About 1 request',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -16994,9 +17278,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compressionTurnUnit => 'turns';
 
   @override
-  String get compressionCallUnit => 'calls';
-
-  @override
   String get compressionRequestTimeout => 'Compression request timeout';
 
   @override
@@ -17019,10 +17300,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compressionAdvancedHint =>
-      'References, whether to look back at originals, and the request limit';
+      'Background references, original history, and planning estimates';
 
   @override
   String get compressionAutomaticWindow => 'Auto';
+
+  @override
+  String compressionSummaryWindowEstimate(String tokens, String source) {
+    return 'Summary model window · $tokens tokens · $source';
+  }
 
   @override
   String get compressionAutoOffHint => 'Compress manually whenever you need.';
@@ -17066,7 +17352,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compressionAutoKeepHint =>
-      'Automatic compression always keeps recent originals, regardless of the range you pick for a manual run. The turn count is shared with manual compression.';
+      'Automatic compression keeps recent turns when there is room. It can summarize additional older turns and always protects the current request.';
 
   @override
   String get requestBudgetTitle => 'Image & request budgets';
@@ -17211,6 +17497,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageDisplayTurkish => 'Turkish';
+
+  @override
+  String get languageDisplayBangla => 'Bangla';
 
   @override
   String sideDrawerDeleteConfirmContent(String title) {
@@ -17461,8 +17750,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your messages from parts compressed earlier can be included too.';
 
   @override
-  String compressionCarryPreview(int count, String tokens) {
-    return 'Will send $count · about $tokens tokens';
+  String compressionCarryPreview(int count, int replyCount, String tokens) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count user messages',
+      one: '1 user message',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      replyCount,
+      locale: localeName,
+      other: '$replyCount replies',
+      one: '1 reply',
+    );
+    return '$_temp0 · $_temp1 · about $tokens tokens';
   }
 
   @override
@@ -17654,6 +17955,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compressionCarryListTitle => 'Message preview';
 
   @override
+  String get compressionCarrySelectAllReplies => 'Select all replies';
+
+  @override
+  String get compressionCarryDeselectAllReplies => 'Deselect all replies';
+
+  @override
+  String get compressionCarryPairNotFit =>
+      'This message and its reply exceed the remaining budget. Both will be left out.';
+
+  @override
   String compressionCarryImageCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -17833,4 +18144,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupMacKeychainAccessDenied =>
       'macOS denied access to the backup password. If a system prompt appears, allow Nova to access it. You can also check the default keychain and the password item’s permissions in Keychain Access.';
+
+  @override
+  String get worldBookGroupActions => 'Group actions';
+
+  @override
+  String get worldBookGroupLabel => 'Group';
+
+  @override
+  String get worldBookOrder => 'Arrange injection order';
+
+  @override
+  String worldBookGroupSelectedBooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books selected',
+      one: '1 book selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get worldBookGroupUngrouped => 'Ungrouped';
+
+  @override
+  String get worldBookGroupNew => 'New group';
+
+  @override
+  String get worldBookGroupName => 'Group name';
+
+  @override
+  String get worldBookGroupNameInvalid => 'Enter a unique group name.';
+
+  @override
+  String get worldBookGroupRename => 'Rename group';
+
+  @override
+  String get worldBookGroupDelete => 'Delete group';
+
+  @override
+  String worldBookGroupDeleteMessage(String group) {
+    return 'Books in “$group” will move to Ungrouped.';
+  }
+
+  @override
+  String get worldBookGroupMove => 'Move to group';
+
+  @override
+  String get worldBookGroupSelectBooks => 'Select World Books';
+
+  @override
+  String get worldBookGroupSaveFailed =>
+      'Could not save your changes. Try again.';
+
+  @override
+  String get worldBookGroupSelectAll => 'Select all in group';
+
+  @override
+  String get worldBookGroupClearSelection => 'Clear group selection';
 }

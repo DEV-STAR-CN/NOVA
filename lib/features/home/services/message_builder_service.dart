@@ -8,7 +8,6 @@ import '../../../utils/utf16_safe_cut.dart';
 import '../../chat/utils/thinking_tag_parser.dart';
 import 'package:Kelivo/core/providers/external_mounts_provider.dart';
 import 'dart:convert';
-import 'dart:io';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
@@ -29,7 +28,6 @@ import '../../../core/providers/user_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/document_text_extractor.dart';
 import '../../../utils/mcp_structured_image.dart';
-import '../../../utils/sandbox_path_resolver.dart';
 import '../../../core/services/chat/prompt_transformer.dart';
 import '../../../core/services/logging/context_log_models.dart';
 import '../../../core/services/memory/memory_block_builder.dart';
@@ -166,7 +164,8 @@ class MessageBuilderService {
     this.ocrHandler,
     this.ocrPrefetch,
     this.providerArtifactLookup,
-  });
+    DocumentExtractionCache? documentCache,
+  }) : documentCache = documentCache ?? DocumentExtractionCache();
 
   final ChatService chatService;
 
@@ -220,10 +219,7 @@ class MessageBuilderService {
     return providerArtifactLookup?.call(message, kind);
   }
 
-  /// Cache for document text extraction to avoid re-reading files on every message
-  /// Keyed by path, validated with (modified + size) to avoid stale reuse.
-  final Map<String, _DocTextCacheEntry> _docTextCache =
-      <String, _DocTextCacheEntry>{};
+  final DocumentExtractionCache documentCache;
 
   /// Read-only, bounded context for a result that will be published later.
   /// In particular, World Book timers and prompt/memory receipts are not written.
@@ -384,6 +380,7 @@ class MessageBuilderService {
     required List<ChatMessage> messages,
     required Map<String, int> versionSelections,
     required Conversation? currentConversation,
+    Set<String> imageFilteredRevisions = const {},
     bool includeToolMessages = false,
     bool preserveToolTurns = false,
     ResponsesReplayScope? responsesScope,
@@ -397,11 +394,15 @@ class MessageBuilderService {
     void identify(Map<String, dynamic> message, String id) {
       message[imageContextOwnerKey] = id;
       if (message['role'] == 'tool') {
-        message['metadata'] = <String, dynamic>{
+        final metadata = <String, dynamic>{
           ...?(message['metadata'] as Map?)?.cast<String, dynamic>(),
           imageContextOwnerKey: id,
-          '_kelivo_image_call': message['tool_call_id'],
         };
+        metadata.putIfAbsent(
+          imageContextCallKey,
+          () => message['tool_call_id'],
+        );
+        message['metadata'] = metadata;
       }
     }
 
@@ -663,6 +664,7 @@ class MessageBuilderService {
           (plainClaudeTurn?.isEmpty ?? true) &&
           !hasClaudeToolTurn &&
           mediaRefs.isEmpty &&
+          !imageFilteredRevisions.contains(m.id) &&
           !_hasUsableAttachmentPart(m)) {
         continue;
       }
@@ -1063,7 +1065,7 @@ class MessageBuilderService {
       final mediaPaths = <String>{};
       for (final document in parsed.documents) {
         final mime = _effectiveAttachmentMime(document);
-        if (nativePdfInput && isPdfMime(mime)) continue;
+        if (isImageMime(mime) || (nativePdfInput && isPdfMime(mime))) continue;
         if (isVideoMime(mime) || isAudioMime(mime)) {
           final path = document.path.trim();
           if (path.isNotEmpty) mediaPaths.add(path);
@@ -1113,20 +1115,21 @@ class MessageBuilderService {
     Assistant? assistant, {
     Conversation? conversation,
     List<ChatMessage>? sourceMessages,
+    Set<String> imageFilteredRevisions = const {},
     bool sandboxDataFiles = false,
     bool nativePdfInput = false,
     bool previewOnly = false,
     Map<String, AttachmentInfo> workspaceAttachments = const {},
     bool useWorkspaceForDocuments = true,
   }) async {
-    late final quoteMarker = lookupAppLocalizations(
+    late final l10n = lookupAppLocalizations(
       basicLocaleListResolution(
         settings.isFollowingSystemLocale
             ? WidgetsBinding.instance.platformDispatcher.locales
             : [settings.appLocale],
         AppLocalizations.supportedLocales,
       ),
-    ).selectionQuoteMarker;
+    );
     final bool ocrActive =
         settings.ocrEnabled &&
         settings.ocrModelProvider != null &&
@@ -1191,9 +1194,10 @@ class MessageBuilderService {
           if (!nativePdfRevisionIds.contains(entry.key)) entry.key: entry.value,
     };
 
-    // Prefetch OCR only for messages that still need generation (no freeze yet).
+    // Filtered frozen prompts may reuse per-image OCR even in a preview.
     OcrPrepareSession? ocrSession;
-    if (!previewOnly && ocrActive && ocrPrefetch != null) {
+    if (ocrPrefetch != null &&
+        ((!previewOnly && ocrActive) || imageFilteredRevisions.isNotEmpty)) {
       final revisionIds = <String>[];
       final allImagePaths = <String>{};
       for (final message in apiMessages) {
@@ -1201,7 +1205,15 @@ class MessageBuilderService {
         final revisionId = (message[internalRevisionIdKey] ?? '')
             .toString()
             .trim();
-        if (frozenPrompts.containsKey(revisionId)) continue;
+        final frozen = frozenPrompts[revisionId];
+        if (frozen != null) {
+          if (!imageFilteredRevisions.contains(revisionId) ||
+              !OcrService.hasOcrBlock(frozen.payload)) {
+            continue;
+          }
+        } else if (previewOnly || !ocrActive) {
+          continue;
+        }
         final revisionForParse = revisionId;
         final chatForParse = _resolveChatMessage(
           revisionId: revisionForParse,
@@ -1241,55 +1253,6 @@ class MessageBuilderService {
         } catch (_) {
           ocrSession = null;
         }
-      }
-    }
-
-    Future<String?> readDocument(DocumentAttachment d) async {
-      if (previewOnly) return null;
-      // Resolve once so cache key and extractor share the same absolute path.
-      // null means rejected (UNC/SMB) — never fall back to the raw path.
-      final resolvedPath = SandboxPathResolver.resolveForIo(d.path);
-      if (resolvedPath == null) return null;
-      // Use file stat to detect content changes without hashing.
-      FileStat? stat;
-      try {
-        stat = await File(resolvedPath).stat();
-      } catch (_) {
-        stat = null;
-      }
-      if (stat != null) {
-        final cached = _docTextCache[resolvedPath];
-        if (cached != null &&
-            cached.modifiedMs == stat.modified.millisecondsSinceEpoch &&
-            cached.size == stat.size) {
-          return cached.text;
-        }
-      }
-      try {
-        final text = await DocumentTextExtractor.extractResolved(
-          path: resolvedPath,
-          mime: _effectiveAttachmentMime(d),
-        );
-        // Cache only when stat is available; otherwise avoid staleness.
-        if (stat != null) {
-          _docTextCache[resolvedPath] = _DocTextCacheEntry(
-            text: text,
-            modifiedMs: stat.modified.millisecondsSinceEpoch,
-            size: stat.size,
-          );
-        }
-        return text;
-      } on AttachmentRequiresWorkspace {
-        throw AttachmentRequiresWorkspace(d.fileName);
-      } catch (_) {
-        if (stat != null) {
-          _docTextCache[resolvedPath] = _DocTextCacheEntry(
-            text: null,
-            modifiedMs: stat.modified.millisecondsSinceEpoch,
-            size: stat.size,
-          );
-        }
-        return null;
       }
     }
 
@@ -1464,17 +1427,51 @@ class MessageBuilderService {
         lastUserImagePaths = List<String>.of(parsedUser.imagePaths);
       }
 
-      // Reuse only the frozen prompts retained for this request.
+      final canRunOcr = !previewOnly && ocrActive && ocrHandler != null;
+      Future<String?> describeImages({bool cacheOnly = false}) async {
+        final targets = {
+          for (final path in parsedUser.imagePaths.map((p) => p.trim()))
+            if (path.isNotEmpty &&
+                !videoPaths.contains(path) &&
+                !audioPaths.contains(path))
+              path,
+        };
+        if (targets.isEmpty) return '';
+        if (cacheOnly) {
+          return ocrSession?.cachedTextForPaths(targets, revisionId);
+        }
+        return ocrHandler!(
+          targets.toList(),
+          revisionId: revisionId.isEmpty ? null : revisionId,
+          session: ocrSession,
+          requestId: conversation?.id,
+        );
+      }
+
+      String wrapOcr(String text) =>
+          (ocrTextWrapper ?? OcrService.formatOcrBlock)(text);
+
+      // Reuse the frozen text and replace only its OCR for filtered requests.
       final existing = frozenPrompts[revisionId];
       if (existing != null) {
-        final sendPayload = _legacyAwareFrozenPayload(
+        var sendPayload = _legacyAwareFrozenPayload(
           payload: existing.payload,
           carriesMemorySnapshot: existing.carriesMemorySnapshot,
           settings: settings,
         );
-        apiMessages[i]['content'] = sendPayload;
         final carriesSnapshot =
             existing.carriesMemorySnapshot && sendPayload == existing.payload;
+        if (imageFilteredRevisions.contains(revisionId) &&
+            OcrService.hasOcrBlock(sendPayload)) {
+          final text = await describeImages(cacheOnly: !canRunOcr);
+          sendPayload = OcrService.replaceOcrBlocks(
+            sendPayload,
+            text == null || text.trim().isEmpty
+                ? ''
+                : wrapOcr(text).trimRight(),
+          );
+        }
+        apiMessages[i]['content'] = sendPayload;
         if (carriesSnapshot) snapshotRevisionIds.add(revisionId);
         _tagFrozenUserPrompt(
           apiMessages[i],
@@ -1488,7 +1485,7 @@ class MessageBuilderService {
       final replacedUserText = applyAssistantRegexes(
         parsedUser.quotes.isEmpty
             ? parsedUser.text
-            : parsedUser.quotedText(quoteMarker),
+            : parsedUser.quotedText(l10n.selectionQuoteMarker),
         assistant: assistant,
         scope: AssistantRegexScope.user,
         target: AssistantRegexTransformTarget.send,
@@ -1503,63 +1500,69 @@ class MessageBuilderService {
           : '$frozenUi\n\n$ordinaryUser';
 
       final filePrompts = StringBuffer();
-      var leftToSandbox = false;
+      var canFreezeDocuments = true;
       for (final d in parsedUser.documents) {
         final effectiveMime = _effectiveAttachmentMime(d);
         if (nativePdfInput && isPdfMime(effectiveMime)) continue;
         if (useWorkspaceForDocuments &&
             workspaceAttachments.containsKey(d.path)) {
-          leftToSandbox = true;
+          canFreezeDocuments = false;
           continue;
         }
-        if (isVideoMime(effectiveMime) || isAudioMime(effectiveMime)) {
+        if (isImageMime(effectiveMime) ||
+            isVideoMime(effectiveMime) ||
+            isAudioMime(effectiveMime)) {
           continue;
         }
         if (sandboxDataFiles &&
             isSandboxDataFile(fileName: d.fileName, mime: effectiveMime)) {
-          leftToSandbox = true;
+          canFreezeDocuments = false;
           continue;
         }
-        final text = await readDocument(d);
-        if (text == null || text.trim().isEmpty) continue;
+        if (previewOnly) continue;
+        final DocumentText result;
+        try {
+          result = await documentCache.read(d);
+        } on AttachmentReadError catch (error) {
+          if (error.problem != AttachmentProblem.missing || i == lastUserIdx) {
+            rethrow;
+          }
+          // An expired historical source cannot block new messages. Leave the
+          // prompt unfrozen so restoring the file can restore its contents.
+          canFreezeDocuments = false;
+          continue;
+        }
+        final hasText = result.text.trim().isNotEmpty;
+        if (!hasText && !result.truncated) continue;
         filePrompts.writeln('## user sent a file: ${d.fileName}');
-        filePrompts.writeln('<content>');
-        filePrompts.writeln('```');
-        filePrompts.writeln(text);
-        filePrompts.writeln('```');
-        filePrompts.writeln('</content>');
+        if (hasText) {
+          filePrompts.writeln('<content>');
+          filePrompts.writeln('```');
+          filePrompts.writeln(result.text);
+          filePrompts.writeln('```');
+          filePrompts.writeln('</content>');
+        }
+        if (result.truncated) {
+          filePrompts.writeln(l10n.attachmentTruncatedNotice(result.count));
+        }
         filePrompts.writeln();
       }
 
       String merged = (filePrompts.toString() + cleanedUser).trim();
-      var canFreezePrompt = !previewOnly && !leftToSandbox && !hasNativePdf;
+      // Image exclusions are reversible. A prompt built from only some of a
+      // revision's images must never replace its original text or OCR.
+      var canFreezePrompt =
+          !previewOnly &&
+          canFreezeDocuments &&
+          !hasNativePdf &&
+          !imageFilteredRevisions.contains(revisionId);
 
-      if (!previewOnly && ocrActive && ocrHandler != null) {
-        final ocrTargets = parsedUser.imagePaths
-            .map((p) => p.trim())
-            .where(
-              (p) =>
-                  p.isNotEmpty &&
-                  !videoPaths.contains(p) &&
-                  !audioPaths.contains(p),
-            )
-            .toSet()
-            .toList();
-        if (ocrTargets.isNotEmpty) {
-          final ocrText = await ocrHandler!(
-            ocrTargets,
-            revisionId: revisionId.isEmpty ? null : revisionId,
-            session: ocrSession,
-            requestId: conversation?.id,
-          );
-          if (ocrText == null) {
-            canFreezePrompt = false;
-          } else if (ocrText.trim().isNotEmpty) {
-            final wrapped = ocrTextWrapper != null
-                ? ocrTextWrapper!(ocrText)
-                : _defaultWrapOcrBlock(ocrText);
-            merged = (wrapped + merged).trim();
-          }
+      if (canRunOcr) {
+        final ocrText = await describeImages();
+        if (ocrText == null) {
+          canFreezePrompt = false;
+        } else if (ocrText.trim().isNotEmpty) {
+          merged = (wrapOcr(ocrText) + merged).trim();
         }
       }
 
@@ -1626,6 +1629,20 @@ class MessageBuilderService {
       message['content'] = body.isEmpty
           ? entry.value
           : '$body\n\n${entry.value}';
+    }
+
+    for (final message in apiMessages) {
+      if (imageFilteredRevisions.contains(message[imageContextOwnerKey]) &&
+          message['content'] == '' &&
+          message[internalMediaPathsKey] == null &&
+          message[multimodalInternalDocumentPathsKey] == null) {
+        message['content'] = excludedImageContextText;
+        ContextSegmentTags.replaceWithSingle(
+          message,
+          source: ContextSource.chatHistory,
+          length: excludedImageContextText.length,
+        );
+      }
     }
 
     return lastUserImagePaths ?? <String>[];
@@ -2062,19 +2079,6 @@ class MessageBuilderService {
       persistHash: true,
       snapshotKind: 'full',
     );
-  }
-
-  /// Default OCR text wrapper
-  String _defaultWrapOcrBlock(String ocrText) {
-    final buf = StringBuffer();
-    buf.writeln(
-      "The image_file_ocr tag contains a description of an image that the user uploaded to you, not the user's prompt.",
-    );
-    buf.writeln('<image_file_ocr>');
-    buf.writeln(ocrText.trim());
-    buf.writeln('</image_file_ocr>');
-    buf.writeln();
-    return buf.toString();
   }
 
   /// Inject system prompt into apiMessages.
@@ -2782,16 +2786,4 @@ class MessageBuilderService {
       return false;
     }
   }
-}
-
-class _DocTextCacheEntry {
-  const _DocTextCacheEntry({
-    required this.text,
-    required this.modifiedMs,
-    required this.size,
-  });
-
-  final String? text;
-  final int modifiedMs;
-  final int size;
 }

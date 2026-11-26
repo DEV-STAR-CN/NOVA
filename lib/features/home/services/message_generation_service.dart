@@ -5,6 +5,7 @@ import '../../../core/models/carried_original.dart';
 import '../../../core/services/api/native_compaction_context.dart';
 import '../../../core/services/api/providers/zhipu_layout_parsing.dart';
 import '../../../core/models/context_operation.dart';
+import '../../../core/models/image_context.dart';
 import '../../../core/services/api/request_image_context.dart';
 import '../../intelligent_ui/host/ui_context_submission.dart';
 import 'package:Kelivo/core/providers/external_mounts_provider.dart';
@@ -184,6 +185,7 @@ class MessageGenerationService {
     required String? assistantId,
     required String providerKey,
     required String modelId,
+    Set<String> imageFilteredRevisions = const {},
     String? requiredAttachmentMessageId,
     bool syncWorkspaceAttachments = true,
     bool persistWorldBookActivation = true,
@@ -226,6 +228,7 @@ class MessageGenerationService {
 
     final apiMessages = messageBuilderService.buildApiMessages(
       messages: messages,
+      imageFilteredRevisions: imageFilteredRevisions,
       versionSelections: versionSelections,
       currentConversation: currentConversation,
       includeToolMessages: includeToolMessages,
@@ -407,6 +410,7 @@ class MessageGenerationService {
     required String? assistantId,
     required List<ChatMessage> messages,
     required DateTime promptTime,
+    required bool includeInstructionInjections,
   }) async {
     final assistant = assistantId == null
         ? null
@@ -425,12 +429,15 @@ class MessageGenerationService {
       conversation: conversation,
       promptTime: promptTime,
     );
-    await messageBuilderService.injectInstructionPrompts(
-      apiMessages,
-      assistantId,
-      conversation: conversation,
-      conversationScoped: assistant?.allowConversationPromptInjection ?? false,
-    );
+    if (includeInstructionInjections) {
+      await messageBuilderService.injectInstructionPrompts(
+        apiMessages,
+        assistantId,
+        conversation: conversation,
+        conversationScoped:
+            assistant?.allowConversationPromptInjection ?? false,
+      );
+    }
     await messageBuilderService.injectWorldBookPrompts(
       apiMessages,
       assistantId,
@@ -538,12 +545,21 @@ class MessageGenerationService {
               ? assistant!.contextMessageSize
               : 0x7fffffff,
         );
+    final imageSettings = await chatService.imageContextSettings(
+      conversationId,
+    );
+    final excludedAttachments = RequestImageContext.withoutExcludedAttachments(
+      messages,
+      imageSettings.excluded,
+    );
+    final requestMessages = excludedAttachments.messages;
     final packed = await assembleUnprocessedRequestContext(
       fixedContextStart: fixedContextStart,
       promptTime: promptTime,
       forceResponses: forceResponses,
       applyMessageLimit: applyMessageLimit,
-      messages: messages,
+      messages: requestMessages,
+      imageFilteredRevisions: excludedAttachments.affectedRevisions,
       versionSelections: chatService.getVersionSelections(conversationId),
       currentConversation: conversation?.copyWith(truncateIndex: -1),
       settings: settings,
@@ -561,11 +577,17 @@ class MessageGenerationService {
       settings,
       assistant,
       conversation: conversation,
-      sourceMessages: messages,
+      sourceMessages: requestMessages,
+      imageFilteredRevisions: excludedAttachments.affectedRevisions,
       previewOnly: true,
       nativePdfInput: ModelSpecResolver.instance
           .spec(packed.cfg, modelId)
           .supportsPdfInput,
+    );
+    await RequestImageContext.omitExcludedMarkdownImages(
+      packed.apiMessages,
+      messages,
+      imageSettings.excluded,
     );
     final imageContext =
         ChatApiService.supportsOpenAIImagesApiRouting(packed.cfg, modelId) ||
@@ -577,6 +599,7 @@ class MessageGenerationService {
             packed,
             settings,
             modelId,
+            imageSettings: imageSettings,
           );
     if (imageContext != null) {
       await imageContext.prepareMessages(
@@ -600,7 +623,7 @@ class MessageGenerationService {
       images: imagePreview == null
           ? imageRefsFromApiMessages(
               packed.apiMessages,
-              sourceMessages: messages,
+              sourceMessages: requestMessages,
             )
           : [
               for (final image in imagePreview)
@@ -615,6 +638,7 @@ class MessageGenerationService {
     UnprocessedRequestContext packed,
     SettingsProvider settings,
     String modelId, {
+    required ImageContextSettings imageSettings,
     bool omitImages = false,
   }) async {
     final cfg = packed.cfg;
@@ -643,11 +667,12 @@ class MessageGenerationService {
             cfg.vertexAI == true &&
             modelId.toLowerCase().startsWith('claude-'));
     return RequestImageContext(
-      settings: await chatService.imageContextSettings(conversationId),
+      settings: imageSettings,
       images: await RequestImageContext.collectHistory(
         history,
         parseMarkdownImages: settings.sendMarkdownImageLinksAsImages,
         allowRemoteImages: remoteImages,
+        excluded: imageSettings.excluded,
       ),
       userTurns: RequestImageContext.userTurnsFor(history),
       inlineRemoteUsers: kind == ProviderKind.google,
@@ -715,8 +740,17 @@ class MessageGenerationService {
         assistant: assistant,
       ),
     );
+    final imageSettings = currentConversation == null
+        ? const ImageContextSettings()
+        : await chatService.imageContextSettings(currentConversation.id);
+    final excludedAttachments = RequestImageContext.withoutExcludedAttachments(
+      messages,
+      imageSettings.excluded,
+    );
+    final requestMessages = excludedAttachments.messages;
     final packed = await assembleUnprocessedRequestContext(
-      messages: messages,
+      messages: requestMessages,
+      imageFilteredRevisions: excludedAttachments.affectedRevisions,
       versionSelections: versionSelections,
       currentConversation: currentConversation,
       settings: settings,
@@ -766,7 +800,7 @@ class MessageGenerationService {
               apiMessages,
               settings,
               conversation: currentConversation,
-              sourceMessages: messages,
+              sourceMessages: requestMessages,
               sandboxDataFiles: sandboxDataFiles,
               nativePdfInput: nativePdfInput,
               workspaceAttachments: localAttachments,
@@ -785,26 +819,32 @@ class MessageGenerationService {
             settings,
             assistant,
             conversation: currentConversation,
-            sourceMessages: messages,
+            sourceMessages: requestMessages,
+            imageFilteredRevisions: excludedAttachments.affectedRevisions,
             sandboxDataFiles: sandboxDataFiles,
             nativePdfInput: nativePdfInput,
             workspaceAttachments: localAttachments,
             useWorkspaceForDocuments: hasWorkspaceFileTools,
           );
-    } on AttachmentRequiresWorkspace catch (e) {
-      if (!contextProvider.mounted) rethrow;
-      throw Exception(
-        AppLocalizations.of(
-              contextProvider,
-            )?.attachmentRequiresWorkspace(e.name) ??
-            e.toString(),
-      );
+    } on AttachmentReadError catch (e) {
+      if (resolvedWorkspace != null &&
+          !resolvedWorkspace.skillsOnly &&
+          !hasWorkspaceFileTools &&
+          e.problem != AttachmentProblem.missing) {
+        throw AttachmentReadError(AttachmentProblem.workspace, e.name);
+      }
+      rethrow;
     } finally {
       if (indicatorMessageId != null) {
         onFileProcessingFinished?.call(indicatorMessageId);
       }
     }
 
+    await RequestImageContext.omitExcludedMarkdownImages(
+      apiMessages,
+      messages,
+      imageSettings.excluded,
+    );
     RequestImageContext? imageContext;
     if (currentConversation != null &&
         (omitImages ||
@@ -816,6 +856,7 @@ class MessageGenerationService {
         packed,
         settings,
         modelId,
+        imageSettings: imageSettings,
         omitImages: omitImages,
       );
       lastUserImagePaths = await imageContext.prepareMessages(

@@ -131,6 +131,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get storageSpaceLoadFailed => '无法加载文件或检查图片使用情况，请刷新后重试。';
 
   @override
+  String get storageSpaceCopyErrorDetails => '复制错误详情';
+
+  @override
+  String get storageAttachmentChecking => '正在检查附件使用情况…';
+
+  @override
+  String get storageAttachmentCheckFailed => '无法检查附件使用情况，请刷新后重试。';
+
+  @override
+  String get storageSpaceCopyErrorFailed => '无法复制错误详情，请重试。';
+
+  @override
   String get storageSpaceTotalLabel => '已用空间';
 
   @override
@@ -2013,6 +2025,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hotkeysResetAll => '重置所有快捷键为默认';
 
   @override
+  String hotkeysShortcutInUse(String action) {
+    return '此快捷键已分配给「$action」。';
+  }
+
+  @override
+  String get hotkeysTextEditing => '文本编辑与焦点导航';
+
+  @override
   String get assistantEditTemperatureTitle => '温度';
 
   @override
@@ -2096,7 +2116,23 @@ class AppLocalizationsZh extends AppLocalizations {
       '请选择 iCloud 云盘或“我的 iPhone > Nova”之外的文件夹。Nova 文件夹会随 App 卸载而删除，本次备份尚未保存。';
 
   @override
+  String get backupPageChooseNewFile => '请使用新的文件名或选择其他文件夹保存备份。';
+
+  @override
+  String backupArchiveFileSizeLimit(String name, String limit) {
+    return '「$name」超过了备份单个文件 $limit 的大小上限。';
+  }
+
+  @override
+  String backupArchiveTotalSizeLimit(String limit) {
+    return '备份的未压缩大小超过了 $limit 的上限。';
+  }
+
+  @override
   String get backupPageFilesLabel => '文件与图片';
+
+  @override
+  String get backupPageSettingsSaveFailed => '备份设置保存失败，请重试。';
 
   @override
   String get backupPageScopeTitle => '备份与导入内容';
@@ -2215,7 +2251,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreProgressStageInstallingBackup => '正在写入备份';
 
   @override
-  String get restoreProgressStageVerifying => '正在验证';
+  String get restoreProgressStageVerifying => '正在核对已恢复的数据';
 
   @override
   String get restoreProgressStageRollingBack => '正在恢复原有数据';
@@ -2515,13 +2551,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupProgressPreparing => '准备中';
 
   @override
+  String get backupProgressScanning => '正在扫描备份文件';
+
+  @override
+  String backupProgressDiscoveredFiles(int count) {
+    return '已发现 $count 个文件';
+  }
+
+  @override
+  String get backupProgressCheckingDatabase => '正在检查数据库';
+
+  @override
+  String get backupProgressChoosingDestination => '正在选择保存位置';
+
+  @override
+  String get backupProgressSavingFile => '正在保存备份文件';
+
+  @override
+  String backupProgressElapsed(String time) {
+    return '已用时 $time';
+  }
+
+  @override
   String get backupProgressSnapshotting => '正在创建数据库快照';
 
   @override
   String get backupProgressPacking => '正在打包';
 
   @override
-  String get backupProgressVerifying => '正在校验';
+  String get backupProgressVerifying => '正在检查备份包';
 
   @override
   String get backupProgressUploading => '正在上传';
@@ -2533,13 +2591,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupProgressExtracting => '正在解压';
 
   @override
-  String get backupProgressValidating => '正在验证';
+  String get backupProgressValidating => '正在核对恢复文件';
 
   @override
   String get backupProgressReadingSettings => '正在读取设置';
 
   @override
-  String get backupProgressStaging => '正在暂存';
+  String get backupProgressStaging => '正在准备恢复文件';
 
   @override
   String get backupProgressCommitting => '正在提交';
@@ -2583,6 +2641,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupPageImportFromOtherApps => '从其他APP导入';
+
+  @override
+  String get backupPageImportFromOtherAppsSubtitle =>
+      '新版 Chatbox、Cherry Studio 2.x，以及 ChatGPT、Claude、DeepSeek、Gemini、Grok、Open WebUI、NextChat、LobeChat。在浏览器本地转换成 Nova 备份后再导入，文件不会上传。';
+
+  @override
+  String get backupPageOpenImportToolbox => '打开工具箱';
+
+  @override
+  String backupPageImportToolboxOpenFailed(String url) {
+    return '无法打开浏览器，请手动访问：$url';
+  }
+
+  @override
+  String get backupPageToolboxImportMergeOnlyHint =>
+      '这是官方工具箱转换的备份。导入会合并到现有数据，不会替换已有聊天和助手。';
 
   @override
   String get backupPageNotSupportedYet => '暂不支持';
@@ -2670,7 +2744,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String backupPageCherryStudioUnsupportedBackupVersion(String version) {
-    return '此备份使用 Cherry Studio 格式版本 $version，Nova 目前尚无法导入。请改用 Cherry Studio v1 导出备份，或等待后续版本支持 Cherry Studio v2。';
+    return '这是 Cherry Studio 2.x 备份（格式版本 $version），App 里暂时不能直接导入。请到官方工具箱转换成 Nova 备份，再回到「备份文件导入」，并选择「合并」。转换在浏览器本地完成，文件不会上传。';
+  }
+
+  @override
+  String backupPageChatboxUnsupportedBackupVersion(String version) {
+    return '这是 Chatbox 新版备份（格式版本 $version），App 里暂时不能直接导入。请到官方工具箱转换成 Nova 备份，再回到「备份文件导入」，并选择「合并」。转换在浏览器本地完成，文件不会上传。';
   }
 
   @override
@@ -3396,6 +3475,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get messageExportSheetShowThinkingAndToolCards => '显示思考卡片和工具卡片';
+
+  @override
+  String get messageExportSheetExpandAllSteps => '展开全部步骤';
 
   @override
   String get messageExportSheetShowThinkingContent => '显示思考内容';
@@ -4548,6 +4630,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '直接发送 http(s) 图片链接；关闭后丢弃远程链接，只发送本地图片';
 
   @override
+  String get modelSpecFormResponseSpeedTiers => '响应速度档位';
+
+  @override
+  String get modelSpecFormResponseSpeedTiersSubtitle =>
+      '自定义聊天中可为此模型选择的加速档位。两档均不勾选时，只提供标准档。';
+
+  @override
   String get modelSpecFormPromptCacheControl => '提示缓存标记';
 
   @override
@@ -4753,6 +4842,54 @@ class AppLocalizationsZh extends AppLocalizations {
   String get providerDetailPageClaudePromptCachingTtl1h => '1 小时';
 
   @override
+  String get providerBalanceAutoRefresh => '余额自动刷新';
+
+  @override
+  String get providerBalanceScopeProvider => '此供应商';
+
+  @override
+  String get providerBalanceScopeGlobal => '全局默认';
+
+  @override
+  String get providerBalanceInterval => '定时刷新';
+
+  @override
+  String get providerBalanceRefreshOnReply => '回复后刷新';
+
+  @override
+  String providerBalanceFollowDefault(String value) {
+    return '默认 · $value';
+  }
+
+  @override
+  String get providerBalanceRefreshOff => '关闭';
+
+  @override
+  String get providerBalanceRefreshOn => '开启';
+
+  @override
+  String providerBalanceRefreshMinutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String get providerBalanceRefreshHour => '1 小时';
+
+  @override
+  String get providerBalanceCustomInterval => '自定义间隔…';
+
+  @override
+  String get providerBalanceIntervalMinutes => '间隔分钟数';
+
+  @override
+  String get providerBalanceRefreshNow => '立即刷新余额';
+
+  @override
+  String providerBalanceLastUpdated(String date, String time) {
+    return '最后更新于 $date $time';
+  }
+
+  @override
   String get providerDetailPageBalanceTitle => '账户余额';
 
   @override
@@ -4786,10 +4923,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get providerDetailPageBalanceQuerying => '查询中...';
 
   @override
-  String get providerDetailPageBalanceResetDefaultsButton => '重置';
+  String get providerDetailPageBalanceResetDefaultsButton => '恢复默认余额设置';
 
   @override
-  String get providerDetailPageBalanceResetDefaultsTooltip => '重置余额设置';
+  String get providerDetailPageBalanceResetConfirmMessage =>
+      '这会覆盖当前供应商自定义的余额查询配置，将余额查询开关恢复为默认状态，并让自动刷新跟随全局设置。';
+
+  @override
+  String get providerDetailPageBalanceResetConfirmButton => '恢复默认';
 
   @override
   String providerDetailPageBalanceResult(String value) {
@@ -5139,6 +5280,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get providerDetailPageModelsTitle => '模型';
 
   @override
+  String get providerDetailPageReorderModels => '模型排序';
+
+  @override
   String get providerModelsGetButton => '获取';
 
   @override
@@ -5266,6 +5410,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get miniMapScrollToBottomTooltip => '滚动到底部';
+
+  @override
+  String get miniMapSearchHint => '在小地图中搜索';
+
+  @override
+  String miniMapSearchMatchCount(int count) {
+    return '$count 处';
+  }
+
+  @override
+  String get miniMapSearchNoResults => '没有匹配的消息';
+
+  @override
+  String get miniMapSearchFailed => '搜索消息失败';
 
   @override
   String get conversationFindHint => '查找';
@@ -5397,10 +5555,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchServicesEditDialogRegionOptional => '地区（可选，默认 us-en）';
 
   @override
+  String get searchServicesFourGetUrlInvalid => '请输入 HTTP 或 HTTPS 实例地址。';
+
+  @override
+  String get searchServicesFourGetScraperOptional => '上游搜索引擎（可选）';
+
+  @override
+  String get searchServicesFourGetPassOptional => 'pass Cookie（可选）';
+
+  @override
+  String get searchServicesFourGetPassHelp =>
+      '如果实例要求验证码，请完成验证并粘贴 pass Cookie 的值。';
+
+  @override
   String get searchServiceEditorProviderTypeTitle => '搜索提供商';
 
   @override
   String get searchServiceEditorConfigurationTitle => '服务配置';
+
+  @override
+  String get searchServiceEditorChangeIcon => '更换图标';
+
+  @override
+  String get searchServiceEditorIconFailed => '无法使用此图标，请另选图片或图标。';
 
   @override
   String get searchServiceEditorNoConfiguration => '此提供商无需额外配置。';
@@ -5911,6 +6088,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get displaySettingsPageAutoSwitchTopicsTitle => '自动切换话题';
+
+  @override
+  String get desktopDisplaySettingsFullWidthChatTitle => '聊天全宽显示';
+
+  @override
+  String get desktopDisplaySettingsFullWidthChatSubtitle =>
+      '让消息区和输入框随聊天栏的可用宽度展开。';
 
   @override
   String get desktopDisplaySettingsTopicPositionTitle => '话题位置';
@@ -6712,6 +6896,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchProviderSearXNGDescription => '注重隐私的元搜索引擎。需自建实例，无跟踪。';
 
   @override
+  String get searchProviderFourGetDescription =>
+      '通过已启用 API 的公开或自建 4get 实例搜索网页。';
+
+  @override
   String get searchProviderTavilyDescription =>
       '为大型语言模型（LLMs）优化的 AI 搜索 API，提供高质量、相关的搜索结果。';
 
@@ -6750,6 +6938,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get searchServiceNameSearXNG => 'SearXNG';
+
+  @override
+  String get searchServiceNameFourGet => '4get';
 
   @override
   String get searchServiceNameLinkUp => 'LinkUp';
@@ -6867,6 +7058,13 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get searchProviderYouDescription =>
       'You.com 搜索 API。返回网页与新闻结果，支持 Highlights 或 Snippets。';
+
+  @override
+  String get searchServiceNameKeenable => 'Keenable';
+
+  @override
+  String get searchProviderKeenableDescription =>
+      'Keenable 搜索。API Key 可选，不填则使用公开搜索端点。';
 
   @override
   String get searchServicesDialogContentMode => '内容模式';
@@ -9590,6 +9788,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '助手回复遇到空行时拆分，每段单独一个气泡';
 
   @override
+  String get messageStyleSettingsPageCustomizeThinkingToolCards => '自定义思考与工具卡片';
+
+  @override
+  String get messageStyleSettingsPageCustomizeThinkingToolCardsSubtitle =>
+      '为思考与工具调用单独设置卡片外观';
+
+  @override
   String get messageStyleSettingsPageStyleFrostedSubtitle => '半透明毛玻璃';
 
   @override
@@ -9638,8 +9843,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get messageStyleSettingsPageRoleAssistant => '助手';
 
   @override
+  String get messageStyleSettingsPageRoleThinkingTool => '思考与工具';
+
+  @override
   String get messageStyleSettingsPageRoleAssistantHint =>
-      '助手设定同时作用于思考、工具调用和翻译卡片。';
+      '翻译卡片跟随助手样式，思考与工具卡片默认也跟随助手样式。';
 
   @override
   String get localSnapshotSectionTitle => '本地副本';
@@ -11577,7 +11785,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceToolHelpRead => '按行读取文件内容，支持分页。';
 
   @override
-  String get workspaceToolHelpViewImage => '让模型查看工作区中的图片内容。';
+  String get workspaceToolHelpViewImage => '让模型查看工作区图片或公网链接中的图片。';
 
   @override
   String get workspaceToolHelpWrite => '创建文件或覆盖文件内容。';
@@ -11675,6 +11883,38 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get incomingShareMoveFailed => '无法切换对话，草稿已保留。';
+
+  @override
+  String attachmentEncodingUnrecognized(String name) {
+    return '「$name」无法识别这个文本的编码，可以另存为 UTF-8 后重发';
+  }
+
+  @override
+  String get attachmentEncodingUnrecognizedShort => '无法识别编码';
+
+  @override
+  String attachmentNotText(String name) {
+    return '「$name」这个文件不是文本，暂不支持';
+  }
+
+  @override
+  String get attachmentNotTextShort => '不是文本';
+
+  @override
+  String attachmentTruncatedNotice(int count) {
+    return '文件过大，只读取了前 $count 字，建议拆分后再发送';
+  }
+
+  @override
+  String get attachmentTruncatedCard => '将只发送开头';
+
+  @override
+  String attachmentDocumentTooLarge(String name) {
+    return '「$name」文件过大，无法在普通对话中读取';
+  }
+
+  @override
+  String get attachmentDocumentTooLargeShort => '文件过大';
 
   @override
   String attachmentRequiresWorkspace(String name) {
@@ -14611,7 +14851,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get compressOverSnack => '摘要还是太长，发给模型会超限，所以没有采用。可以再压一次，或换一个上下文更大的模型。';
+  String get compressOverSnack => '压缩后的上下文可能超过聊天模型的窗口。可以查看摘要并确认采用。';
 
   @override
   String get contextSummaryHint =>
@@ -15630,6 +15870,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get imageContextOmitted => '本轮不发送';
 
   @override
+  String get imageContextExclude => '从上下文排除';
+
+  @override
+  String get imageContextRestore => '取消排除';
+
+  @override
+  String get imageContextExcluded => '已手动排除';
+
+  @override
+  String get imageContextExcludedWithOriginal => '原图已排除';
+
+  @override
   String get imageContextPin => '固定图片';
 
   @override
@@ -15651,7 +15903,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get imageContextAutomaticDescription => '优先保留你上传的图片，分批收起较早的工具图片。';
 
   @override
-  String get imageContextActionsHint => '固定以优先保留，或再次添加到输入框。';
+  String get imageContextActionsHint => '可逐张排除、固定以优先保留，或再次添加到输入框。';
 
   @override
   String get imageContextEmptyDescription => '发送图片或让工具读取图片后，会显示在这里。';
@@ -15850,20 +16102,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compressionTrigger => '用量达到';
 
   @override
-  String get compressionTarget => '压到';
+  String get compressionTarget => '目标用量';
 
   @override
-  String get compressionWindow => '摘要模型容量';
+  String get compressionWindow => '自动压缩估算窗口';
 
   @override
-  String get compressionRequests => '最多请求';
-
-  @override
-  String get compressionReference => '参考世界书与历史记忆';
+  String get compressionReference => '使用背景参考资料';
 
   @override
   String get compressionReferenceHint =>
-      '只根据这次要压缩的历史来查找世界书，并使用当时保存的记忆。这些内容只帮模型理解人名和规则，不会当成已经发生的事，也不会当成角色已经知道的事。';
+      '摘要可参考助手的系统提示词、与这段历史匹配的世界书和当时保存的记忆。发生过的事和角色知道的事以聊天记录为准。';
+
+  @override
+  String get compressionInstructionInjections => '压缩时参考指令注入';
+
+  @override
+  String get compressionInstructionInjectionsHint => '将当前对话启用的指令卡作为参考资料发给摘要模型。';
 
   @override
   String get compressionToolReferences => '已读过的工具结果只保留引用';
@@ -15918,22 +16173,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get compressionBudgetError =>
-      '按现在的设置，压缩要请求的次数超过了上限，上下文没有改动。可以把「最多请求」调高，或换一个上下文更大的模型。';
-
-  @override
   String get compressionIncomplete => '摘要没写完或被模型拒绝，上下文没有改动。可以调高输出上限，或换一个模型。';
 
   @override
-  String get compressionReferenceTooLarge =>
-      '用来参考的内容已经占满这个模型的容量，没剩下空间写摘要。减少参考内容，或换一个上下文更大的模型。';
+  String get compressionProviderContextRejected => '服务端返回请求过大。可以换一个上下文更大的模型再试。';
 
   @override
   String get compressionReferenceChanged => '参考的背景已经变了。请先看一下这份摘要，或重新生成一次。';
 
   @override
-  String get compressionTargetNotReached =>
-      '压完之后还是会超过自动压缩的起点，所以原文没动。可以再缩短摘要，或把「用量达到」调高。';
+  String get compressionTargetNotReached => '压缩后预计没有节省上下文。可以查看并缩短摘要。';
 
   @override
   String get compressionTemplateMissing => '当前选的模板不可用，请换一个。';
@@ -16016,8 +16265,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compressionOverflowAction => '先压缩一次，再重试刚才失败的回复';
 
   @override
-  String compressionPlannedCalls(int count, int limit) {
-    return '预计 $count 次请求 · 本次上限 $limit 次（含重试）';
+  String compressionPlannedCalls(int count) {
+    return '预计 $count 次请求';
   }
 
   @override
@@ -16103,9 +16352,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compressionTurnUnit => '轮';
 
   @override
-  String get compressionCallUnit => '次';
-
-  @override
   String get compressionRequestTimeout => '压缩请求超时';
 
   @override
@@ -16127,10 +16373,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compressionAdvancedOptions => '压缩细节';
 
   @override
-  String get compressionAdvancedHint => '参考内容、是否回头看原文，以及请求次数上限';
+  String get compressionAdvancedHint => '背景参考、历史原文和窗口估算';
 
   @override
   String get compressionAutomaticWindow => '自动';
+
+  @override
+  String compressionSummaryWindowEstimate(String tokens, String source) {
+    return '摘要模型窗口 · $tokens token · $source';
+  }
 
   @override
   String get compressionAutoOffHint => '需要时可在压缩页手动开始。';
@@ -16167,8 +16418,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compressionScopeRecentHint => '在字数限制内，选较近的完整消息来压缩，没选中的仍保留原文。';
 
   @override
-  String get compressionAutoKeepHint =>
-      '自动压缩总会保留最近原文，不受这次手动范围的影响。保留轮数和手动压缩是同一个设置。';
+  String get compressionAutoKeepHint => '自动压缩会尽量保留最近轮次。空间不足时会多压一些旧轮次，当前请求会保留。';
 
   @override
   String get requestBudgetTitle => '图片与请求预算';
@@ -16309,6 +16559,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get languageDisplayTurkish => '土耳其语';
+
+  @override
+  String get languageDisplayBangla => '孟加拉语';
 
   @override
   String sideDrawerDeleteConfirmContent(String title) {
@@ -16546,8 +16799,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compressionCarryEarlierHint => '之前压缩过的部分里你发过的消息，也可以挑进来。';
 
   @override
-  String compressionCarryPreview(int count, String tokens) {
-    return '将带上 $count 条 · 约 $tokens tokens';
+  String compressionCarryPreview(int count, int replyCount, String tokens) {
+    return '$count 条用户原文 · $replyCount 条助手回复 · 约 $tokens tokens';
   }
 
   @override
@@ -16729,6 +16982,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compressionCarryListTitle => '消息预览';
 
   @override
+  String get compressionCarrySelectAllReplies => '全选助手回复';
+
+  @override
+  String get compressionCarryDeselectAllReplies => '全不选';
+
+  @override
+  String get compressionCarryPairNotFit => '剩余空间放不下这组原文和回复，本次会一起跳过。';
+
+  @override
   String compressionCarryImageCount(int count) {
     return '$count 张图片';
   }
@@ -16882,6 +17144,58 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get backupMacKeychainAccessDenied =>
       'macOS 拒绝访问备份密码。如果出现系统提示，请允许 Nova 访问。你也可以在「钥匙串访问」中检查默认钥匙串和备份密码项目的权限。';
+
+  @override
+  String get worldBookGroupActions => '分组操作';
+
+  @override
+  String get worldBookGroupLabel => '分组';
+
+  @override
+  String get worldBookOrder => '调整注入顺序';
+
+  @override
+  String worldBookGroupSelectedBooks(int count) {
+    return '已选 $count 本';
+  }
+
+  @override
+  String get worldBookGroupUngrouped => '未分组';
+
+  @override
+  String get worldBookGroupNew => '新建分组';
+
+  @override
+  String get worldBookGroupName => '分组名称';
+
+  @override
+  String get worldBookGroupNameInvalid => '请输入不重复的分组名称。';
+
+  @override
+  String get worldBookGroupRename => '重命名分组';
+
+  @override
+  String get worldBookGroupDelete => '删除分组';
+
+  @override
+  String worldBookGroupDeleteMessage(String group) {
+    return '「$group」中的世界书将移到「未分组」。';
+  }
+
+  @override
+  String get worldBookGroupMove => '移到分组';
+
+  @override
+  String get worldBookGroupSelectBooks => '选择世界书';
+
+  @override
+  String get worldBookGroupSaveFailed => '保存失败，请重试。';
+
+  @override
+  String get worldBookGroupSelectAll => '全选本组';
+
+  @override
+  String get worldBookGroupClearSelection => '清空本组勾选';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -17011,6 +17325,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get storageSpaceLoadFailed => '无法加载文件或检查图片使用情况，请刷新后重试。';
 
   @override
+  String get storageSpaceCopyErrorDetails => '复制错误详情';
+
+  @override
+  String get storageAttachmentChecking => '正在检查附件使用情况…';
+
+  @override
+  String get storageAttachmentCheckFailed => '无法检查附件使用情况，请刷新后重试。';
+
+  @override
+  String get storageSpaceCopyErrorFailed => '无法复制错误详情，请重试。';
+
+  @override
   String get storageSpaceTotalLabel => '已用空间';
 
   @override
@@ -18893,6 +19219,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get hotkeysResetAll => '重置所有快捷键为默认';
 
   @override
+  String hotkeysShortcutInUse(String action) {
+    return '此快捷键已分配给「$action」。';
+  }
+
+  @override
+  String get hotkeysTextEditing => '文本编辑与焦点导航';
+
+  @override
   String get assistantEditTemperatureTitle => '温度';
 
   @override
@@ -18976,7 +19310,23 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '请选择 iCloud 云盘或“我的 iPhone > Nova”之外的文件夹。Nova 文件夹会随 App 卸载而删除，本次备份尚未保存。';
 
   @override
+  String get backupPageChooseNewFile => '请使用新的文件名或选择其他文件夹保存备份。';
+
+  @override
+  String backupArchiveFileSizeLimit(String name, String limit) {
+    return '「$name」超过了备份单个文件 $limit 的大小上限。';
+  }
+
+  @override
+  String backupArchiveTotalSizeLimit(String limit) {
+    return '备份的未压缩大小超过了 $limit 的上限。';
+  }
+
+  @override
   String get backupPageFilesLabel => '文件与图片';
+
+  @override
+  String get backupPageSettingsSaveFailed => '备份设置保存失败，请重试。';
 
   @override
   String get backupPageScopeTitle => '备份与导入内容';
@@ -19095,7 +19445,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get restoreProgressStageInstallingBackup => '正在写入备份';
 
   @override
-  String get restoreProgressStageVerifying => '正在验证';
+  String get restoreProgressStageVerifying => '正在核对已恢复的数据';
 
   @override
   String get restoreProgressStageRollingBack => '正在恢复原有数据';
@@ -19395,13 +19745,35 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get backupProgressPreparing => '准备中';
 
   @override
+  String get backupProgressScanning => '正在扫描备份文件';
+
+  @override
+  String backupProgressDiscoveredFiles(int count) {
+    return '已发现 $count 个文件';
+  }
+
+  @override
+  String get backupProgressCheckingDatabase => '正在检查数据库';
+
+  @override
+  String get backupProgressChoosingDestination => '正在选择保存位置';
+
+  @override
+  String get backupProgressSavingFile => '正在保存备份文件';
+
+  @override
+  String backupProgressElapsed(String time) {
+    return '已用时 $time';
+  }
+
+  @override
   String get backupProgressSnapshotting => '正在创建数据库快照';
 
   @override
   String get backupProgressPacking => '正在打包';
 
   @override
-  String get backupProgressVerifying => '正在校验';
+  String get backupProgressVerifying => '正在检查备份包';
 
   @override
   String get backupProgressUploading => '正在上传';
@@ -19413,13 +19785,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get backupProgressExtracting => '正在解压';
 
   @override
-  String get backupProgressValidating => '正在验证';
+  String get backupProgressValidating => '正在核对恢复文件';
 
   @override
   String get backupProgressReadingSettings => '正在读取设置';
 
   @override
-  String get backupProgressStaging => '正在暂存';
+  String get backupProgressStaging => '正在准备恢复文件';
 
   @override
   String get backupProgressCommitting => '正在提交';
@@ -19463,6 +19835,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupPageImportFromOtherApps => '从其他APP导入';
+
+  @override
+  String get backupPageImportFromOtherAppsSubtitle =>
+      '新版 Chatbox、Cherry Studio 2.x，以及 ChatGPT、Claude、DeepSeek、Gemini、Grok、Open WebUI、NextChat、LobeChat。在浏览器本地转换成 Nova 备份后再导入，文件不会上传。';
+
+  @override
+  String get backupPageOpenImportToolbox => '打开工具箱';
+
+  @override
+  String backupPageImportToolboxOpenFailed(String url) {
+    return '无法打开浏览器，请手动访问：$url';
+  }
+
+  @override
+  String get backupPageToolboxImportMergeOnlyHint =>
+      '这是官方工具箱转换的备份。导入会合并到现有数据，不会替换已有聊天和助手。';
 
   @override
   String get backupPageNotSupportedYet => '暂不支持';
@@ -19550,7 +19938,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String backupPageCherryStudioUnsupportedBackupVersion(String version) {
-    return '此备份使用 Cherry Studio 格式版本 $version，Nova 目前尚无法导入。请改用 Cherry Studio v1 导出备份，或等待后续版本支持 Cherry Studio v2。';
+    return '这是 Cherry Studio 2.x 备份（格式版本 $version），App 里暂时不能直接导入。请到官方工具箱转换成 Nova 备份，再回到「备份文件导入」，并选择「合并」。转换在浏览器本地完成，文件不会上传。';
+  }
+
+  @override
+  String backupPageChatboxUnsupportedBackupVersion(String version) {
+    return '这是 Chatbox 新版备份（格式版本 $version），App 里暂时不能直接导入。请到官方工具箱转换成 Nova 备份，再回到「备份文件导入」，并选择「合并」。转换在浏览器本地完成，文件不会上传。';
   }
 
   @override
@@ -20276,6 +20669,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get messageExportSheetShowThinkingAndToolCards => '显示思考卡片和工具卡片';
+
+  @override
+  String get messageExportSheetExpandAllSteps => '展开全部步骤';
 
   @override
   String get messageExportSheetShowThinkingContent => '显示思考内容';
@@ -21428,6 +21824,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '直接发送 http(s) 图片链接；关闭后丢弃远程链接，只发送本地图片';
 
   @override
+  String get modelSpecFormResponseSpeedTiers => '响应速度档位';
+
+  @override
+  String get modelSpecFormResponseSpeedTiersSubtitle =>
+      '自定义聊天中可为此模型选择的加速档位。两档均不勾选时，只提供标准档。';
+
+  @override
   String get modelSpecFormPromptCacheControl => '提示缓存标记';
 
   @override
@@ -21633,6 +22036,54 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get providerDetailPageClaudePromptCachingTtl1h => '1 小时';
 
   @override
+  String get providerBalanceAutoRefresh => '余额自动刷新';
+
+  @override
+  String get providerBalanceScopeProvider => '此供应商';
+
+  @override
+  String get providerBalanceScopeGlobal => '全局默认';
+
+  @override
+  String get providerBalanceInterval => '定时刷新';
+
+  @override
+  String get providerBalanceRefreshOnReply => '回复后刷新';
+
+  @override
+  String providerBalanceFollowDefault(String value) {
+    return '默认 · $value';
+  }
+
+  @override
+  String get providerBalanceRefreshOff => '关闭';
+
+  @override
+  String get providerBalanceRefreshOn => '开启';
+
+  @override
+  String providerBalanceRefreshMinutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String get providerBalanceRefreshHour => '1 小时';
+
+  @override
+  String get providerBalanceCustomInterval => '自定义间隔…';
+
+  @override
+  String get providerBalanceIntervalMinutes => '间隔分钟数';
+
+  @override
+  String get providerBalanceRefreshNow => '立即刷新余额';
+
+  @override
+  String providerBalanceLastUpdated(String date, String time) {
+    return '最后更新于 $date $time';
+  }
+
+  @override
   String get providerDetailPageBalanceTitle => '账户余额';
 
   @override
@@ -21666,10 +22117,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get providerDetailPageBalanceQuerying => '查询中...';
 
   @override
-  String get providerDetailPageBalanceResetDefaultsButton => '重置';
+  String get providerDetailPageBalanceResetDefaultsButton => '恢复默认余额设置';
 
   @override
-  String get providerDetailPageBalanceResetDefaultsTooltip => '重置余额设置';
+  String get providerDetailPageBalanceResetConfirmMessage =>
+      '这会覆盖当前供应商自定义的余额查询配置，将余额查询开关恢复为默认状态，并让自动刷新跟随全局设置。';
+
+  @override
+  String get providerDetailPageBalanceResetConfirmButton => '恢复默认';
 
   @override
   String providerDetailPageBalanceResult(String value) {
@@ -22019,6 +22474,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get providerDetailPageModelsTitle => '模型';
 
   @override
+  String get providerDetailPageReorderModels => '模型排序';
+
+  @override
   String get providerModelsGetButton => '获取';
 
   @override
@@ -22146,6 +22604,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get miniMapScrollToBottomTooltip => '滚动到底部';
+
+  @override
+  String get miniMapSearchHint => '在小地图中搜索';
+
+  @override
+  String miniMapSearchMatchCount(int count) {
+    return '$count 处';
+  }
+
+  @override
+  String get miniMapSearchNoResults => '没有匹配的消息';
+
+  @override
+  String get miniMapSearchFailed => '搜索消息失败';
 
   @override
   String get conversationFindHint => '查找';
@@ -22277,10 +22749,29 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get searchServicesEditDialogRegionOptional => '地区（可选，默认 us-en）';
 
   @override
+  String get searchServicesFourGetUrlInvalid => '请输入 HTTP 或 HTTPS 实例地址。';
+
+  @override
+  String get searchServicesFourGetScraperOptional => '上游搜索引擎（可选）';
+
+  @override
+  String get searchServicesFourGetPassOptional => 'pass Cookie（可选）';
+
+  @override
+  String get searchServicesFourGetPassHelp =>
+      '如果实例要求验证码，请完成验证并粘贴 pass Cookie 的值。';
+
+  @override
   String get searchServiceEditorProviderTypeTitle => '搜索提供商';
 
   @override
   String get searchServiceEditorConfigurationTitle => '服务配置';
+
+  @override
+  String get searchServiceEditorChangeIcon => '更换图标';
+
+  @override
+  String get searchServiceEditorIconFailed => '无法使用此图标，请另选图片或图标。';
 
   @override
   String get searchServiceEditorNoConfiguration => '此提供商无需额外配置。';
@@ -22791,6 +23282,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get displaySettingsPageAutoSwitchTopicsTitle => '自动切换话题';
+
+  @override
+  String get desktopDisplaySettingsFullWidthChatTitle => '聊天全宽显示';
+
+  @override
+  String get desktopDisplaySettingsFullWidthChatSubtitle =>
+      '让消息区和输入框随聊天栏的可用宽度展开。';
 
   @override
   String get desktopDisplaySettingsTopicPositionTitle => '话题位置';
@@ -23592,6 +24090,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get searchProviderSearXNGDescription => '注重隐私的元搜索引擎。需自建实例，无跟踪。';
 
   @override
+  String get searchProviderFourGetDescription =>
+      '通过已启用 API 的公开或自建 4get 实例搜索网页。';
+
+  @override
   String get searchProviderTavilyDescription =>
       '为大型语言模型（LLMs）优化的 AI 搜索 API，提供高质量、相关的搜索结果。';
 
@@ -23630,6 +24132,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get searchServiceNameSearXNG => 'SearXNG';
+
+  @override
+  String get searchServiceNameFourGet => '4get';
 
   @override
   String get searchServiceNameLinkUp => 'LinkUp';
@@ -23747,6 +24252,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get searchProviderYouDescription =>
       'You.com 搜索 API。返回网页与新闻结果，支持 Highlights 或 Snippets。';
+
+  @override
+  String get searchServiceNameKeenable => 'Keenable';
+
+  @override
+  String get searchProviderKeenableDescription =>
+      'Keenable 搜索。API Key 可选，不填则使用公开搜索端点。';
 
   @override
   String get searchServicesDialogContentMode => '内容模式';
@@ -26470,6 +26982,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '助手回复遇到空行时拆分，每段单独一个气泡';
 
   @override
+  String get messageStyleSettingsPageCustomizeThinkingToolCards => '自定义思考与工具卡片';
+
+  @override
+  String get messageStyleSettingsPageCustomizeThinkingToolCardsSubtitle =>
+      '为思考与工具调用单独设置卡片外观';
+
+  @override
   String get messageStyleSettingsPageStyleFrostedSubtitle => '半透明毛玻璃';
 
   @override
@@ -26518,8 +27037,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get messageStyleSettingsPageRoleAssistant => '助手';
 
   @override
+  String get messageStyleSettingsPageRoleThinkingTool => '思考与工具';
+
+  @override
   String get messageStyleSettingsPageRoleAssistantHint =>
-      '助手设定同时作用于思考、工具调用和翻译卡片。';
+      '翻译卡片跟随助手样式，思考与工具卡片默认也跟随助手样式。';
 
   @override
   String get localSnapshotSectionTitle => '本地副本';
@@ -28457,7 +28979,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get workspaceToolHelpRead => '按行读取文件内容，支持分页。';
 
   @override
-  String get workspaceToolHelpViewImage => '让模型查看工作区中的图片内容。';
+  String get workspaceToolHelpViewImage => '让模型查看工作区图片或公网链接中的图片。';
 
   @override
   String get workspaceToolHelpWrite => '创建文件或覆盖文件内容。';
@@ -28555,6 +29077,38 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get incomingShareMoveFailed => '无法切换对话，草稿已保留。';
+
+  @override
+  String attachmentEncodingUnrecognized(String name) {
+    return '「$name」无法识别这个文本的编码，可以另存为 UTF-8 后重发';
+  }
+
+  @override
+  String get attachmentEncodingUnrecognizedShort => '无法识别编码';
+
+  @override
+  String attachmentNotText(String name) {
+    return '「$name」这个文件不是文本，暂不支持';
+  }
+
+  @override
+  String get attachmentNotTextShort => '不是文本';
+
+  @override
+  String attachmentTruncatedNotice(int count) {
+    return '文件过大，只读取了前 $count 字，建议拆分后再发送';
+  }
+
+  @override
+  String get attachmentTruncatedCard => '将只发送开头';
+
+  @override
+  String attachmentDocumentTooLarge(String name) {
+    return '「$name」文件过大，无法在普通对话中读取';
+  }
+
+  @override
+  String get attachmentDocumentTooLargeShort => '文件过大';
 
   @override
   String attachmentRequiresWorkspace(String name) {
@@ -31491,7 +32045,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get compressOverSnack => '摘要还是太长，发给模型会超限，所以没有采用。可以再压一次，或换一个上下文更大的模型。';
+  String get compressOverSnack => '压缩后的上下文可能超过聊天模型的窗口。可以查看摘要并确认采用。';
 
   @override
   String get contextSummaryHint =>
@@ -32510,6 +33064,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get imageContextOmitted => '本轮不发送';
 
   @override
+  String get imageContextExclude => '从上下文排除';
+
+  @override
+  String get imageContextRestore => '取消排除';
+
+  @override
+  String get imageContextExcluded => '已手动排除';
+
+  @override
+  String get imageContextExcludedWithOriginal => '原图已排除';
+
+  @override
   String get imageContextPin => '固定图片';
 
   @override
@@ -32531,7 +33097,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get imageContextAutomaticDescription => '优先保留你上传的图片，分批收起较早的工具图片。';
 
   @override
-  String get imageContextActionsHint => '固定以优先保留，或再次添加到输入框。';
+  String get imageContextActionsHint => '可逐张排除、固定以优先保留，或再次添加到输入框。';
 
   @override
   String get imageContextEmptyDescription => '发送图片或让工具读取图片后，会显示在这里。';
@@ -32730,20 +33296,23 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get compressionTrigger => '用量达到';
 
   @override
-  String get compressionTarget => '压到';
+  String get compressionTarget => '目标用量';
 
   @override
-  String get compressionWindow => '摘要模型容量';
+  String get compressionWindow => '自动压缩估算窗口';
 
   @override
-  String get compressionRequests => '最多请求';
-
-  @override
-  String get compressionReference => '参考世界书与历史记忆';
+  String get compressionReference => '使用背景参考资料';
 
   @override
   String get compressionReferenceHint =>
-      '只根据这次要压缩的历史来查找世界书，并使用当时保存的记忆。这些内容只帮模型理解人名和规则，不会当成已经发生的事，也不会当成角色已经知道的事。';
+      '摘要可参考助手的系统提示词、与这段历史匹配的世界书和当时保存的记忆。发生过的事和角色知道的事以聊天记录为准。';
+
+  @override
+  String get compressionInstructionInjections => '压缩时参考指令注入';
+
+  @override
+  String get compressionInstructionInjectionsHint => '将当前对话启用的指令卡作为参考资料发给摘要模型。';
 
   @override
   String get compressionToolReferences => '已读过的工具结果只保留引用';
@@ -32798,22 +33367,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get compressionBudgetError =>
-      '按现在的设置，压缩要请求的次数超过了上限，上下文没有改动。可以把「最多请求」调高，或换一个上下文更大的模型。';
-
-  @override
   String get compressionIncomplete => '摘要没写完或被模型拒绝，上下文没有改动。可以调高输出上限，或换一个模型。';
 
   @override
-  String get compressionReferenceTooLarge =>
-      '用来参考的内容已经占满这个模型的容量，没剩下空间写摘要。减少参考内容，或换一个上下文更大的模型。';
+  String get compressionProviderContextRejected => '服务端返回请求过大。可以换一个上下文更大的模型再试。';
 
   @override
   String get compressionReferenceChanged => '参考的背景已经变了。请先看一下这份摘要，或重新生成一次。';
 
   @override
-  String get compressionTargetNotReached =>
-      '压完之后还是会超过自动压缩的起点，所以原文没动。可以再缩短摘要，或把「用量达到」调高。';
+  String get compressionTargetNotReached => '压缩后预计没有节省上下文。可以查看并缩短摘要。';
 
   @override
   String get compressionTemplateMissing => '当前选的模板不可用，请换一个。';
@@ -32896,8 +33459,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get compressionOverflowAction => '先压缩一次，再重试刚才失败的回复';
 
   @override
-  String compressionPlannedCalls(int count, int limit) {
-    return '预计 $count 次请求 · 本次上限 $limit 次（含重试）';
+  String compressionPlannedCalls(int count) {
+    return '预计 $count 次请求';
   }
 
   @override
@@ -32983,9 +33546,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get compressionTurnUnit => '轮';
 
   @override
-  String get compressionCallUnit => '次';
-
-  @override
   String get compressionRequestTimeout => '压缩请求超时';
 
   @override
@@ -33007,10 +33567,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get compressionAdvancedOptions => '压缩细节';
 
   @override
-  String get compressionAdvancedHint => '参考内容、是否回头看原文，以及请求次数上限';
+  String get compressionAdvancedHint => '背景参考、历史原文和窗口估算';
 
   @override
   String get compressionAutomaticWindow => '自动';
+
+  @override
+  String compressionSummaryWindowEstimate(String tokens, String source) {
+    return '摘要模型窗口 · $tokens token · $source';
+  }
 
   @override
   String get compressionAutoOffHint => '需要时可在压缩页手动开始。';
@@ -33047,8 +33612,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get compressionScopeRecentHint => '在字数限制内，选较近的完整消息来压缩，没选中的仍保留原文。';
 
   @override
-  String get compressionAutoKeepHint =>
-      '自动压缩总会保留最近原文，不受这次手动范围的影响。保留轮数和手动压缩是同一个设置。';
+  String get compressionAutoKeepHint => '自动压缩会尽量保留最近轮次。空间不足时会多压一些旧轮次，当前请求会保留。';
 
   @override
   String get requestBudgetTitle => '图片与请求预算';
@@ -33189,6 +33753,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get languageDisplayTurkish => '土耳其语';
+
+  @override
+  String get languageDisplayBangla => '孟加拉语';
 
   @override
   String sideDrawerDeleteConfirmContent(String title) {
@@ -33426,8 +33993,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get compressionCarryEarlierHint => '之前压缩过的部分里你发过的消息，也可以挑进来。';
 
   @override
-  String compressionCarryPreview(int count, String tokens) {
-    return '将带上 $count 条 · 约 $tokens tokens';
+  String compressionCarryPreview(int count, int replyCount, String tokens) {
+    return '$count 条用户原文 · $replyCount 条助手回复 · 约 $tokens tokens';
   }
 
   @override
@@ -33609,6 +34176,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get compressionCarryListTitle => '消息预览';
 
   @override
+  String get compressionCarrySelectAllReplies => '全选助手回复';
+
+  @override
+  String get compressionCarryDeselectAllReplies => '全不选';
+
+  @override
+  String get compressionCarryPairNotFit => '剩余空间放不下这组原文和回复，本次会一起跳过。';
+
+  @override
   String compressionCarryImageCount(int count) {
     return '$count 张图片';
   }
@@ -33762,6 +34338,58 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get backupMacKeychainAccessDenied =>
       'macOS 拒绝访问备份密码。如果出现系统提示，请允许 Nova 访问。你也可以在「钥匙串访问」中检查默认钥匙串和备份密码项目的权限。';
+
+  @override
+  String get worldBookGroupActions => '分组操作';
+
+  @override
+  String get worldBookGroupLabel => '分组';
+
+  @override
+  String get worldBookOrder => '调整注入顺序';
+
+  @override
+  String worldBookGroupSelectedBooks(int count) {
+    return '已选 $count 本';
+  }
+
+  @override
+  String get worldBookGroupUngrouped => '未分组';
+
+  @override
+  String get worldBookGroupNew => '新建分组';
+
+  @override
+  String get worldBookGroupName => '分组名称';
+
+  @override
+  String get worldBookGroupNameInvalid => '请输入不重复的分组名称。';
+
+  @override
+  String get worldBookGroupRename => '重命名分组';
+
+  @override
+  String get worldBookGroupDelete => '删除分组';
+
+  @override
+  String worldBookGroupDeleteMessage(String group) {
+    return '「$group」中的世界书将移到「未分组」。';
+  }
+
+  @override
+  String get worldBookGroupMove => '移到分组';
+
+  @override
+  String get worldBookGroupSelectBooks => '选择世界书';
+
+  @override
+  String get worldBookGroupSaveFailed => '保存失败，请重试。';
+
+  @override
+  String get worldBookGroupSelectAll => '全选本组';
+
+  @override
+  String get worldBookGroupClearSelection => '清空本组勾选';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -33889,6 +34517,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get storageSpaceLoadFailed => '無法載入檔案或檢查圖片使用情況，請重新整理後重試。';
+
+  @override
+  String get storageSpaceCopyErrorDetails => '複製錯誤詳情';
+
+  @override
+  String get storageAttachmentChecking => '正在檢查附件使用情況…';
+
+  @override
+  String get storageAttachmentCheckFailed => '無法檢查附件使用情況，請重新整理後再試。';
+
+  @override
+  String get storageSpaceCopyErrorFailed => '無法複製錯誤詳情，請重試。';
 
   @override
   String get storageSpaceTotalLabel => '已用空間';
@@ -35778,6 +36418,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get hotkeysResetAll => '重置所有快捷鍵為預設';
 
   @override
+  String hotkeysShortcutInUse(String action) {
+    return '此快捷鍵已指派給「$action」。';
+  }
+
+  @override
+  String get hotkeysTextEditing => '文字編輯與焦點導覽';
+
+  @override
   String get assistantEditTemperatureTitle => '溫度';
 
   @override
@@ -35861,7 +36509,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '請選擇 iCloud 雲碟或「我的 iPhone > Nova」以外的資料夾。Nova 資料夾會隨 App 解除安裝而刪除，本次備份尚未儲存。';
 
   @override
+  String get backupPageChooseNewFile => '請選擇新的檔案名稱或其他資料夾來儲存備份。';
+
+  @override
+  String backupArchiveFileSizeLimit(String name, String limit) {
+    return '備份檔案「$name」超過單一檔案 $limit 的大小上限。';
+  }
+
+  @override
+  String backupArchiveTotalSizeLimit(String limit) {
+    return '備份的未壓縮大小超過 $limit 的上限。';
+  }
+
+  @override
   String get backupPageFilesLabel => '檔案與圖片';
+
+  @override
+  String get backupPageSettingsSaveFailed => '無法儲存備份設定，請再試一次。';
 
   @override
   String get backupPageScopeTitle => '備份與匯入內容';
@@ -35980,7 +36644,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get restoreProgressStageInstallingBackup => '正在寫入備份';
 
   @override
-  String get restoreProgressStageVerifying => '正在驗證';
+  String get restoreProgressStageVerifying => '正在核對已還原的資料';
 
   @override
   String get restoreProgressStageRollingBack => '正在還原原有資料';
@@ -36280,13 +36944,40 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backupProgressPreparing => '準備中';
 
   @override
+  String get backupProgressScanning => '正在掃描備份檔案';
+
+  @override
+  String backupProgressDiscoveredFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已發現 $count 個檔案',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupProgressCheckingDatabase => '正在檢查資料庫';
+
+  @override
+  String get backupProgressChoosingDestination => '正在選擇儲存位置';
+
+  @override
+  String get backupProgressSavingFile => '正在儲存備份檔案';
+
+  @override
+  String backupProgressElapsed(String time) {
+    return '已用時 $time';
+  }
+
+  @override
   String get backupProgressSnapshotting => '正在建立資料庫快照';
 
   @override
   String get backupProgressPacking => '正在打包';
 
   @override
-  String get backupProgressVerifying => '正在校驗';
+  String get backupProgressVerifying => '正在檢查備份封存檔';
 
   @override
   String get backupProgressUploading => '正在上傳';
@@ -36298,13 +36989,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backupProgressExtracting => '正在解壓';
 
   @override
-  String get backupProgressValidating => '正在驗證';
+  String get backupProgressValidating => '正在核對還原檔案';
 
   @override
   String get backupProgressReadingSettings => '正在讀取設定';
 
   @override
-  String get backupProgressStaging => '正在暫存';
+  String get backupProgressStaging => '正在準備還原檔案';
 
   @override
   String get backupProgressCommitting => '正在提交';
@@ -36348,6 +37039,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupPageImportFromOtherApps => '從其他APP匯入';
+
+  @override
+  String get backupPageImportFromOtherAppsSubtitle =>
+      '新版 Chatbox、Cherry Studio 2.x，以及 ChatGPT、Claude、DeepSeek、Gemini、Grok、Open WebUI、NextChat、LobeChat。在瀏覽器本機轉換成 Nova 備份後再匯入，檔案不會上傳。';
+
+  @override
+  String get backupPageOpenImportToolbox => '開啟工具箱';
+
+  @override
+  String backupPageImportToolboxOpenFailed(String url) {
+    return '無法開啟瀏覽器，請手動前往：$url';
+  }
+
+  @override
+  String get backupPageToolboxImportMergeOnlyHint =>
+      '這是官方工具箱轉換的備份。匯入會合併到現有資料，不會取代已有聊天和助手。';
 
   @override
   String get backupPageNotSupportedYet => '暫不支援';
@@ -36435,7 +37142,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String backupPageCherryStudioUnsupportedBackupVersion(String version) {
-    return '此備份使用 Cherry Studio 格式版本 $version，Nova 目前尚無法匯入。請改用 Cherry Studio v1 匯出備份，或等待後續版本支援 Cherry Studio v2。';
+    return '這是 Cherry Studio 2.x 備份（格式版本 $version），App 裡暫時無法直接匯入。請到官方工具箱轉換成 Nova 備份，再回到「備份檔案匯入」，並選擇「合併」。轉換在瀏覽器本機完成，檔案不會上傳。';
+  }
+
+  @override
+  String backupPageChatboxUnsupportedBackupVersion(String version) {
+    return '這是 Chatbox 新版備份（格式版本 $version），App 裡暫時無法直接匯入。請到官方工具箱轉換成 Nova 備份，再回到「備份檔案匯入」，並選擇「合併」。轉換在瀏覽器本機完成，檔案不會上傳。';
   }
 
   @override
@@ -37160,6 +37872,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get messageExportSheetShowThinkingAndToolCards => '顯示深度思考卡片與工具卡片';
+
+  @override
+  String get messageExportSheetExpandAllSteps => '展開全部步驟';
 
   @override
   String get messageExportSheetShowThinkingContent => '顯示思考內容';
@@ -38312,6 +39027,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '直接傳送 http(s) 圖片連結；關閉後捨棄遠端連結，只傳送本機圖片';
 
   @override
+  String get modelSpecFormResponseSpeedTiers => '回應速度等級';
+
+  @override
+  String get modelSpecFormResponseSpeedTiersSubtitle =>
+      '自訂此模型在聊天中可提供的加速等級。兩者皆不勾選時，僅提供標準等級。';
+
+  @override
   String get modelSpecFormPromptCacheControl => '提示快取標記';
 
   @override
@@ -38517,6 +39239,54 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get providerDetailPageClaudePromptCachingTtl1h => '1 小時';
 
   @override
+  String get providerBalanceAutoRefresh => '餘額自動重新整理';
+
+  @override
+  String get providerBalanceScopeProvider => '此供應商';
+
+  @override
+  String get providerBalanceScopeGlobal => '全域預設';
+
+  @override
+  String get providerBalanceInterval => '定時重新整理';
+
+  @override
+  String get providerBalanceRefreshOnReply => '回覆後重新整理';
+
+  @override
+  String providerBalanceFollowDefault(String value) {
+    return '預設 · $value';
+  }
+
+  @override
+  String get providerBalanceRefreshOff => '關閉';
+
+  @override
+  String get providerBalanceRefreshOn => '開啟';
+
+  @override
+  String providerBalanceRefreshMinutes(int count) {
+    return '$count 分鐘';
+  }
+
+  @override
+  String get providerBalanceRefreshHour => '1 小時';
+
+  @override
+  String get providerBalanceCustomInterval => '自訂間隔…';
+
+  @override
+  String get providerBalanceIntervalMinutes => '間隔分鐘數';
+
+  @override
+  String get providerBalanceRefreshNow => '立即重新整理餘額';
+
+  @override
+  String providerBalanceLastUpdated(String date, String time) {
+    return '最後更新於 $date $time';
+  }
+
+  @override
   String get providerDetailPageBalanceTitle => '帳戶餘額';
 
   @override
@@ -38550,10 +39320,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get providerDetailPageBalanceQuerying => '查詢中...';
 
   @override
-  String get providerDetailPageBalanceResetDefaultsButton => '重設';
+  String get providerDetailPageBalanceResetDefaultsButton => '恢復預設餘額設定';
 
   @override
-  String get providerDetailPageBalanceResetDefaultsTooltip => '重設餘額設定';
+  String get providerDetailPageBalanceResetConfirmMessage =>
+      '這會覆寫此供應商自訂的餘額查詢設定，將餘額查詢開關恢復為預設狀態，並讓自動重新整理跟隨全域設定。';
+
+  @override
+  String get providerDetailPageBalanceResetConfirmButton => '恢復預設';
 
   @override
   String providerDetailPageBalanceResult(String value) {
@@ -38902,6 +39676,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get providerDetailPageModelsTitle => '模型';
 
   @override
+  String get providerDetailPageReorderModels => '重新排序模型';
+
+  @override
   String get providerModelsGetButton => '取得';
 
   @override
@@ -39029,6 +39806,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get miniMapScrollToBottomTooltip => '捲動到底部';
+
+  @override
+  String get miniMapSearchHint => '搜尋小地圖';
+
+  @override
+  String miniMapSearchMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 處',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get miniMapSearchNoResults => '沒有符合的訊息';
+
+  @override
+  String get miniMapSearchFailed => '無法搜尋訊息';
 
   @override
   String get conversationFindHint => '查找';
@@ -39160,10 +39956,29 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get searchServicesEditDialogRegionOptional => '地區（可選，預設 us-en）';
 
   @override
+  String get searchServicesFourGetUrlInvalid => '請輸入 HTTP 或 HTTPS 執行個體位址。';
+
+  @override
+  String get searchServicesFourGetScraperOptional => '上游搜尋引擎（選填）';
+
+  @override
+  String get searchServicesFourGetPassOptional => 'pass Cookie（選填）';
+
+  @override
+  String get searchServicesFourGetPassHelp =>
+      '如果執行個體要求驗證碼，請完成驗證並貼上 pass Cookie 的值。';
+
+  @override
   String get searchServiceEditorProviderTypeTitle => '搜尋提供商';
 
   @override
   String get searchServiceEditorConfigurationTitle => '服務設定';
+
+  @override
+  String get searchServiceEditorChangeIcon => '更換圖示';
+
+  @override
+  String get searchServiceEditorIconFailed => '無法使用此圖示，請另選圖片或圖示。';
 
   @override
   String get searchServiceEditorNoConfiguration => '此提供商無需額外設定。';
@@ -39674,6 +40489,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get displaySettingsPageAutoSwitchTopicsTitle => '自動切換話題';
+
+  @override
+  String get desktopDisplaySettingsFullWidthChatTitle => '聊天全寬顯示';
+
+  @override
+  String get desktopDisplaySettingsFullWidthChatSubtitle =>
+      '讓訊息區和輸入框隨聊天欄的可用寬度展開。';
 
   @override
   String get desktopDisplaySettingsTopicPositionTitle => '主題位置';
@@ -40475,6 +41297,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get searchProviderSearXNGDescription => '重視隱私的元搜尋引擎。需自建實例，無追蹤。';
 
   @override
+  String get searchProviderFourGetDescription =>
+      '透過已啟用 API 的公開或自架 4get 執行個體搜尋網頁。';
+
+  @override
   String get searchProviderTavilyDescription =>
       '為大型語言模型（LLM）優化的 AI 搜尋 API，提供高品質、相關的搜尋結果。';
 
@@ -40514,6 +41340,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get searchServiceNameSearXNG => 'SearXNG';
+
+  @override
+  String get searchServiceNameFourGet => '4get';
 
   @override
   String get searchServiceNameLinkUp => 'LinkUp';
@@ -40631,6 +41460,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get searchProviderYouDescription =>
       'You.com 搜尋 API。返回網頁與新聞結果，支援 Highlights 或 Snippets。';
+
+  @override
+  String get searchServiceNameKeenable => 'Keenable';
+
+  @override
+  String get searchProviderKeenableDescription =>
+      'Keenable 搜尋。API Key 可選，不填則使用公開搜尋端點。';
 
   @override
   String get searchServicesDialogContentMode => '內容模式';
@@ -43355,6 +44191,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '助手回覆遇到空行時拆分，每段單獨一個氣泡';
 
   @override
+  String get messageStyleSettingsPageCustomizeThinkingToolCards => '自訂思考與工具卡片';
+
+  @override
+  String get messageStyleSettingsPageCustomizeThinkingToolCardsSubtitle =>
+      '為思考與工具呼叫設定獨立外觀';
+
+  @override
   String get messageStyleSettingsPageStyleFrostedSubtitle => '半透明毛玻璃';
 
   @override
@@ -43403,8 +44246,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get messageStyleSettingsPageRoleAssistant => '助手';
 
   @override
+  String get messageStyleSettingsPageRoleThinkingTool => '思考與工具';
+
+  @override
   String get messageStyleSettingsPageRoleAssistantHint =>
-      '助手設定同時作用於思考、工具呼叫和翻譯卡片。';
+      '翻譯卡片跟隨助手樣式，思考與工具卡片預設也跟隨助手樣式。';
 
   @override
   String get localSnapshotSectionTitle => '本機副本';
@@ -45343,7 +46189,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspaceToolHelpRead => '按行讀取檔案內容，支援分頁。';
 
   @override
-  String get workspaceToolHelpViewImage => '讓模型檢視工作區中的圖片內容。';
+  String get workspaceToolHelpViewImage => '讓模型檢視工作區圖片或公開網址中的圖片。';
 
   @override
   String get workspaceToolHelpWrite => '建立檔案或覆寫檔案內容。';
@@ -45443,8 +46289,40 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get incomingShareMoveFailed => '無法切換對話，草稿已保留。';
 
   @override
+  String attachmentEncodingUnrecognized(String name) {
+    return '無法辨識「$name」的文字編碼。請另存為 UTF-8 後重新傳送。';
+  }
+
+  @override
+  String get attachmentEncodingUnrecognizedShort => '無法辨識編碼';
+
+  @override
+  String attachmentNotText(String name) {
+    return '「$name」不是文字檔，因此無法在此使用。';
+  }
+
+  @override
+  String get attachmentNotTextShort => '不是文字檔';
+
+  @override
+  String attachmentTruncatedNotice(int count) {
+    return '檔案過大，僅讀取了前 $count 個字元。如需其餘內容，請拆分後重新傳送。';
+  }
+
+  @override
+  String get attachmentTruncatedCard => '將只傳送開頭部分';
+
+  @override
+  String attachmentDocumentTooLarge(String name) {
+    return '「$name」檔案過大，無法在一般對話中讀取。';
+  }
+
+  @override
+  String get attachmentDocumentTooLargeShort => '檔案過大';
+
+  @override
   String attachmentRequiresWorkspace(String name) {
-    return '「$name」無法在一般對話中直接讀取。請綁定工作區並啟用檔案工具，或將草稿移到已有工作區的對話。';
+    return '若要使用「$name」，請綁定工作區並啟用檔案工具，或將此草稿移至已有工作區的對話。此檔案無法在一般對話中直接讀取。';
   }
 
   @override
@@ -48380,7 +49258,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get compressOverSnack => '摘要還是太長，傳送給模型會超限，所以沒有套用。可以再壓一次，或換一個上下文更大的模型。';
+  String get compressOverSnack => '壓縮後的上下文可能超過聊天模型的視窗。可以檢視摘要並確認採用。';
 
   @override
   String get contextSummaryHint =>
@@ -49400,6 +50278,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get imageContextOmitted => '本輪不傳送';
 
   @override
+  String get imageContextExclude => '從上下文排除';
+
+  @override
+  String get imageContextRestore => '取消排除';
+
+  @override
+  String get imageContextExcluded => '已手動排除';
+
+  @override
+  String get imageContextExcludedWithOriginal => '已排除原圖';
+
+  @override
   String get imageContextPin => '固定圖片';
 
   @override
@@ -49421,7 +50311,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get imageContextAutomaticDescription => '優先保留你上傳的圖片，分批收起較早的工具圖片。';
 
   @override
-  String get imageContextActionsHint => '固定以優先保留，或再次加入輸入框。';
+  String get imageContextActionsHint => '可逐張排除、固定以優先保留，或再次加入輸入框。';
 
   @override
   String get imageContextEmptyDescription => '傳送圖片或讓工具讀取圖片後，會顯示在這裡。';
@@ -49620,20 +50510,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get compressionTrigger => '用量達到';
 
   @override
-  String get compressionTarget => '壓到';
+  String get compressionTarget => '目標用量';
 
   @override
-  String get compressionWindow => '摘要模型容量';
+  String get compressionWindow => '自動壓縮估算視窗';
 
   @override
-  String get compressionRequests => '最多請求';
-
-  @override
-  String get compressionReference => '參考世界書與歷史記憶';
+  String get compressionReference => '使用背景參考資料';
 
   @override
   String get compressionReferenceHint =>
-      '只根據這次要壓縮的歷史來查找世界書，並使用當時儲存的記憶。這些內容只幫模型理解人名和規則，不會當成已經發生的事，也不會當成角色已經知道的事。';
+      '摘要可參考助手的系統提示詞、與這段歷史相符的世界書條目，以及當時儲存的記憶。發生過的事和角色知道的事以聊天記錄為準。';
+
+  @override
+  String get compressionInstructionInjections => '使用指令注入作為參考';
+
+  @override
+  String get compressionInstructionInjectionsHint =>
+      '將目前對話啟用的指令卡作為參考資料傳送給摘要模型。';
 
   @override
   String get compressionToolReferences => '已讀過的工具結果只保留引用';
@@ -49688,22 +50582,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get compressionBudgetError =>
-      '按現在的設定，壓縮要請求的次數超過了上限，上下文沒有改動。可以把「最多請求」調高，或換一個上下文更大的模型。';
-
-  @override
   String get compressionIncomplete => '摘要沒寫完或被模型拒絕，上下文沒有改動。可以調高輸出上限，或換一個模型。';
 
   @override
-  String get compressionReferenceTooLarge =>
-      '用來參考的內容已經佔滿這個模型的容量，沒剩下空間寫摘要。減少參考內容，或換一個上下文更大的模型。';
+  String get compressionProviderContextRejected => '服務端回傳請求過大。可以換一個上下文更大的模型再試。';
 
   @override
   String get compressionReferenceChanged => '參考的背景已經變了。請先看一下這份摘要，或重新產生一次。';
 
   @override
-  String get compressionTargetNotReached =>
-      '壓完之後還是會超過自動壓縮的起點，所以原文沒動。可以再縮短摘要，或把「用量達到」調高。';
+  String get compressionTargetNotReached => '壓縮後預計沒有節省上下文。可以檢視並縮短摘要。';
 
   @override
   String get compressionTemplateMissing => '目前選的模板不可用，請換一個。';
@@ -49786,8 +50674,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get compressionOverflowAction => '先壓縮一次，再重試剛才失敗的回覆';
 
   @override
-  String compressionPlannedCalls(int count, int limit) {
-    return '預計 $count 次請求 · 本次上限 $limit 次（含重試）';
+  String compressionPlannedCalls(int count) {
+    return '預計 $count 次請求';
   }
 
   @override
@@ -49873,9 +50761,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get compressionTurnUnit => '輪';
 
   @override
-  String get compressionCallUnit => '次';
-
-  @override
   String get compressionRequestTimeout => '壓縮請求逾時';
 
   @override
@@ -49897,10 +50782,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get compressionAdvancedOptions => '壓縮細節';
 
   @override
-  String get compressionAdvancedHint => '參考內容、是否回頭看原文，以及請求次數上限';
+  String get compressionAdvancedHint => '背景參考、歷史原文和視窗估算';
 
   @override
   String get compressionAutomaticWindow => '自動';
+
+  @override
+  String compressionSummaryWindowEstimate(String tokens, String source) {
+    return '摘要模型視窗 · $tokens token · $source';
+  }
 
   @override
   String get compressionAutoOffHint => '需要時可在壓縮頁手動開始。';
@@ -49937,8 +50827,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get compressionScopeRecentHint => '在字數限制內，選較近的完整訊息來壓縮，沒選中的仍保留原文。';
 
   @override
-  String get compressionAutoKeepHint =>
-      '自動壓縮總會保留最近原文，不受這次手動範圍的影響。保留輪數和手動壓縮是同一個設定。';
+  String get compressionAutoKeepHint => '自動壓縮會盡量保留最近輪次。空間不足時會多壓一些舊輪次，目前請求會保留。';
 
   @override
   String get requestBudgetTitle => '圖片與請求預算';
@@ -50079,6 +50968,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get languageDisplayTurkish => '土耳其語';
+
+  @override
+  String get languageDisplayBangla => '孟加拉語';
 
   @override
   String sideDrawerDeleteConfirmContent(String title) {
@@ -50316,8 +51208,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get compressionCarryEarlierHint => '之前壓縮過的部分裡你發過的訊息，也可以挑進來。';
 
   @override
-  String compressionCarryPreview(int count, String tokens) {
-    return '將帶上 $count 則 · 約 $tokens tokens';
+  String compressionCarryPreview(int count, int replyCount, String tokens) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 則使用者訊息',
+      one: '1 則使用者訊息',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      replyCount,
+      locale: localeName,
+      other: '$replyCount 則回覆',
+      one: '1 則回覆',
+    );
+    return '$_temp0 · $_temp1 · 約 $tokens tokens';
   }
 
   @override
@@ -50499,6 +51403,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get compressionCarryListTitle => '訊息預覽';
 
   @override
+  String get compressionCarrySelectAllReplies => '全選回覆';
+
+  @override
+  String get compressionCarryDeselectAllReplies => '取消選取所有回覆';
+
+  @override
+  String get compressionCarryPairNotFit => '剩餘空間放不下這組訊息和回覆，本次會一起略過。';
+
+  @override
   String compressionCarryImageCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -50662,4 +51575,62 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get backupMacKeychainAccessDenied =>
       'macOS 拒絕存取備份密碼。如果出現系統提示，請允許 Nova 存取。你也可以在「鑰匙串存取」中檢查預設鑰匙串和備份密碼項目的權限。';
+
+  @override
+  String get worldBookGroupActions => '群組操作';
+
+  @override
+  String get worldBookGroupLabel => '分組';
+
+  @override
+  String get worldBookOrder => '調整注入順序';
+
+  @override
+  String worldBookGroupSelectedBooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已選 $count 本書',
+      one: '已選 1 本書',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get worldBookGroupUngrouped => '未分組';
+
+  @override
+  String get worldBookGroupNew => '新增分組';
+
+  @override
+  String get worldBookGroupName => '分組名稱';
+
+  @override
+  String get worldBookGroupNameInvalid => '請輸入不重複的分組名稱。';
+
+  @override
+  String get worldBookGroupRename => '重新命名分組';
+
+  @override
+  String get worldBookGroupDelete => '刪除分組';
+
+  @override
+  String worldBookGroupDeleteMessage(String group) {
+    return '「$group」中的世界書將移至「未分組」。';
+  }
+
+  @override
+  String get worldBookGroupMove => '移至分組';
+
+  @override
+  String get worldBookGroupSelectBooks => '選擇世界書';
+
+  @override
+  String get worldBookGroupSaveFailed => '儲存失敗，請重試。';
+
+  @override
+  String get worldBookGroupSelectAll => '全選本組';
+
+  @override
+  String get worldBookGroupClearSelection => '清空本組勾選';
 }
