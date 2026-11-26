@@ -1,8 +1,6 @@
 import '../../../core/models/native_compaction.dart';
 import '../../../core/models/provider_oauth.dart';
 import '../../../core/models/carried_original.dart';
-import '../../../core/services/api/providers/openai/responses_request.dart';
-import '../../../core/services/api/request_history_context.dart';
 import '../../../core/services/api/native_compaction_context.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import '../../../core/models/message_part.dart';
@@ -328,6 +326,7 @@ class HomeViewModel extends ChangeNotifier {
 
   /// Called when streaming finishes (UI may show notification).
   void Function(String conversationId)? onStreamFinished;
+  VoidCallback? onConversationIdle;
 
   /// Completes once downstream work has taken over background execution.
   FutureOr<void> Function(ChatMessage message)? onAssistantMessageFinished;
@@ -403,6 +402,7 @@ class HomeViewModel extends ChangeNotifier {
   void _onLoadingChanged(String conversationId, bool loading) {
     notifyListeners();
     if (!loading) {
+      onConversationIdle?.call();
       _chatService.contextCompression.resumeIfReady(conversationId);
       unawaited(_drainQueuedInputIfReady(conversationId));
     }
@@ -824,7 +824,10 @@ class HomeViewModel extends ChangeNotifier {
   /// Cancel the active streaming.
   Future<void> cancelStreaming() async {
     final id = currentConversation?.id;
-    await _chatActions.cancelStreaming(currentConversation);
+    await _chatActions.cancelStreaming(
+      currentConversation,
+      userRequested: true,
+    );
     if (id != null) {
       _chatService.contextCompression.resumeIfReady(id);
       unawaited(_drainQueuedInputIfReady(id));
@@ -1159,9 +1162,28 @@ class HomeViewModel extends ChangeNotifier {
     return PreparedConversationSwitch(conversation: convo, window: window);
   }
 
-  /// Commit phase of an animated conversation switch: installs a snapshot
-  /// previously fetched by [prepareConversationSwitch].
-  void commitConversationSwitch(PreparedConversationSwitch prepared) {
+  /// Installs the prepared window while the switch still owns the UI.
+  Future<bool> commitConversationSwitch(
+    PreparedConversationSwitch? prepared, {
+    required bool Function() isCurrent,
+  }) async {
+    while (prepared != null && isCurrent()) {
+      final id = prepared.conversation.id;
+      if (_chatService.getCompleteConversation(id) == null) return false;
+      final page = prepared.window.page;
+      if (page == null || _chatService.isTimelinePageCurrent(page)) {
+        _commitConversationSwitch(prepared);
+        return true;
+      }
+
+      // A background reply can finish after the window was read and before
+      // this switch is ready to display it. Reload the complete reply.
+      prepared = await prepareConversationSwitch(id);
+    }
+    return false;
+  }
+
+  void _commitConversationSwitch(PreparedConversationSwitch prepared) {
     final id = prepared.conversation.id;
     _chatService.setCurrentConversation(id);
     _syncContextUsageConversation(id);
@@ -1409,7 +1431,7 @@ class HomeViewModel extends ChangeNotifier {
     Future<bool> Function(ContextOperation)? acceptCandidate,
     CompressionConfig? configOverride,
     int? carryBudgetTokens,
-    ({String providerKey, String modelId, ProviderConfig config})? nativeModel,
+    stream_ctrl.GenerationContext? activeGeneration,
   }) async {
     final conversation = _chatService.getConversation(conversationId);
     if (conversation == null) throw StateError('conversation_not_found');
@@ -1418,14 +1440,22 @@ class HomeViewModel extends ChangeNotifier {
     final quoteMarker = AppLocalizations.of(
       _contextProvider,
     )!.selectionQuoteMarker;
-    final assistant = _contextProvider
-        .read<AssistantProvider>()
-        .resolveConversationAssistant(conversation.assistantId);
-    final chatModel = _messageGenerationService.getModelConfig(
-      settings,
-      assistant,
-      conversation: conversation,
-    );
+    // A running turn keeps its assistant and chat model across tool calls.
+    final Assistant? assistant = activeGeneration == null
+        ? _contextProvider
+              .read<AssistantProvider>()
+              .resolveConversationAssistant(conversation.assistantId)
+        : activeGeneration.assistant;
+    final chatModel = activeGeneration == null
+        ? _messageGenerationService.getModelConfig(
+            settings,
+            assistant,
+            conversation: conversation,
+          )
+        : (
+            providerKey: activeGeneration.providerKey,
+            modelId: activeGeneration.modelId,
+          );
     final preferences =
         configOverride ??
         await _chatService.compressionConfig(
@@ -1433,20 +1463,18 @@ class HomeViewModel extends ChangeNotifier {
           settings.compressionDefaults,
         );
     if (options.native) {
-      // A tool loop owns its original connection even if the user selects
-      // another model while that turn is still running.
-      final provider = nativeModel?.providerKey ?? chatModel.providerKey;
-      final model = nativeModel?.modelId ?? chatModel.modelId;
+      final provider = chatModel.providerKey;
+      final model = chatModel.modelId;
       if (provider == null || model == null) throw StateError('no_model');
       final config =
-          nativeModel?.config ?? settings.getProviderConfig(provider);
+          activeGeneration?.config ?? settings.getProviderConfig(provider);
       final referenceTime = DateTime.now();
       Future<ContextAssemblyPreview> prepare(CompressionSelection selection) =>
           _messageGenerationService.previewContextAssembly(
             conversationId: conversationId,
             providerKey: provider,
             modelId: model,
-            assistantId: conversation.assistantId,
+            assistantId: assistant?.id,
             messagesOverride: selection.input,
             // Coverage is recorded from this selection, so never trim it again.
             applyMessageLimit: false,
@@ -1463,17 +1491,13 @@ class HomeViewModel extends ChangeNotifier {
         carryBudgetTokens: carryBudgetTokens,
         prepareNative: (selection) async {
           final prepared = await prepare(selection);
-          final body = await buildOpenAIResponsesBody(
-            nativeResponsesConfig(config),
-            model,
-            RequestHistoryContext.identify(prepared.apiMessages),
+          return ChatApiService.prepareNativeCompactionBody(
+            config: config,
+            modelId: model,
+            messages: prepared.apiMessages,
             tools: [...prepared.tools, ...prepared.mcpTools],
+            imageContext: prepared.imageContext,
           );
-          return await prepared.imageContext?.project(
-                body,
-                preserveSources: true,
-              ) ??
-              body;
         },
         automatic: automatic,
         ownsContinuation: ownsContinuation,
@@ -1548,9 +1572,10 @@ class HomeViewModel extends ChangeNotifier {
           ? ProviderKind.openai
           : ProviderConfig.classify(
               chatModel.providerKey!,
-              explicitType: settings
-                  .getProviderConfig(chatModel.providerKey!)
-                  .providerType,
+              explicitType:
+                  (activeGeneration?.config ??
+                          settings.getProviderConfig(chatModel.providerKey!))
+                      .providerType,
             ),
       model: '$provider / $modelId',
       quoteMarker: quoteMarker,
@@ -1575,8 +1600,10 @@ class HomeViewModel extends ChangeNotifier {
                   promptTime: referenceTime,
                   conversationId: conversationId,
                   modelId: chatModel.modelId!,
-                  assistantId: conversation.assistantId,
+                  assistantId: assistant?.id,
                   messages: selection.input,
+                  includeInstructionInjections:
+                      preferences.includeInstructionInjections,
                 ),
       generate: (prompt, requestId, maxTokens, onUsage) =>
           ChatApiService.generateMessage(
@@ -1614,18 +1641,12 @@ class HomeViewModel extends ChangeNotifier {
       }
       final user = snapshot.messages.where(isCompressionUserMessage).lastOrNull;
       if (user == null) throw StateError('no_messages');
-      final settings = _contextProvider.read<SettingsProvider>();
-      final config = await _chatService.compressionConfig(
-        id,
-        settings.compressionDefaults,
-      );
       final request = await buildCompressionRequest(
         id,
-        options: CompressContextOptions(
+        options: const CompressContextOptions(
           mode: CompressContextLimitMode.keepRecent,
-          keepUserMessages: config.keepRecentUserTurns < 1
-              ? 1
-              : config.keepRecentUserTurns,
+          keepUserMessages: 1,
+          regenerateExisting: true,
         ),
         beforeMessageId: user.id,
         ownsContinuation: true,
@@ -1687,7 +1708,6 @@ class HomeViewModel extends ChangeNotifier {
     final planner = CompressionPlanner(
       request: request,
       materials: [],
-      previousSummary: '',
       background: background,
     );
     return _previewCompressionMaterials(
@@ -1959,39 +1979,13 @@ class HomeViewModel extends ChangeNotifier {
 
     final cfg = settings.getProviderConfig(provKey);
 
-    // Get all messages and filter user messages
-    final msgs = await _chatService.loadMessages(convo.id);
-    final allUserMsgs = msgs
-        .where((m) => m.role == 'user' && m.content.trim().isNotEmpty)
-        .toList();
-
-    if (allUserMsgs.isEmpty) return;
-
-    // Get previous summary (empty string if first time)
     final previousSummary = (convo.summary ?? '').trim();
-
-    // Get only the recent user messages since last summarization
-    // Calculate how many user messages were in the last summarized state
-    final lastSummarizedMsgCount = (convo.lastSummarizedMessageCount < 0)
-        ? 0
-        : convo.lastSummarizedMessageCount;
-    final msgsAtLastSummary = msgs.take(lastSummarizedMsgCount).toList();
-    final userMsgsAtLastSummary = msgsAtLastSummary
-        .where((m) => m.role == 'user' && m.content.trim().isNotEmpty)
-        .length;
-
-    // Get new user messages since last summary
-    final newUserMsgs = allUserMsgs.skip(userMsgsAtLastSummary).toList();
-    if (newUserMsgs.isEmpty) return;
-
-    final recentMessages = newUserMsgs
-        .map((m) => m.content.trim())
-        .join('\n\n');
-
-    // Truncate if too long
-    final content = recentMessages.length > 2000
-        ? recentMessages.substring(0, 2000)
-        : recentMessages;
+    final content = await _chatService.generateSummarySource(
+      convo.id,
+      start: convo.lastSummarizedMessageCount.clamp(0, msgCount),
+      end: msgCount,
+    );
+    if (content.isEmpty) return;
 
     final prompt = settings.summaryPrompt
         .replaceAll('{previous_summary}', previousSummary)
@@ -2131,25 +2125,16 @@ class HomeViewModel extends ChangeNotifier {
         _chatService.getConversation(conversationId) != null &&
         _chatService.getContextStartIndex(conversationId) == truncateIndex;
 
-    Future<List<ChatMessage>> loadSelectedMessages() async {
-      final loaded = await _chatService.loadMessages(conversationId);
-      // A background conversation must use its own selected versions, even
-      // when a different conversation is now displayed by the controller.
-      return _chatController.collapseVersions(
-        loaded,
-        selections: _chatService.getVersionSelections(conversationId),
-      );
-    }
+    Future<({String messageId, String content})?> loadSource() =>
+        ChatSuggestionService.loadSource(
+          _chatService,
+          conversationId,
+          truncateIndex: truncateIndex,
+        );
 
     try {
-      final msgs = await loadSelectedMessages();
-      if (!isCurrent()) return;
-      final content = ChatSuggestionService.buildContent(
-        msgs,
-        truncateIndex: truncateIndex,
-      );
-      if (content.isEmpty) return;
-      final sourceMessageId = msgs.last.id;
+      final source = await loadSource();
+      if (!isCurrent() || source == null) return;
       await _chatService.clearConversationSuggestions(conversationId);
       if (!isCurrent()) return;
       final suggestions = await _suggestionService.generate(
@@ -2157,25 +2142,15 @@ class HomeViewModel extends ChangeNotifier {
         settings: settings,
         providerKey: provKey,
         modelId: mdlId,
-        messages: msgs,
-        truncateIndex: truncateIndex,
+        content: source.content,
         locale: locale,
         reasoning: reasoning,
       );
       // An empty array is a valid decision to offer no suggestions.
       if (suggestions.isEmpty || !isCurrent()) return;
 
-      final latestMessages = await loadSelectedMessages();
-      if (!isCurrent() ||
-          latestMessages.isEmpty ||
-          latestMessages.last.id != sourceMessageId ||
-          ChatSuggestionService.buildContent(
-                latestMessages,
-                truncateIndex: truncateIndex,
-              ) !=
-              content) {
-        return;
-      }
+      final latest = await loadSource();
+      if (!isCurrent() || latest != source) return;
 
       await _chatService.updateConversationSuggestions(
         conversationId,
@@ -2248,15 +2223,7 @@ Future<CompressionRequestPreview> _previewCompressionMaterials(
   String Function(int) quoteMarker,
 ) => Isolate.run(() {
   planner.materials.addAll(
-    buildCompressRequestContents(
-      messages.where((m) => !ContextOperation.isSummary(m)).toList(),
-      options,
-      quoteMarker: quoteMarker,
-    ),
+    buildCompressRequestContents(messages, options, quoteMarker: quoteMarker),
   );
-  planner.previousSummary = messages
-      .where(ContextOperation.isSummary)
-      .map((m) => m.content)
-      .join('\n\n');
   return planner.preview();
 });

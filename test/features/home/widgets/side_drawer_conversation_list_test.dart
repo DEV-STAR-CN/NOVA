@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import "../../../support/business_test_harness.dart";
+import 'package:Kelivo/core/database/chat_database_repository.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/user_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
@@ -11,8 +12,10 @@ import 'package:Kelivo/core/providers/tag_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/models/conversation.dart';
 import 'package:Kelivo/features/home/widgets/side_drawer.dart';
+import 'package:Kelivo/features/home/widgets/conversation_title_builder.dart';
 import 'package:Kelivo/features/home/pages/home_mobile_layout.dart';
 import 'package:Kelivo/shared/animations/status_animation.dart';
+import 'package:Kelivo/shared/animations/widgets.dart';
 import 'package:Kelivo/shared/widgets/interactive_drawer.dart';
 import 'package:Kelivo/shared/widgets/ios_tactile.dart';
 import 'package:Kelivo/shared/widgets/visible_route_theme.dart';
@@ -118,6 +121,24 @@ class _TestChatService extends ChatService {
   }
 }
 
+class _DelayedSearchService extends _TestChatService {
+  final queries = <String, Completer<List<ConversationSearchMatch>>>{};
+
+  @override
+  Future<List<ConversationSearchMatch>> searchConversationMatches({
+    required List<String> tokens,
+    int limit = 200,
+    bool includeAllRevisions = false,
+    String? conversationId,
+    String? excludeConversationId,
+    String? assistantId,
+  }) {
+    final pending = Completer<List<ConversationSearchMatch>>();
+    queries[tokens.single] = pending;
+    return pending.future;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -207,7 +228,7 @@ void main() {
                   drawerController: mobileDrawer,
                   assistantPickerCloseTick: closeTick,
                   loadingConversationIds: loadingIds,
-                  title: 'Conversation',
+                  conversationId: service.currentConversationId,
                   providerName: null,
                   modelDisplay: null,
                   onToggleDrawer: mobileDrawer.toggle,
@@ -703,6 +724,106 @@ void main() {
     });
   });
 
+  testWidgets('the open chat header rebuilds only for its own title', (
+    tester,
+  ) async {
+    final service = createService();
+    late Conversation open;
+    late Conversation other;
+    await tester.runAsync(() async {
+      other = await service.createConversation(title: 'Other chat');
+      open = await service.createConversation(title: 'Open chat');
+    });
+    final drawer = InteractiveDrawerController();
+    addTearDown(drawer.dispose);
+    await pumpDrawer(tester, service, mobileDrawer: drawer);
+    await tester.pumpAndSettle();
+
+    final appBar = find.byType(AppBar);
+    AnimatedTextSwap header() => tester.widget<AnimatedTextSwap>(
+      find.descendant(of: appBar, matching: find.byType(AnimatedTextSwap)),
+    );
+    final initial = header();
+    expect(initial.text, 'Open chat');
+
+    // Appending replaces the service's cached Conversation for the same ID.
+    await tester.runAsync(() async {
+      await service.addMessage(
+        conversationId: open.id,
+        role: 'user',
+        content: 'Hello',
+      );
+      await service.renameConversation(other.id, 'Another name');
+    });
+    await tester.pumpAndSettle();
+    expect(header(), same(initial));
+
+    final initialBar = tester.widget<AppBar>(appBar);
+    await tester.runAsync(() => service.renameConversation(open.id, 'Renamed'));
+    await tester.pumpAndSettle();
+    expect(header().text, 'Renamed');
+    expect(tester.widget<AppBar>(appBar), same(initialBar));
+
+    await tester.runAsync(() => service.renameConversation(open.id, '   '));
+    await tester.pumpAndSettle();
+    expect(
+      header().text,
+      AppLocalizations.of(tester.element(appBar))!.titleForLocale,
+    );
+  });
+
+  testWidgets('temporary and empty headers stop observing the previous chat', (
+    tester,
+  ) async {
+    final service = createService();
+    late Conversation open;
+    late Conversation temporary;
+    await tester.runAsync(() async {
+      open = await service.createConversation(title: 'Open');
+      temporary = await service.createDraftConversation(temporary: true);
+    });
+
+    var builds = 0;
+    Future<void> showHeader(String? id) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider<ChatService>.value(
+          value: service,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ConversationTitleBuilder(
+              conversationId: id,
+              isTemporary: service.isTemporaryConversation(id),
+              builder: (_, title) {
+                builds++;
+                return Text(title);
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final id in [temporary.id, null]) {
+      await showHeader(open.id);
+      await showHeader(id);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(ConversationTitleBuilder)),
+      )!;
+      expect(
+        find.text(id == null ? l10n.titleForLocale : l10n.temporaryChatTitle),
+        findsOneWidget,
+      );
+      final before = builds;
+      await tester.runAsync(
+        () => service.renameConversation(open.id, 'Renamed while showing $id'),
+      );
+      await tester.pumpAndSettle();
+      expect(builds, before);
+    }
+  });
+
   testWidgets('list does not rebuild on unrelated ChatService notify', (
     tester,
   ) async {
@@ -1195,6 +1316,40 @@ void main() {
       expect(find.byType(SideDrawer.debugChatTileType), findsNothing);
     });
   });
+
+  testWidgets('editing a pending sidebar search dismisses its spinner', (
+    tester,
+  ) async {
+    final service = _DelayedSearchService();
+    services.add(service);
+    await tester.runAsync(() => service.init());
+    await pumpDrawer(
+      tester,
+      service,
+      desktopTopicsOnly: false,
+      globalSearchMode: true,
+    );
+    final field = find.byType(TextField);
+    final spinner = find.byType(CircularProgressIndicator);
+    await tester.enterText(field, 'first');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    expect(spinner, findsOneWidget);
+
+    await tester.enterText(field, 'second');
+    await tester.pump();
+    expect(spinner, findsNothing);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    service.queries['first']!.complete([]);
+    await tester.pump();
+    expect(spinner, findsOneWidget);
+    service.queries['second']!.complete([]);
+    await tester.pump();
+    expect(spinner, findsNothing);
+    final l10n = AppLocalizations.of(tester.element(field))!;
+    expect(find.text(l10n.sideDrawerGlobalSearchNoResults), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets(
     'global search mode uses its independent results path without errors',

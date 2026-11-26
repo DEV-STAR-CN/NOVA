@@ -47,6 +47,22 @@
   "storageSpacePageTitle": "Storage Space",
   "storageSpaceRefreshTooltip": "Refresh",
   "storageSpaceLoadFailed": "Could not load files or check which images are in use. Please refresh and try again.",
+  "storageSpaceCopyErrorDetails": "Copy error details",
+  "@storageSpaceCopyErrorDetails": {
+    "description": "Button on the Images and Files storage detail pages that copies the load error and its stack trace to the clipboard."
+  },
+  "storageAttachmentChecking": "Checking attachment usage…",
+  "@storageAttachmentChecking": {
+    "description": "Inline status on the Images and Files storage pages while files are visible and the app checks which attachments are safe to delete."
+  },
+  "storageAttachmentCheckFailed": "Could not check attachment usage. Refresh to try again.",
+  "@storageAttachmentCheckFailed": {
+    "description": "Inline error on the Images and Files storage pages when files can still be opened but their reference check failed and cleanup is unavailable."
+  },
+  "storageSpaceCopyErrorFailed": "Could not copy the error details. Please try again.",
+  "@storageSpaceCopyErrorFailed": {
+    "description": "Error notification on the Images and Files storage detail pages when the clipboard cannot accept the diagnostic text. The user can tap the copy button again."
+  },
   "storageSpaceTotalLabel": "Used",
   "storageSpaceClearableLabel": "Clearable: {size}",
   "@storageSpaceClearableLabel": {
@@ -685,6 +701,19 @@
   "hotkeysResetDefault": "Reset to default",
   "hotkeysClearShortcut": "Clear shortcut",
   "hotkeysResetAll": "Reset all to defaults",
+  "hotkeysShortcutInUse": "This shortcut is already assigned to {action}.",
+  "@hotkeysShortcutInUse": {
+    "description": "Conflict message in desktop shortcut settings when a keyboard combination is shared by two actions that can be active at the same time. The action placeholder is the localized name shown for the other action in those settings.",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "hotkeysTextEditing": "Text editing and focus navigation",
+  "@hotkeysTextEditing": {
+    "description": "Action name substituted into the desktop shortcut conflict message for built-in keyboard behavior that types, edits text, or moves focus in a conversation."
+  },
   "assistantEditTemperatureTitle": "Temperature",
   "assistantEditTopPTitle": "Top-p",
   "assistantSettingsDeleteDialogTitle": "Delete Assistant",
@@ -721,7 +750,25 @@
   "@backupPageChooseExternalFolder": {
     "description": "Error shown when an iOS local backup destination is inside the app container. No file is copied and the backup is not counted as successful. Ask the user to choose a folder that survives deleting Kelivo."
   },
+  "backupPageChooseNewFile": "Choose a new filename or another folder to save your backup.",
+  "@backupPageChooseNewFile": {
+    "description": "Error during a local backup export when the selected Android document already contains data or the file provider cannot confirm it is empty. Ask the user to select a fresh destination."
+  },
+  "backupArchiveFileSizeLimit": "The backup file “{name}” exceeds the per-file limit of {limit}.",
+  "@backupArchiveFileSizeLimit": {
+    "description": "Backup export or restore error. {name} is a file path inside the ZIP and {limit} is the formatted maximum supported uncompressed size of one file.",
+    "placeholders": {"name": {"type": "String"}, "limit": {"type": "String"}}
+  },
+  "backupArchiveTotalSizeLimit": "The uncompressed backup exceeds the {limit} limit.",
+  "@backupArchiveTotalSizeLimit": {
+    "description": "Error when the combined file sizes in a backup ZIP exceed the supported uncompressed total. {limit} is the formatted maximum size.",
+    "placeholders": {"limit": {"type": "String"}}
+  },
   "backupPageFilesLabel": "Files and Images",
+  "backupPageSettingsSaveFailed": "Could not save the backup settings. Please try again.",
+  "@backupPageSettingsSaveFailed": {
+    "description": "Error shown on the backup settings page when local storage cannot save WebDAV or S3 server settings or the shared backup and import content selection."
+  },
   "backupPageScopeTitle": "Backup and import content",
   "backupPageScopeSelectedCount": "{selected}/{total}",
   "@backupPageScopeSelectedCount": {
@@ -777,7 +824,7 @@
   "restoreProgressStageCheckingBackup": "Checking the backup",
   "restoreProgressStagePreservingCurrentData": "Preserving your current data",
   "restoreProgressStageInstallingBackup": "Installing the backup",
-  "restoreProgressStageVerifying": "Verifying",
+  "restoreProgressStageVerifying": "Checking restored data",
   "restoreProgressStageRollingBack": "Restoring your previous data",
   "restoreProgressStageFinishing": "Finishing up",
   "backupRestoreFailureRestartButton": "Restart Kelivo",
@@ -970,15 +1017,49 @@
     }
   },
   "backupProgressPreparing": "Preparing",
+  "backupProgressScanning": "Scanning backup files",
+  "@backupProgressScanning": {
+    "description": "Phase in the backup and restore progress dialog while scanning the files to pack or validate."
+  },
+  "backupProgressDiscoveredFiles": "{count, plural, one{1 file found} other{{count} files found}}",
+  "@backupProgressDiscoveredFiles": {
+    "description": "Subtitle during an export or restore file scan. {count} is the number of files discovered so far, not a final total.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupProgressCheckingDatabase": "Checking the database",
+  "@backupProgressCheckingDatabase": {
+    "description": "Restore dialog phase while SQLite prepares or checks a database snapshot. The duration is unknown."
+  },
+  "backupProgressChoosingDestination": "Choosing where to save",
+  "@backupProgressChoosingDestination": {
+    "description": "Local backup export phase while the system save dialog waits for the user to choose a destination."
+  },
+  "backupProgressSavingFile": "Saving backup file",
+  "@backupProgressSavingFile": {
+    "description": "Local backup export phase while writing the finished archive to the user-selected destination."
+  },
+  "backupProgressElapsed": "Elapsed {time}",
+  "@backupProgressElapsed": {
+    "description": "Subtitle for a backup or restore phase without a measurable total. {time} is the elapsed time in minutes and seconds, for example 2:35.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "backupProgressSnapshotting": "Creating database snapshot",
   "backupProgressPacking": "Packing",
-  "backupProgressVerifying": "Verifying",
+  "backupProgressVerifying": "Checking backup archive",
   "backupProgressUploading": "Uploading",
   "backupProgressDownloading": "Downloading",
   "backupProgressExtracting": "Extracting",
-  "backupProgressValidating": "Validating",
+  "backupProgressValidating": "Checking restore files",
   "backupProgressReadingSettings": "Reading settings",
-  "backupProgressStaging": "Staging",
+  "backupProgressStaging": "Preparing restore files",
   "backupProgressCommitting": "Committing",
   "backupProgressImportingSessions": "Importing sessions",
   "backupProgressImportingMessages": "Importing messages",
@@ -1014,6 +1095,27 @@
   "backupPageImportBackupFile": "Import Backup File",
   "backupPageImportBackupFileSubtitle": "Import a local backup file",
   "backupPageImportFromOtherApps": "Import from Other Apps",
+  "backupPageImportFromOtherAppsSubtitle": "Newer Chatbox and Cherry Studio 2.x backups, plus ChatGPT, Claude, DeepSeek, Gemini, Grok, Open WebUI, NextChat, and LobeChat. Converts locally in your browser into a Kelivo backup; the file is not uploaded.",
+  "@backupPageImportFromOtherAppsSubtitle": {
+    "description": "Subtitle of Import from Other Apps in Local Backup. List every supported app by its product name and explain that the official toolbox converts the file privately in the browser."
+  },
+  "backupPageOpenImportToolbox": "Open Toolbox",
+  "@backupPageOpenImportToolbox": {
+    "description": "Action in the backup import failure dialog and notification. Opens the official Kelivo conversion toolbox in the system browser."
+  },
+  "backupPageImportToolboxOpenFailed": "Couldn’t open the browser. Open this URL yourself: {url}",
+  "@backupPageImportToolboxOpenFailed": {
+    "description": "Notification when the system browser cannot open the import toolbox. Show its complete address {url} so the user can open it manually.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "backupPageToolboxImportMergeOnlyHint": "This file was converted by the official toolbox. It will be merged into your existing data and will not replace chats or assistants already on this device.",
+  "@backupPageToolboxImportMergeOnlyHint": {
+    "description": "Explanation above Merge in the local backup import mode dialog when the file is a toolbox chat import. The user can merge or cancel."
+  },
   "backupPageNotSupportedYet": "Not supported yet",
   "backupPageRemoteBackups": "Remote Backups",
   "backupPageNoBackups": "No backups",
@@ -1041,14 +1143,23 @@
   "backupPageLocalBackup": "Local Backup",
   "backupPageIosSystemBackupNote": "Kelivo's local data is excluded from iCloud device backups. Before changing devices or deleting the app, back up to iCloud Drive or another folder outside Kelivo. Files in On My iPhone > Kelivo are deleted with the app.",
   "backupPageImportFromCherryStudio": "Import from Cherry Studio",
-  "backupPageCherryStudioUnsupportedBackupVersion": "This backup uses Cherry Studio format version {version}, which Kelivo cannot import yet. Export from Cherry Studio v1 instead, or wait for a Kelivo update that supports Cherry Studio v2 backups.",
+  "backupPageCherryStudioUnsupportedBackupVersion": "This is a Cherry Studio 2.x backup (format version {version}) and can’t be imported in the app directly. Convert it with the official toolbox into a Kelivo backup, then use Import Backup File and choose Merge. Conversion happens in your browser; the file is not uploaded.",
   "@backupPageCherryStudioUnsupportedBackupVersion": {
     "placeholders": {
       "version": {
         "type": "String"
       }
     },
-    "description": "Error message shown when a Cherry Studio backup uses format version {version} that Kelivo cannot import; advises exporting from Cherry Studio v1 or waiting for v2 support."
+    "description": "Shown in the import progress dialog and notification for a Cherry Studio 2.x backup. {version} is the file format version. Refer to the official browser toolbox and the Import Backup File and Merge actions in the app."
+  },
+  "backupPageChatboxUnsupportedBackupVersion": "This is a newer Chatbox backup (format version {version}) and can’t be imported in the app directly. Convert it with the official toolbox into a Kelivo backup, then use Import Backup File and choose Merge. Conversion happens in your browser; the file is not uploaded.",
+  "@backupPageChatboxUnsupportedBackupVersion": {
+    "description": "Shown in the import progress dialog and notification for an unsupported Chatbox backup. {version} is the file format version. Refer to the official browser toolbox and the Import Backup File and Merge actions in the app.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   },
   "backupPageImportFromChatbox": "Import from Chatbox",
   "backupReminderSectionTitle": "Backup Reminder",
@@ -1437,6 +1548,7 @@
   "messageExportSheetSingleExportImageSubtitle": "Render this message to a PNG image",
   "messageExportSheetBatchExportImageSubtitle": "Render selected messages to a PNG image",
   "messageExportSheetShowThinkingAndToolCards": "Show Deep Thinking and tool cards",
+  "messageExportSheetExpandAllSteps": "Expand all steps",
   "messageExportSheetShowThinkingContent": "Show thinking content",
   "messageExportThinkingContentLabel": "Thinking content",
   "messageExportSheetDateTimeWithSecondsPattern": "yyyy-MM-dd HH:mm:ss",
@@ -2015,6 +2127,8 @@
   "modelSpecFormDynamicWebSearchSubtitle": "When dynamic filtering is on, send the 2026-03-18 web search and fetch tools",
   "modelSpecFormRemoteImageUrls": "Remote image links",
   "modelSpecFormRemoteImageUrlsSubtitle": "Send http(s) image links as-is; when off, remote links are dropped and only local images are sent",
+  "modelSpecFormResponseSpeedTiers": "Response speed tiers",
+  "modelSpecFormResponseSpeedTiersSubtitle": "Customize which acceleration tiers this model offers in chats. Clear both to offer only Standard.",
   "modelSpecFormPromptCacheControl": "Prompt cache marker",
   "modelSpecFormPromptCacheControlSubtitle": "When prompt caching is on, add cache_control to OpenRouter requests",
   "modelSpecFormSamplingAlways": "Always",
@@ -2081,6 +2195,80 @@
   "providerDetailPageClaudePromptCachingTtlHelp": "5 minutes is the default. 1 hour costs more to write but can reduce rebuilds in long conversations.",
   "providerDetailPageClaudePromptCachingTtl5m": "5 min",
   "providerDetailPageClaudePromptCachingTtl1h": "1 hour",
+  "providerBalanceAutoRefresh": "Automatic balance refresh",
+  "@providerBalanceAutoRefresh": {
+    "description": "Label for selecting whether to edit this provider's automatic balance refresh settings or the global defaults."
+  },
+  "providerBalanceScopeProvider": "This provider",
+  "@providerBalanceScopeProvider": {
+    "description": "Scope choice in the automatic balance refresh settings for editing overrides that apply only to the current provider."
+  },
+  "providerBalanceScopeGlobal": "Global defaults",
+  "@providerBalanceScopeGlobal": {
+    "description": "Scope choice in the automatic balance refresh settings for editing defaults shared across providers."
+  },
+  "providerBalanceInterval": "Timed refresh",
+  "@providerBalanceInterval": {
+    "description": "Short row label in automatic balance refresh settings for choosing how often to update the balance on a timer. Shown for both the global default and the provider override."
+  },
+  "providerBalanceRefreshOnReply": "Refresh after replies",
+  "@providerBalanceRefreshOnReply": {
+    "description": "Short row label in automatic balance refresh settings. Updates the balance after each completed model reply. Shown for both the global default and the provider override."
+  },
+  "providerBalanceFollowDefault": "Default · {value}",
+  "@providerBalanceFollowDefault": {
+    "description": "Compact current value and picker option that uses the global automatic balance refresh setting. Keep the wording short so it fits beside the row label. The value is the currently effective interval or localized on/off state.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "providerBalanceRefreshOff": "Off",
+  "@providerBalanceRefreshOff": {
+    "description": "Option disabling the selected balance refresh trigger, either the periodic interval or refresh after replies."
+  },
+  "providerBalanceRefreshOn": "On",
+  "@providerBalanceRefreshOn": {
+    "description": "Provider override option that enables refreshing the account balance after replies."
+  },
+  "providerBalanceRefreshMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@providerBalanceRefreshMinutes": {
+    "description": "Account balance refresh interval displayed as a number of whole minutes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerBalanceRefreshHour": "1 hour",
+  "@providerBalanceRefreshHour": {
+    "description": "Preset selection for querying the account balance every one hour."
+  },
+  "providerBalanceCustomInterval": "Custom interval…",
+  "@providerBalanceCustomInterval": {
+    "description": "Option that opens the dialog for entering a custom balance refresh interval."
+  },
+  "providerBalanceIntervalMinutes": "Interval in minutes",
+  "@providerBalanceIntervalMinutes": {
+    "description": "Numeric field label in the custom account balance refresh interval dialog."
+  },
+  "providerBalanceRefreshNow": "Refresh balance now",
+  "@providerBalanceRefreshNow": {
+    "description": "Action in the account balance badge context menu to query the provider immediately."
+  },
+  "providerBalanceLastUpdated": "Last updated {date} at {time}",
+  "@providerBalanceLastUpdated": {
+    "description": "Balance badge tooltip showing the date and time of the most recent successful query. Both placeholders are already localized.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "providerDetailPageBalanceTitle": "Account Balance",
   "providerDetailPageBalanceInfo": "Get account balance",
   "providerDetailPageBalanceApiPathLabel": "Balance API Path or URL",
@@ -2099,8 +2287,9 @@
   "providerDetailPageBalanceResultPathLabel": "Result JSON Path",
   "providerDetailPageBalanceQueryButton": "Check Balance",
   "providerDetailPageBalanceQuerying": "Checking...",
-  "providerDetailPageBalanceResetDefaultsButton": "Reset",
-  "providerDetailPageBalanceResetDefaultsTooltip": "Reset balance settings",
+  "providerDetailPageBalanceResetDefaultsButton": "Restore default balance settings",
+  "providerDetailPageBalanceResetConfirmMessage": "This will replace this provider’s custom balance request settings, restore the default state of its balance switch, and make automatic refresh follow the global settings.",
+  "providerDetailPageBalanceResetConfirmButton": "Restore defaults",
   "providerDetailPageBalanceResult": "Balance: {value}",
   "@providerDetailPageBalanceResult": {
     "placeholders": {
@@ -2282,6 +2471,7 @@
   "desktopProviderShareCopyQr": "Copy QR",
   "providerDetailPageApiBaseUrlLabel": "API Base URL",
   "providerDetailPageModelsTitle": "Models",
+  "providerDetailPageReorderModels": "Reorder models",
   "providerModelsGetButton": "Get",
   "providerDetailPageCapsVision": "Vision",
   "providerDetailPageCapsImage": "Image",
@@ -2339,6 +2529,27 @@
   "miniMapTitle": "Minimap",
   "miniMapTooltip": "Minimap",
   "miniMapScrollToBottomTooltip": "Scroll to bottom",
+  "miniMapSearchHint": "Search minimap",
+  "@miniMapSearchHint": {
+    "description": "Tooltip for the magnifying glass in the minimap and placeholder in its search field. Searches the current conversation and shows matching message previews inside the minimap."
+  },
+  "miniMapSearchMatchCount": "{count, plural, one{1 match} other{{count} matches}}",
+  "@miniMapSearchMatchCount": {
+    "description": "Compact label beside a minimap search preview. The count is the total number of keyword occurrences in that single message, including occurrences outside the preview.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "miniMapSearchNoResults": "No matching messages",
+  "@miniMapSearchNoResults": {
+    "description": "Empty state in the minimap after a completed query matches no user messages or assistant replies."
+  },
+  "miniMapSearchFailed": "Couldn’t search messages",
+  "@miniMapSearchFailed": {
+    "description": "Status inside the minimap if searching the current conversation for matching messages fails."
+  },
   "conversationFindHint": "Find",
   "@conversationFindHint": {
     "description": "Placeholder in the search field of the current conversation’s find bar."
@@ -2387,7 +2598,7 @@
   },
   "conversationFindOpenTooltip": "Find in conversation",
   "@conversationFindOpenTooltip": {
-    "description": "Tooltip for the message map button that opens the find bar in the current conversation."
+    "description": "Tooltip for the message map button and label in desktop shortcut settings for opening the find bar in the current conversation."
   },
   "searchServicesPageApiKeyRequiredStatus": "API Key Required",
   "searchServicesPageUrlRequiredStatus": "URL Required",
@@ -2421,8 +2632,14 @@
   "searchServicesEditDialogUsernameOptional": "Username (optional)",
   "searchServicesEditDialogPasswordOptional": "Password (optional)",
   "searchServicesEditDialogRegionOptional": "Region (optional, default: us-en)",
+  "searchServicesFourGetUrlInvalid": "Enter an HTTP or HTTPS base URL.",
+  "searchServicesFourGetScraperOptional": "Upstream engine (optional)",
+  "searchServicesFourGetPassOptional": "Pass cookie (optional)",
+  "searchServicesFourGetPassHelp": "If the instance requires a CAPTCHA, complete it and paste the value of the pass cookie.",
   "searchServiceEditorProviderTypeTitle": "Search provider",
   "searchServiceEditorConfigurationTitle": "Configuration",
+  "searchServiceEditorChangeIcon": "Change icon",
+  "searchServiceEditorIconFailed": "Could not use this icon. Choose another image or icon.",
   "searchServiceEditorNoConfiguration": "This provider does not require additional configuration.",
   "searchServiceEditorMultiKeyTitle": "Multi-key rotation",
   "searchServiceEditorMultiKeyNone": "Not configured",
@@ -2697,6 +2914,8 @@
   "displaySettingsPageSendShortcutEnter": "Enter",
   "displaySettingsPageSendShortcutCtrlEnter": "Ctrl/Cmd + Enter",
   "displaySettingsPageAutoSwitchTopicsTitle": "Auto switch to Topics",
+  "desktopDisplaySettingsFullWidthChatTitle": "Full-width chat",
+  "desktopDisplaySettingsFullWidthChatSubtitle": "Expand messages and the input box to fill the chat area.",
   "desktopDisplaySettingsTopicPositionTitle": "Topic position",
   "desktopDisplaySettingsTopicPositionLeft": "Left",
   "desktopDisplaySettingsTopicPositionRight": "Right",
@@ -3039,6 +3258,7 @@
   "searchProviderLinkUpDescription": "Search API with sourced answers. Provides both results and AI-generated summaries.",
   "searchProviderMetasoDescription": "Chinese search by Metaso. Optimized for Chinese content with AI capabilities.",
   "searchProviderSearXNGDescription": "Privacy-respecting metasearch engine. Self-hosted instance required; no tracking.",
+  "searchProviderFourGetDescription": "Web search through a public or self-hosted 4get instance with the API enabled.",
   "searchProviderTavilyDescription": "AI search API optimized for LLMs. Provides high-quality, relevant results.",
   "searchProviderZhipuDescription": "Chinese AI search by Zhipu AI. Optimized for Chinese content and queries.",
   "searchProviderOllamaDescription": "Ollama web search API. Augments models with up-to-date information.",
@@ -3051,6 +3271,7 @@
   "searchServiceNameExaMcp": "Exa MCP",
   "searchServiceNameZhipu": "Zhipu AI",
   "searchServiceNameSearXNG": "SearXNG",
+  "searchServiceNameFourGet": "4get",
   "searchServiceNameLinkUp": "LinkUp",
   "searchServiceNameBrave": "Brave Search",
   "searchServiceNameMetaso": "Metaso",
@@ -3086,6 +3307,8 @@
   "searchServicesDialogSearchMode": "Search mode",
   "searchServiceNameYou": "You.com",
   "searchProviderYouDescription": "You.com Search API. Returns web and news results with highlights or snippets.",
+  "searchServiceNameKeenable": "Keenable",
+  "searchProviderKeenableDescription": "Keenable Search. An API key is optional; without one, requests use the public endpoint.",
   "searchServicesDialogContentMode": "Content mode",
   "searchServicesDialogHighlights": "Highlights",
   "searchServicesDialogSnippets": "Snippets",
@@ -4505,6 +4728,8 @@
   "messageStyleSettingsPageAssistantFitContentSubtitle": "Assistant bubbles hug their text instead of filling the row",
   "messageStyleSettingsPageAssistantSplitParagraphs": "Split paragraphs into bubbles",
   "messageStyleSettingsPageAssistantSplitParagraphsSubtitle": "Blank lines break an assistant reply into one bubble per paragraph",
+  "messageStyleSettingsPageCustomizeThinkingToolCards": "Customize thinking and tool cards",
+  "messageStyleSettingsPageCustomizeThinkingToolCardsSubtitle": "Give thinking and tool calls their own appearance",
   "messageStyleSettingsPageStyleFrostedSubtitle": "Translucent frosted glass",
   "messageStyleSettingsPageStyleSolidSubtitle": "Opaque solid fill",
   "messageStyleSettingsPageBlur": "Blur",
@@ -4521,7 +4746,8 @@
   "messageStyleSettingsPagePreviewThinking": "Thinking",
   "messageStyleSettingsPageRoleUser": "User",
   "messageStyleSettingsPageRoleAssistant": "Assistant",
-  "messageStyleSettingsPageRoleAssistantHint": "Assistant settings also apply to thinking, tool-call, and translation cards.",
+  "messageStyleSettingsPageRoleThinkingTool": "Cards",
+  "messageStyleSettingsPageRoleAssistantHint": "Translation cards follow the assistant style. Thinking and tool cards follow it by default.",
   "localSnapshotSectionTitle": "Local Copies",
   "localSnapshotEnabledTitle": "Keep local copies",
   "localSnapshotEnabledSubtitle": "Kelivo periodically saves a copy of its database on this device, so it is never the only one.",
@@ -5676,7 +5902,7 @@
   "workspaceToolsDescription": "Choose which tools conversations can use in this workspace. Changes are saved automatically.",
   "workspaceToolHelpShell": "Run commands in the workspace environment.",
   "workspaceToolHelpRead": "Read files with line numbers and paging.",
-  "workspaceToolHelpViewImage": "Let the model inspect an image from the workspace.",
+  "workspaceToolHelpViewImage": "Let the model inspect workspace images or images at public URLs.",
   "workspaceToolHelpWrite": "Create files or overwrite their contents.",
   "workspaceToolHelpEdit": "Replace specific text in an existing file.",
   "workspaceToolHelpList": "Browse directories and their entries.",
@@ -5708,6 +5934,58 @@
   "incomingShareNoConversations": "No matching conversations",
   "chatInputBarRemoveAttachment": "Remove attachment",
   "incomingShareMoveFailed": "Could not switch conversations. Your draft has been kept.",
+  "attachmentEncodingUnrecognized": "Couldn’t recognize the text encoding of “{name}”. Save it as UTF-8 and send it again.",
+  "@attachmentEncodingUnrecognized": {
+    "description": "Detailed composer or generation error for an attachment whose text encoding cannot be recognized. {name} is the displayed file name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "attachmentEncodingUnrecognizedShort": "Encoding unrecognized",
+  "@attachmentEncodingUnrecognizedShort": {
+    "description": "Short error label on a composer attachment card when its text encoding cannot be recognized."
+  },
+  "attachmentNotText": "“{name}” isn’t a text file, so it can’t be used here.",
+  "@attachmentNotText": {
+    "description": "Detailed composer or generation error for a binary attachment. {name} is the displayed file name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "attachmentNotTextShort": "Not a text file",
+  "@attachmentNotTextShort": {
+    "description": "Short error label on a composer attachment card for binary content."
+  },
+  "attachmentTruncatedNotice": "This file is too large, so only the first {count} characters were read. Split it and send again if you need the rest.",
+  "@attachmentTruncatedNotice": {
+    "description": "Shown on tapping a truncated composer attachment and after its text in the model prompt. {count} is the actual number of Unicode characters included.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attachmentTruncatedCard": "Only the beginning will be sent",
+  "@attachmentTruncatedCard": {
+    "description": "Short warning on a composer attachment card when only the start of its text will be sent."
+  },
+  "attachmentDocumentTooLarge": "“{name}” is too large to read in a regular chat.",
+  "@attachmentDocumentTooLarge": {
+    "description": "Detailed composer or generation error when a document exceeds the local extraction size limit. {name} is the displayed file name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "attachmentDocumentTooLargeShort": "File too large",
+  "@attachmentDocumentTooLargeShort": {
+    "description": "Short error label on a composer attachment card when a document exceeds the local extraction limit."
+  },
   "attachmentRequiresWorkspace": "To use “{name}”, bind a workspace and enable file tools, or move this draft to a conversation with a workspace. This file cannot be read directly in a regular chat.",
   "@attachmentRequiresWorkspace": {
     "placeholders": {
@@ -5715,7 +5993,7 @@
         "type": "String"
       }
     },
-    "description": "Warning shown when an attachment named {name} needs a bound workspace with file tools; suggests binding one or moving the draft to a workspace conversation."
+    "description": "Warning in a conversation already bound to a workspace when an attachment cannot be read locally and the necessary file tools are unavailable. {name} is the displayed file name."
   },
   "storageSessionFilesUnlinked": "Unlinked conversation",
   "workspaceExternalMount": "Mount external folder",
@@ -7228,7 +7506,7 @@
   "contextOperationSuperseded": "Replaced by a later summary",
   "compressIncludeAttachments": "Attachment text & tool results",
   "contextEditCharacters": "{count} characters",
-  "compressOverSnack": "The summary is still too long and would exceed the limit, so it wasn’t used. Compress again, or switch to a model with a larger context.",
+  "compressOverSnack": "The result may exceed the chat model’s window. You can review and apply the summary.",
   "contextSummaryHint": "This is the summary the model will see next. Saving changes only the summary, not existing replies. Attachments contribute only text already extracted; images are not re-read.",
   "compressAdvanced": "Advanced",
   "compressTaskWaiting": "Waiting for the current reply",
@@ -7939,6 +8217,10 @@
   "imageContextDescription": "Manage the images included in this turn. Originals stay in your chat.",
   "imageContextIncluded": "Included",
   "imageContextOmitted": "Not included",
+  "imageContextExclude": "Exclude from context",
+  "imageContextRestore": "Remove exclusion",
+  "imageContextExcluded": "Excluded by you",
+  "imageContextExcludedWithOriginal": "Original image excluded",
   "imageContextPin": "Pin image",
   "imageContextUnpin": "Unpin image",
   "imageContextAttachAgain": "Add to composer again",
@@ -7946,7 +8228,7 @@
   "imageContextUnavailable": "This image is unavailable in the current context.",
   "imageContextEntryDescription": "Review and manage images for this turn",
   "imageContextAutomaticDescription": "Keep your attachments longer and set aside older tool images.",
-  "imageContextActionsHint": "Pin to prioritize an image, or add it to the composer again.",
+  "imageContextActionsHint": "Exclude individual images, pin them for priority, or add them to the composer again.",
   "imageContextEmptyDescription": "Images you send or tools read will appear here.",
   "imageContextUserImages": "Your images",
   "imageContextToolImages": "Tool images",
@@ -8064,11 +8346,12 @@
   "compressionKeepHint": "A turn is one user message plus the replies and tool activity that follow it.",
   "compressionLength": "Summary length (tokens)",
   "compressionTrigger": "Start at",
-  "compressionTarget": "Compress to",
-  "compressionWindow": "Summary model capacity",
-  "compressionRequests": "Maximum requests",
-  "compressionReference": "Reference world books and historical memory",
-  "compressionReferenceHint": "World books are matched only against the history being compressed, using memory snapshots from that time. This is only to explain names and rules — it doesn’t mean those events happened, or that a character already knows them.",
+  "compressionTarget": "Aim for",
+  "compressionWindow": "Auto compression planning window",
+  "compressionReference": "Use background references",
+  "compressionReferenceHint": "The summary can draw on the assistant’s system prompt, world book entries matched to this part of the chat, and memories saved at the time. The chat history establishes what happened and what each character knows.",
+  "compressionInstructionInjections": "Use instruction injections as references",
+  "compressionInstructionInjectionsHint": "Send the instruction cards enabled for this chat to the summary model as background references.",
   "compressionToolReferences": "Keep only references to tool results already read",
   "compressionToolReferencesHint": "Only applies when tools are available. The latest unread results are kept in full. Results already read are kept as references — you can look them up, but not edit them.",
   "compressionSummaryScan": "Also match world-book keywords against the summary",
@@ -8083,11 +8366,10 @@
   "compressionActualUsage": "Summary model usage",
   "compressionUsageValues": "Input {input} · output {output} tokens",
   "compressionUsageUnknown": "{count} request(s) didn’t return usage data. That doesn’t mean they were free.",
-  "compressionBudgetError": "This would take more model requests than the current limit allows, so the context is unchanged. Raise Maximum requests, or switch to a model with a larger context.",
   "compressionIncomplete": "The summary was cut off or refused, and the context is unchanged. Raise the output limit, or try a different model.",
-  "compressionReferenceTooLarge": "Reference material already fills this model’s capacity, leaving no room for the summary. Use fewer references, or switch to a model with a larger context.",
+  "compressionProviderContextRejected": "The provider reported that the request was too large. Try a model with a larger context.",
   "compressionReferenceChanged": "The referenced background has changed. Review this summary, or generate a new one.",
-  "compressionTargetNotReached": "Even after compression, usage would still be above the automatic starting point, so the original context was kept. Shorten the summary, or raise Start at.",
+  "compressionTargetNotReached": "The result is estimated to use at least as much context as the original. You can review and shorten the summary.",
   "compressionTemplateMissing": "The selected template isn’t available. Please choose another.",
   "compressionTemplates": "Templates",
   "compressionRecipes": "Recipes",
@@ -8159,17 +8441,14 @@
     },
     "description": "Text showing how many conversation overrides reference this template; {count} is an integer."
   },
-  "compressionPlannedCalls": "Estimated {count} request(s) · limit {limit}, including retries",
+  "compressionPlannedCalls": "{count, plural, =1{About 1 request} other{About {count} requests}}",
   "@compressionPlannedCalls": {
     "placeholders": {
       "count": {
         "type": "int"
-      },
-      "limit": {
-        "type": "int"
       }
     },
-    "description": "Status line in the compression options dialog showing estimated request count and the per-run limit, including retries."
+    "description": "Status line in the compression options dialog with the estimated number of summary model requests. The count can change as the server replies."
   },
   "compressionGlobalTemplateReference": "Also used as the global default.",
   "compressionRecipeReferences": "{count} recipe(s) keep their own copy of the template from that time.",
@@ -8213,7 +8492,6 @@
   "compressionSearchRecipes": "Search recipes",
   "compressionRecipeCreateHint": "Save a recipe from More settings to reuse a configuration.",
   "compressionTurnUnit": "turns",
-  "compressionCallUnit": "calls",
   "compressionRequestTimeout": "Compression request timeout",
   "@compressionRequestTimeout": {
     "description": "Timeout field for each compression request, in minutes. Also labels the recovery action that opens this field."
@@ -8240,8 +8518,20 @@
     }
   },
   "compressionAdvancedOptions": "Compression details",
-  "compressionAdvancedHint": "References, whether to look back at originals, and the request limit",
+  "compressionAdvancedHint": "Background references, original history, and planning estimates",
   "compressionAutomaticWindow": "Auto",
+  "compressionSummaryWindowEstimate": "Summary model window · {tokens} tokens · {source}",
+  "@compressionSummaryWindowEstimate": {
+    "description": "Read-only line in compression details showing the estimated capacity of the model used for summaries. The tokens placeholder is a compact count like 128K, and source is a localized model metadata source such as Catalog or Custom.",
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "compressionAutoOffHint": "Compress manually whenever you need.",
   "compressionAutoNotifyHint": "You’ll be notified when usage is close to the limit, and you decide when to compress.",
   "compressionAutoOnHint": "When usage reaches the set percentage, earlier history is summarized automatically. This uses additional model tokens.",
@@ -8253,7 +8543,7 @@
   "compressionScopeAllHint": "Summarize all history currently in context, without keeping a separate recent original. The original messages can still be viewed.",
   "compressionScopeStartHint": "Within the character limit, compress earlier complete messages. Messages not selected stay as original text.",
   "compressionScopeRecentHint": "Within the character limit, compress more recent complete messages. Messages not selected stay as original text.",
-  "compressionAutoKeepHint": "Automatic compression always keeps recent originals, regardless of the range you pick for a manual run. The turn count is shared with manual compression.",
+  "compressionAutoKeepHint": "Automatic compression keeps recent turns when there is room. It can summarize additional older turns and always protects the current request.",
   "requestBudgetTitle": "Image & request budgets",
   "requestBudgetInherited": "Inherited",
   "requestBudgetCustom": "Custom",
@@ -8371,6 +8661,10 @@
   "languageDisplayTurkish": "Turkish",
   "@languageDisplayTurkish": {
     "description": "Language name for the Turkish translation target; the app-language selector uses its native name Türkçe."
+  },
+  "languageDisplayBangla": "Bangla",
+  "@languageDisplayBangla": {
+    "description": "Name of the Bengali language (Bangla) as a target in the assistant reply translation menu and standalone translator."
   },
   "sideDrawerDeleteConfirmContent": "Delete \"{title}\"?",
   "@sideDrawerDeleteConfirmContent": {
@@ -10010,7 +10304,7 @@
     "description": "Restore progress stage label shown while the selected backup is being written into place."
   },
   "@restoreProgressStageVerifying": {
-    "description": "Restore progress stage label shown while the restored data is being verified."
+    "description": "Startup restore progress label while verifying that the installed data is intact before completing the restore."
   },
   "@restoreProgressStageRollingBack": {
     "description": "Restore progress stage label shown when a failed restore is reverting to the user's previous data."
@@ -10241,7 +10535,7 @@
     "description": "Progress phase label for packing backup contents into an archive."
   },
   "@backupProgressVerifying": {
-    "description": "Progress phase label for verifying the backup archive."
+    "description": "Phase in the export progress dialog while checking the archive index and manifest, or reading back an internal recovery snapshot."
   },
   "@backupProgressUploading": {
     "description": "Progress phase label for uploading a backup to remote storage."
@@ -10253,13 +10547,13 @@
     "description": "Progress phase label for extracting the backup archive."
   },
   "@backupProgressValidating": {
-    "description": "Progress phase label for validating the backup contents."
+    "description": "Phase in the backup import dialog while checking the contents of files prepared for restoration."
   },
   "@backupProgressReadingSettings": {
     "description": "Progress phase label for reading settings from the backup."
   },
   "@backupProgressStaging": {
-    "description": "Progress phase label for staging candidate data before committing an import."
+    "description": "Phase in the backup import dialog while moving or copying selected files into a private folder before replacing current data."
   },
   "@backupProgressCommitting": {
     "description": "Progress phase label for committing imported data to the database."
@@ -10986,6 +11280,9 @@
   },
   "@messageExportSheetShowThinkingAndToolCards": {
     "description": "Label for a toggle in the export sheet controlling whether deep-thinking and tool-call cards are included in the export."
+  },
+  "@messageExportSheetExpandAllSteps": {
+    "description": "Switch in the single-message and batch PNG export options. On shows all thinking and tool-call steps in each card. Off folds older steps and shows the latest ones. The adjacent Show thinking content switch controls the reasoning text inside each step."
   },
   "@messageExportSheetShowThinkingContent": {
     "description": "Label for a toggle controlling whether the expanded thinking content is included in the export."
@@ -11977,6 +12274,12 @@
   "@modelSpecFormRemoteImageUrlsSubtitle": {
     "description": "Subtitle explaining that remote image links are dropped when off, sending only local images."
   },
+  "@modelSpecFormResponseSpeedTiers": {
+    "description": "Label for a switch in the model editor's request compatibility section that overrides the model's default list of available response speed tiers."
+  },
+  "@modelSpecFormResponseSpeedTiersSubtitle": {
+    "description": "Help under the model editor's response speed tier switch. Fast and UltraFast can be enabled independently, and neither checked leaves Standard as the only available chat option. Users select the actual speed in each chat."
+  },
   "@modelSpecFormPromptCacheControl": {
     "description": "Toggle label in request quirks controlling whether a cache_control marker is added to OpenRouter requests."
   },
@@ -12203,10 +12506,13 @@
     "description": "Loading label shown on the balance query button while a request is in progress."
   },
   "@providerDetailPageBalanceResetDefaultsButton": {
-    "description": "Button label that resets balance settings to their defaults."
+    "description": "Visible action below the provider's balance settings that opens a confirmation dialog, also used as the dialog title."
   },
-  "@providerDetailPageBalanceResetDefaultsTooltip": {
-    "description": "Tooltip on the reset icon button that restores default balance settings."
+  "@providerDetailPageBalanceResetConfirmMessage": {
+    "description": "Warning in the provider balance reset dialog. It replaces custom request fields with the provider preset, resets whether balance queries are enabled, and makes automatic refresh inherit the global settings."
+  },
+  "@providerDetailPageBalanceResetConfirmButton": {
+    "description": "Confirmation button in the provider balance reset dialog. Activating it restores default balance settings for the current provider."
   },
   "@providerDetailPageVertexAiTitle": {
     "description": "Row label with a switch enabling Vertex AI mode for the provider."
@@ -12508,6 +12814,9 @@
   "@providerDetailPageModelsTitle": {
     "description": "Section heading for the provider's model list."
   },
+  "@providerDetailPageReorderModels": {
+    "description": "Tooltip in the desktop provider's model toolbar and title of the dialog where users drag models into their preferred order for the chat model picker."
+  },
   "@providerModelsGetButton": {
     "description": "Button label that fetches/refreshes the provider's available models."
   },
@@ -12721,8 +13030,26 @@
   "@searchServicesEditDialogRegionOptional": {
     "description": "Label for an optional region field in the editor, noting default us-en, with hint 'us-en'."
   },
+  "@searchServicesFourGetUrlInvalid": {
+    "description": "Validation error under the 4get instance address or in a desktop notification. The address must be an absolute HTTP or HTTPS base URL without a query or fragment. HTTP and HTTPS are technical terms."
+  },
+  "@searchServicesFourGetScraperOptional": {
+    "description": "Label for the optional upstream search engine identifier in the 4get settings form, such as ddg for DuckDuckGo. When empty, the instance chooses its default."
+  },
+  "@searchServicesFourGetPassOptional": {
+    "description": "Label for the optional masked 4get credential field in search service settings. Pass is the literal cookie name 'pass'. Preserve it as a name."
+  },
+  "@searchServicesFourGetPassHelp": {
+    "description": "Help below the 4get credential field. Tell users to solve the instance's CAPTCHA when required and paste the value of the cookie whose literal name is 'pass'. Keep 'pass' lowercase and untranslated."
+  },
   "@searchServiceEditorProviderTypeTitle": {
     "description": "Section header for choosing the search provider type in the service editor."
+  },
+  "@searchServiceEditorChangeIcon": {
+    "description": "Tooltip and accessibility label for the button inside the search service editor that opens the icon source menu for this configured service."
+  },
+  "@searchServiceEditorIconFailed": {
+    "description": "Error shown in the search service editor when selecting or importing a custom service icon fails."
   },
   "@searchServiceEditorConfigurationTitle": {
     "description": "Section header for the provider-specific configuration fields in the service editor."
@@ -13143,6 +13470,12 @@
   },
   "@displaySettingsPageAutoSwitchTopicsTitle": {
     "description": "Desktop toggle label to automatically switch to the Topics view."
+  },
+  "@desktopDisplaySettingsFullWidthChatTitle": {
+    "description": "Label for the switch in desktop Display settings that removes the fixed maximum width for the message list and input box."
+  },
+  "@desktopDisplaySettingsFullWidthChatSubtitle": {
+    "description": "Tooltip beside the full-width chat switch in desktop Display settings. The chat area is the space available between the sidebars."
   },
   "@desktopDisplaySettingsTopicPositionTitle": {
     "description": "Label for choosing whether the topic list sits on the left or right."
@@ -13878,6 +14211,9 @@
   "@searchProviderSearXNGDescription": {
     "description": "Description under the SearXNG search provider option noting it is a privacy-respecting metasearch engine requiring a self-hosted instance."
   },
+  "@searchProviderFourGetDescription": {
+    "description": "Description for the 4get search provider option. The user supplies a public or self-hosted 4get instance where its search API is enabled. Preserve the brand name '4get'."
+  },
   "@searchProviderTavilyDescription": {
     "description": "Description under the Tavily search provider option noting it is an AI search API optimized for LLMs."
   },
@@ -13913,6 +14249,9 @@
   },
   "@searchServiceNameSearXNG": {
     "description": "Display name for the 'searxng' search service type in the search service list and editor."
+  },
+  "@searchServiceNameFourGet": {
+    "description": "Display name of the 4get web search provider in the search service pickers. Keep the brand spelling '4get'."
   },
   "@searchServiceNameLinkUp": {
     "description": "Display name for the 'linkup' search service type in the search service list and editor."
@@ -14018,6 +14357,12 @@
   },
   "@searchProviderYouDescription": {
     "description": "Short description shown under the You.com provider in the search service editor, noting web and news results with highlights or snippets."
+  },
+  "@searchServiceNameKeenable": {
+    "description": "Display name for the Keenable search provider, returned by a switch on the service type in the search services settings pane and editor page."
+  },
+  "@searchProviderKeenableDescription": {
+    "description": "Short description shown under the Keenable provider in the search service editor, noting that an API key is optional and keyless calls use the public endpoint."
   },
   "@searchServicesDialogContentMode": {
     "description": "Dropdown label in the search service settings for choosing You.com content mode (Highlights or Snippets)."
@@ -16332,6 +16677,12 @@
   "@messageStyleSettingsPageAssistantSplitParagraphsSubtitle": {
     "description": "Subtitle explaining that blank lines in an assistant reply create one bubble per paragraph."
   },
+  "@messageStyleSettingsPageCustomizeThinkingToolCards": {
+    "description": "Switch label in Message Style settings for the Frosted Glass and Solid styles. Enables a single independent visual style shared by thinking and tool-call cards."
+  },
+  "@messageStyleSettingsPageCustomizeThinkingToolCardsSubtitle": {
+    "description": "Subtitle below the Message Style switch for editing thinking and tool-call cards independently of the assistant reply bubbles. Both card types share the same appearance settings."
+  },
   "@messageStyleSettingsPageStyleFrostedSubtitle": {
     "description": "Subtitle for the Frosted background style option, describing a translucent frosted-glass look."
   },
@@ -16378,10 +16729,13 @@
     "description": "Left segment label selecting the User role when editing message style."
   },
   "@messageStyleSettingsPageRoleAssistant": {
-    "description": "Right segment label selecting the Assistant role when editing message style."
+    "description": "Segment label for editing the visual style of assistant replies in Message Style settings."
+  },
+  "@messageStyleSettingsPageRoleThinkingTool": {
+    "description": "Compact segment label for editing the shared style of thinking and tool-call cards in Message Style settings. The switch above already names thinking and tools, so use a short noun equivalent to Cards if the full label would be long."
   },
   "@messageStyleSettingsPageRoleAssistantHint": {
-    "description": "Hint noting assistant style settings also apply to thinking, tool-call, and translation cards."
+    "description": "Hint below the Message Style target selector. Translation cards always use the assistant style, and thinking and tool-call cards use it when their own customization is off."
   },
   "@localSnapshotSectionTitle": {
     "description": "Section header for local database snapshot/copy settings on the backup page and desktop backup pane."
@@ -17929,7 +18283,7 @@
     "description": "Description for the 'read_file' tool: reads file contents by line with paging support."
   },
   "@workspaceToolHelpViewImage": {
-    "description": "Description for the 'view_image' tool: lets the model inspect an image stored in the workspace."
+    "description": "Text in the workspace Tools pane explaining that the view_image tool lets the model inspect workspace images and download images from public HTTP or HTTPS URLs."
   },
   "@workspaceToolHelpWrite": {
     "description": "Description for the 'write_file' tool: creates files or overwrites their contents."
@@ -20521,7 +20875,7 @@
     "description": "Toggle label and detail text for including attachment text and tool results when compressing context."
   },
   "@compressOverSnack": {
-    "description": "Error message when a summary would exceed the context limit and was therefore not applied."
+    "description": "Advisory notice in manual compression review when the locally estimated context after applying the summary exceeds the chat model window. The user can still choose to apply the summary."
   },
   "@contextSummaryHint": {
     "description": "Hint on the summary editor explaining the summary is used in later requests, saving doesn't rewrite replies, and attachments use only existing text."
@@ -21285,6 +21639,18 @@
   "@imageContextIncluded": {
     "description": "Per-image status label in the image context panel meaning the image is sent this turn."
   },
+  "@imageContextExclude": {
+    "description": "Tooltip on an image row action in the Image context panel. Exclude that image from subsequent model requests and conversation image recall, retaining the original image in chat."
+  },
+  "@imageContextRestore": {
+    "description": "Tooltip on the image row action in the Image context panel that removes a manual exclusion. The current conversation and automatic selection rules determine when an eligible image is sent or recalled."
+  },
+  "@imageContextExcluded": {
+    "description": "Status shown beside an image in the Image context panel when the user has explicitly excluded that image from requests and conversation recall."
+  },
+  "@imageContextExcludedWithOriginal": {
+    "description": "Status and disabled action tooltip in the Image context panel for a tool-recalled copy that inherits an exclusion from the original image."
+  },
   "@imageContextOmitted": {
     "description": "Per-image status label in the image context panel meaning the image is not sent this turn."
   },
@@ -21310,7 +21676,7 @@
     "description": "Description under the automatic management setting; explains keeping user attachments longer and setting aside older tool images."
   },
   "@imageContextActionsHint": {
-    "description": "Hint text in the image context panel explaining pinning prioritizes retention and re-adding sends to composer."
+    "description": "Hint above the image rows in the Image context panel summarizing the row actions: exclude an image from model requests, pin it to prioritize retention, or add it to the composer again."
   },
   "@imageContextEmptyDescription": {
     "description": "Empty-state hint in the image context panel telling users that sent images or tool-read images will be listed here."
@@ -21472,19 +21838,22 @@
     "description": "Percentage field in automatic compression settings: input usage at which compression starts."
   },
   "@compressionTarget": {
-    "description": "Percentage field in automatic compression settings: desired input usage after compression."
+    "description": "Percentage field in automatic compression settings giving a preferred input usage after compression. This percentage guides planning."
   },
   "@compressionWindow": {
-    "description": "Optional input-capacity override for the summary model in compression details, measured in tokens."
-  },
-  "@compressionRequests": {
-    "description": "Maximum number of model requests allowed for one compression task, including retries. Also labels the recovery action that opens this field."
+    "description": "Optional window override in compression details for estimating the current chat model's input capacity when planning automatic compression, measured in tokens. The summary model has its own window."
   },
   "@compressionReference": {
-    "description": "Compression option to include world books evaluated on the selected history and memory snapshots frozen in that history, rather than current live memory or retained messages."
+    "description": "Main switch in the text compression details for including background information in the summary request. It also controls the availability of the instruction injection option. No placeholders."
   },
   "@compressionReferenceHint": {
-    "description": "Compression reference help: restrict dynamic reference sources to the selected historical range, and distinguish explanatory background from events or character knowledge. No placeholders."
+    "description": "Help below the background references switch in text compression settings. The assistant’s system prompt, world book entries matched to the selected history, and memory snapshots saved in that range help explain context. The chat history establishes events and character knowledge. No placeholders."
+  },
+  "@compressionInstructionInjections": {
+    "description": "Switch under background references in text compression settings. Enables sending the instruction cards selected for the chat as reference material to the model generating a summary. No placeholders."
+  },
+  "@compressionInstructionInjectionsHint": {
+    "description": "Help below the instruction injection switch in text compression settings. Describes the selected chat instruction cards being sent as background material for the summary. No placeholders."
   },
   "@compressionToolReferences": {
     "description": "Switch label for replacing already-consumed tool results with references."
@@ -21516,20 +21885,17 @@
   "@compressionActualUsage": {
     "description": "Detail-row label for the summary model's actual token usage."
   },
-  "@compressionBudgetError": {
-    "description": "Compression failure when the estimated or actual request count exceeds the configured maximum. Refers to the setting named compressionRequests and confirms no result was applied."
-  },
   "@compressionIncomplete": {
     "description": "Error message when the summary was truncated or refused and not applied, advising adjusting output limit or model."
   },
-  "@compressionReferenceTooLarge": {
-    "description": "Error message when template, reference, or working summary fills the model budget, advising fewer references or a larger model."
+  "@compressionProviderContextRejected": {
+    "description": "Compression error shown when the model provider actually rejected the final attempted input with a context length or payload size error. Original provider details are shown separately."
   },
   "@compressionReferenceChanged": {
     "description": "Error message when referenced background changed, advising reviewing the candidate or regenerating."
   },
   "@compressionTargetNotReached": {
-    "description": "Review notice when automatic compression did not reduce the full request below its trigger ratio. The original context remains active; suggests shortening the summary or adjusting compressionTrigger."
+    "description": "Review notice when automatic compression estimates that the projected chat request with the generated summary and retained messages does not reduce input usage."
   },
   "@compressionTemplateMissing": {
     "description": "Error message when the selected template is unavailable, advising choosing another."
@@ -21675,14 +22041,11 @@
   "@compressionTurnUnit": {
     "description": "Unit suffix ('turns') appended to a numeric field for kept recent turns in compression options."
   },
-  "@compressionCallUnit": {
-    "description": "Unit suffix ('calls') appended to the numeric request-attempts field in compression options."
-  },
   "@compressionAdvancedOptions": {
     "description": "Disclosure title in compression options and context operation widgets for advanced compression details."
   },
   "@compressionAdvancedHint": {
-    "description": "Subtitle under the advanced options disclosure describing references, original-history rereading and request limits."
+    "description": "Subtitle under the advanced options disclosure describing references, original history, and window planning estimates."
   },
   "@compressionAutomaticWindow": {
     "description": "Hint for the window field indicating automatic sizing."
@@ -21721,7 +22084,7 @@
     "description": "Hint describing the recent scope: recent whole messages selected within a character budget, others kept as original."
   },
   "@compressionAutoKeepHint": {
-    "description": "Hint in the compression options dialog explaining that automatic compression always keeps recent turns regardless of the manual scope, and that this turn count is shared with manual compression."
+    "description": "Hint beneath the numeric field for recent turns in automatic text compression. The app may summarize additional old turns when needed. The current request is protected. This is plain text with no placeholders."
   },
   "@requestBudgetTitle": {
     "description": "Title of the image and request budget settings row and desktop dialog header in provider settings."
@@ -22070,13 +22433,17 @@
   "@compressionCarryEarlierHint": {
     "description": "Compression options panel: Your messages from parts compressed earlier can be included too. Refers to original user messages additionally sent with a summary; replies are optional text-only copies."
   },
-  "compressionCarryPreview": "Will send {count} · about {tokens} tokens",
+  "compressionCarryPreview": "{count, plural, =1{1 user message} other{{count} user messages}} · {replyCount, plural, =1{1 reply} other{{replyCount} replies}} · about {tokens} tokens",
   "@compressionCarryPreview": {
-    "description": "Compression options panel: Will send {count} · about {tokens} tokens Refers to original user messages additionally sent with a summary; replies are optional text-only copies.",
+    "description": "Summary below Message preview and More settings in manual context compression. Shows how many original user messages and associated assistant replies the current selection would carry, and their combined estimated input tokens. A reply already in retained history is not counted again.",
     "placeholders": {
       "count": {
         "type": "int",
-        "description": "Number of user messages"
+        "description": "Number of original user messages carried with the summary"
+      },
+      "replyCount": {
+        "type": "int",
+        "description": "Number of carried user messages that also carry their assistant reply"
       },
       "tokens": {
         "type": "String",
@@ -22339,6 +22706,18 @@
   "@compressionCarryListTitle": {
     "description": "Heading above the list of messages the user can select in the compression settings."
   },
+  "compressionCarrySelectAllReplies": "Select all replies",
+  "@compressionCarrySelectAllReplies": {
+    "description": "Action beside the Message preview heading in manual context compression. Includes the available assistant replies for all currently selected user messages, including collapsed rows. Individual replies can still be switched off."
+  },
+  "compressionCarryDeselectAllReplies": "Deselect all replies",
+  "@compressionCarryDeselectAllReplies": {
+    "description": "Action beside the Message preview heading in manual context compression. Clears every assistant reply selection for this compression, including collapsed replies and those outside the token budget. The selected user messages stay checked."
+  },
+  "compressionCarryPairNotFit": "This message and its reply exceed the remaining budget. Both will be left out.",
+  "@compressionCarryPairNotFit": {
+    "description": "Warning on the first user message whose selected assistant reply puts the pair over the remaining token budget in the fit-as-many-as-possible compression preview. This pair is omitted from the totals. The reply can still be switched off."
+  },
   "compressionCarryImageCount": "{count, plural, =1{1 image} other{{count} images}}",
   "@compressionCarryImageCount": {
     "description": "Preview title for a message containing only images. Count is the number of images.",
@@ -22547,5 +22926,79 @@
   "backupMacKeychainAccessDenied": "macOS denied access to the backup password. If a system prompt appears, allow Kelivo to access it. You can also check the default keychain and the password item’s permissions in Keychain Access.",
   "@backupMacKeychainAccessDenied": {
     "description": "Backup password error when macOS denied access even though the default keychain was reported unlocked. Covers access denied by item permissions or an unusable login keychain without assuming that the user cancelled."
+  },
+  "worldBookGroupActions": "Group actions",
+  "@worldBookGroupActions": {
+    "description": "Tooltip for a group-related action menu in World Book settings. A group header shows actions for its folder, and the main menu shows actions across folders."
+  },
+  "worldBookGroupLabel": "Group",
+  "@worldBookGroupLabel": {
+    "description": "Label of the folder field in the World Book editor and title of its group picker. This sets which folder contains the book."
+  },
+  "worldBookOrder": "Arrange injection order",
+  "@worldBookOrder": {
+    "description": "Menu action and page title in World Book settings for dragging all books into the order used to break ties between entries with the same priority."
+  },
+  "worldBookGroupSelectedBooks": "{count, plural, =1{1 book selected} other{{count} books selected}}",
+  "@worldBookGroupSelectedBooks": {
+    "description": "Title in World Book settings while selecting books to move. count is the number selected across all folders.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldBookGroupUngrouped": "Ungrouped",
+  "@worldBookGroupUngrouped": {
+    "description": "Name of the section and move destination for World Books without a folder."
+  },
+  "worldBookGroupNew": "New group",
+  "@worldBookGroupNew": {
+    "description": "Action and dialog title for creating a World Book folder in settings."
+  },
+  "worldBookGroupName": "Group name",
+  "@worldBookGroupName": {
+    "description": "Input field hint when naming or renaming a World Book folder in settings."
+  },
+  "worldBookGroupNameInvalid": "Enter a unique group name.",
+  "@worldBookGroupNameInvalid": {
+    "description": "Validation below the group name field when another World Book folder has this name."
+  },
+  "worldBookGroupRename": "Rename group",
+  "@worldBookGroupRename": {
+    "description": "Action and dialog title for renaming the currently displayed World Book folder."
+  },
+  "worldBookGroupDelete": "Delete group",
+  "@worldBookGroupDelete": {
+    "description": "Action and confirmation title for removing the currently displayed World Book folder. Its books are kept."
+  },
+  "worldBookGroupDeleteMessage": "Books in “{group}” will move to Ungrouped.",
+  "@worldBookGroupDeleteMessage": {
+    "description": "Text in the World Book folder deletion confirmation. group is the user-provided name of the folder being deleted.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "worldBookGroupMove": "Move to group",
+  "@worldBookGroupMove": {
+    "description": "Control and destination picker title for moving one or more World Books into a folder or back to Ungrouped."
+  },
+  "worldBookGroupSelectBooks": "Select World Books",
+  "@worldBookGroupSelectBooks": {
+    "description": "Title of the checklist for choosing books to move together in World Book settings."
+  },
+  "worldBookGroupSaveFailed": "Could not save your changes. Try again.",
+  "@worldBookGroupSaveFailed": {
+    "description": "Error when a World Book folder edit, bulk move, or group selection could not be saved."
+  },
+  "worldBookGroupSelectAll": "Select all in group",
+  "@worldBookGroupSelectAll": {
+    "description": "Action in the chat World Book picker to select the currently enabled books in this folder for the current chat or assistant."
+  },
+  "worldBookGroupClearSelection": "Clear group selection",
+  "@worldBookGroupClearSelection": {
+    "description": "Action in the chat World Book picker to deselect all books in this folder for the current chat or assistant."
   }
 }

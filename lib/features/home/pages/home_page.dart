@@ -1,3 +1,4 @@
+import '../services/composer_document_route.dart';
 import '../../chat/controllers/conversation_find_controller.dart';
 import '../../chat/models/conversation_find_candidate.dart';
 import '../../chat/services/conversation_find_service.dart';
@@ -27,7 +28,7 @@ import 'package:flutter/foundation.dart'
     show kIsWeb, mapEquals, ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
-    show MissingPluginException, Clipboard, ClipboardData, LogicalKeyboardKey;
+    show MissingPluginException, Clipboard, ClipboardData;
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:provider/provider.dart';
 import '../../../l10n/app_localizations.dart';
@@ -40,8 +41,8 @@ import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/design_tokens.dart';
 import '../../../core/providers/settings_provider.dart';
-import '../../../core/providers/hotkey_provider.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
+import '../../../core/services/api/response_speed.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/quick_phrase_provider.dart';
 import '../../../core/providers/instruction_injection_provider.dart';
@@ -78,6 +79,7 @@ import '../../quick_phrase/pages/quick_phrases_page.dart';
 import '../../quick_phrase/widgets/quick_phrase_menu.dart';
 import '../../workspace/widgets/skills/conversation_skills_sheet.dart';
 import '../widgets/chat_input_bar.dart';
+import '../widgets/mini_map_search.dart';
 import '../widgets/mini_map_sheet.dart';
 import '../widgets/instruction_injection_sheet.dart';
 import '../widgets/world_book_sheet.dart';
@@ -208,6 +210,7 @@ class _HomePageState extends State<HomePage>
   Map<String, int> _findVersions = const {};
   ValueListenable<int>? _findRevision;
   final _liveFindRows = <String, ConversationFindCandidate>{};
+  final _findCache = ConversationFindCache();
   ConversationFindService? _findPresentation;
 
   ConversationFindService _findService() {
@@ -251,6 +254,7 @@ class _HomePageState extends State<HomePage>
       context.read<ChatService>().conversationFindCandidates(id),
       query,
       options,
+      cache: _findCache,
       isCurrent: current,
       liveCandidate: (row) {
         if (row.streaming) _liveFindRows[row.id] = row;
@@ -283,12 +287,10 @@ class _HomePageState extends State<HomePage>
     ConversationFindHit hit,
     bool Function() valid,
   ) async {
+    final id = _findConversation;
     bool current() =>
-        mounted &&
-        valid() &&
-        _controller.currentConversation?.id == _findConversation;
-    final conversationId = _findConversation;
-    if (conversationId == null || !current()) return;
+        mounted && valid() && _controller.currentConversation?.id == id;
+    if (id == null || !current()) return;
     await _controller.scrollToMessageId(
       hit.messageId,
       stillCurrent: current,
@@ -306,7 +308,7 @@ class _HomePageState extends State<HomePage>
       revealMatch: (isCurrent, {required waitForMount}) {
         if (hit.surfaceKey case final key?) {
           return _controller.uiSearchNavigation.revealMatch(
-            conversationId,
+            id,
             hit.messageId,
             key,
             isCurrent,
@@ -323,7 +325,7 @@ class _HomePageState extends State<HomePage>
   }
 
   void _onFindChanged() {
-    if (!_find.opened || _find.searching || _find.current == null) {
+    if ((_find.searching && !_find.hasPreview) || _find.activeHit == null) {
       _controller.cancelFindJump();
     }
   }
@@ -337,6 +339,7 @@ class _HomePageState extends State<HomePage>
       _findRevision = null;
       _findConversation = id;
       _findPresentation = null;
+      _findCache.clear();
       _findVersions = const {};
       _liveFindRows.clear();
       _find.setConversation(id);
@@ -395,26 +398,9 @@ class _HomePageState extends State<HomePage>
     }
   }
 
-  Widget _findKeyBinding(Widget child) {
-    final apple = PlatformUtils.isMacOS || PlatformUtils.isIOS;
-    final shortcut = SingleActivator(
-      LogicalKeyboardKey.keyF,
-      meta: apple,
-      control: !apple,
-    );
-    final claimed =
-        PlatformUtils.isDesktop &&
-        context.select<HotkeyProvider?, bool>(
-          (provider) => provider?.handlesShortcut(shortcut) ?? false,
-        );
-    return CallbackShortcuts(
-      bindings: {if (!claimed) shortcut: _openConversationFind},
-      child: child,
-    );
-  }
-
-  Widget _chatFindShortcuts(Widget body) => _findKeyBinding(
-    Focus(
+  Widget _chatFindShortcuts(Widget body) => ConversationFindShortcut(
+    onOpen: _openConversationFind,
+    child: Focus(
       focusNode: _chatFocus,
       autofocus: true,
       skipTraversal: true,
@@ -424,8 +410,9 @@ class _HomePageState extends State<HomePage>
 
   PreferredSizeWidget _mobileFindHeader() => PreferredSize(
     preferredSize: const Size.fromHeight(kToolbarHeight),
-    child: _findKeyBinding(
-      SafeArea(
+    child: ConversationFindShortcut(
+      onOpen: _openConversationFind,
+      child: SafeArea(
         bottom: false,
         child: SizedBox(
           height: kToolbarHeight,
@@ -1029,19 +1016,12 @@ class _HomePageState extends State<HomePage>
       assistant: assistant,
     );
 
-    final title = _controller.isTemporaryConversation
-        ? AppLocalizations.of(context)!.temporaryChatTitle
-        : ((_controller.currentConversation?.title ?? '').trim().isNotEmpty)
-        ? _controller.currentConversation!.title
-        : _controller.titleForLocale();
-
     _controller.setCompactDesktopLayout(
       desktop && width < AppBreakpoints.tablet,
     );
     if (desktop || width >= AppBreakpoints.tablet) {
       return _buildTabletLayout(
         context,
-        title: title,
         providerName: modelInfo.providerName,
         modelDisplay: modelInfo.modelDisplay,
         cs: cs,
@@ -1050,7 +1030,6 @@ class _HomePageState extends State<HomePage>
 
     return _buildMobileLayout(
       context,
-      title: title,
       providerName: modelInfo.providerName,
       modelDisplay: modelInfo.modelDisplay,
       cs: cs,
@@ -1059,7 +1038,6 @@ class _HomePageState extends State<HomePage>
 
   Widget _buildMobileLayout(
     BuildContext context, {
-    required String title,
     required String? providerName,
     required String? modelDisplay,
     required ColorScheme cs,
@@ -1071,7 +1049,7 @@ class _HomePageState extends State<HomePage>
       drawerController: _drawerController,
       assistantPickerCloseTick: _assistantPickerCloseTick,
       loadingConversationIds: _controller.loadingConversationIds,
-      title: title,
+      conversationId: _controller.currentConversation?.id,
       providerName: providerName,
       modelDisplay: modelDisplay,
       onToggleDrawer: () => _drawerController.toggle(),
@@ -1192,7 +1170,6 @@ class _HomePageState extends State<HomePage>
 
   Widget _buildTabletLayout(
     BuildContext context, {
-    required String title,
     required String? providerName,
     required String? modelDisplay,
     required ColorScheme cs,
@@ -1205,7 +1182,7 @@ class _HomePageState extends State<HomePage>
       scaffoldKey: _scaffoldKey,
       assistantPickerCloseTick: _assistantPickerCloseTick,
       loadingConversationIds: _controller.loadingConversationIds,
-      title: title,
+      conversationId: _controller.currentConversation?.id,
       providerName: providerName,
       modelDisplay: modelDisplay,
       modelProviderKey: _resolvedChatModel().providerKey,
@@ -1331,6 +1308,13 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildTabletBody(BuildContext context, ColorScheme cs) {
+    final fullWidth =
+        !kIsWeb &&
+        _controller.isDesktopPlatform &&
+        context.watch<SettingsProvider>().desktopFullWidthChat;
+    final maxContentWidth = fullWidth
+        ? double.infinity
+        : ChatLayoutConstants.maxContentWidth;
     final bottomContentPadding = _controller.inputBarHeight + 16;
     final topContentPadding = _chatTopOverlayInset(context) + 8;
     final backgroundImageActive = _assistantBackgroundActive(context);
@@ -1354,6 +1338,7 @@ class _HomePageState extends State<HomePage>
             ),
             child: _buildMessageListView(
               context,
+              fullWidth: fullWidth,
               topContentPadding: topContentPadding,
               bottomContentPadding: bottomContentPadding,
               dividerPadding: const EdgeInsets.symmetric(
@@ -1367,7 +1352,7 @@ class _HomePageState extends State<HomePage>
       bottomOverlay: _controller.selecting
           ? ConstrainedBox(
               constraints: const BoxConstraints(
-                maxWidth: ChatLayoutConstants.maxInputWidth,
+                maxWidth: ChatLayoutConstants.maxContentWidth,
               ),
               child: _buildSelectionActionBar(context),
             )
@@ -1386,9 +1371,7 @@ class _HomePageState extends State<HomePage>
                       alignment: Alignment.bottomCenter,
                       heightFactor: 1,
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: ChatLayoutConstants.maxInputWidth,
-                        ),
+                        constraints: BoxConstraints(maxWidth: maxContentWidth),
                         child: input,
                       ),
                     );
@@ -1422,6 +1405,7 @@ class _HomePageState extends State<HomePage>
 
   Widget _buildMessageListView(
     BuildContext context, {
+    bool fullWidth = false,
     required double topContentPadding,
     required double bottomContentPadding,
     required EdgeInsetsGeometry dividerPadding,
@@ -1536,6 +1520,13 @@ class _HomePageState extends State<HomePage>
       selecting: _controller.selecting,
       selectedItems: _controller.selectedItems,
       suggestions: suggestions,
+      fullWidth: fullWidth,
+      rightOverlayWidth:
+          fullWidth &&
+              settings.desktopMessageNavButtonsMode !=
+                  DesktopMessageNavButtonsMode.never
+          ? ScrollNavButtonsPanel.defaultOverlayWidth
+          : 0,
       topContentPadding: topContentPadding,
       bottomContentPadding: bottomContentPadding,
       dividerPadding: dividerPadding,
@@ -1628,14 +1619,35 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildChatInputBar(BuildContext context, {required bool isTablet}) {
-    final conversation = _controller.currentConversation;
+    final conversation = watchComposerConversation(
+      context,
+      _controller.currentConversation,
+    );
     final settings = context.watch<SettingsProvider>();
+    final assistants = context.watch<AssistantProvider>();
+    // The toolbar edits the selected assistant's capabilities. During a switch
+    // its model can differ briefly from the conversation that owns this draft.
     final chatModel = resolveChatModel(
       settings,
       conversation: conversation,
-      assistant: context.watch<AssistantProvider>().currentAssistant,
+      assistant: assistants.currentAssistant,
+    );
+    final owner = assistants.resolveConversationAssistant(
+      conversation?.assistantId,
     );
     return ChatInputSection(
+      documentRoute: resolveComposerDocumentRoute(
+        context,
+        conversation: conversation,
+        settings: settings,
+        assistant: owner,
+        model: resolveChatModel(
+          settings,
+          conversation: conversation,
+          assistant: owner,
+        ),
+        listen: true,
+      ),
       inputBarKey: _inputBarKey,
       chatModelProviderKey: chatModel.providerKey,
       chatModelId: chatModel.modelId,
@@ -1898,33 +1910,55 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _openMiniMap() async {
     final conversation = _controller.currentConversation?.id;
+    if (conversation == null) return;
+    bool inConversation() =>
+        mounted && _controller.currentConversation?.id == conversation;
     final collapsed = await _controller
         .loadAllCollapsedMessagesForCurrentConversation();
     if (!mounted || _controller.currentConversation?.id != conversation) return;
     void openFind() {
-      if (mounted && _controller.currentConversation?.id == conversation) {
-        _openConversationFind();
-      }
+      if (inConversation()) _openConversationFind();
     }
 
-    String? selectedId;
+    Stream<List<ConversationFindPreview>> search(
+      String query,
+      bool Function() isCurrent,
+    ) {
+      if (!inConversation()) return const Stream.empty();
+      return _findService().searchPreviews(
+        context.read<ChatService>().conversationFindCandidates(conversation),
+        query,
+        cache: _findCache,
+        isCurrent: () => isCurrent() && inConversation(),
+        liveCandidate: _findSnapshot,
+      );
+    }
+
+    MiniMapSelection? selected;
     if (PlatformUtils.isDesktop) {
-      selectedId = await showDesktopMiniMapPopover(
+      selected = await showDesktopMiniMapPopover(
         context,
         anchorKey: _inputBarKey,
         messages: collapsed,
         onOpenConversationFind: openFind,
+        onSearch: search,
       );
     } else {
-      selectedId = await showMiniMapSheet(
+      selected = await showMiniMapSheet(
         context,
         collapsed,
         onOpenConversationFind: openFind,
+        onSearch: search,
       );
     }
-    if (!mounted || _controller.currentConversation?.id != conversation) return;
-    if (selectedId != null && selectedId.isNotEmpty) {
-      await _controller.scrollToMessageId(selectedId, useRikkaTransition: true);
+    if (!inConversation() || selected == null) return;
+    if (selected.match case final match?) {
+      _find.revealPreview(match);
+    } else {
+      await _controller.scrollToMessageId(
+        selected.messageId,
+        useRikkaTransition: true,
+      );
     }
   }
 
@@ -2058,7 +2092,8 @@ class _HomePageState extends State<HomePage>
     if (providerKey == null || modelId == null) return;
     final settings = context.read<SettingsProvider>();
     final config = settings.getProviderConfig(providerKey);
-    if (!ModelSpecResolver.instance.spec(config, modelId).supportsReasoning) {
+    if (!ModelSpecResolver.instance.spec(config, modelId).supportsReasoning &&
+        ResponseSpeedCapabilities.resolve(config, modelId).tiers.isEmpty) {
       return;
     }
     final assistant = context.read<AssistantProvider>().currentAssistant;

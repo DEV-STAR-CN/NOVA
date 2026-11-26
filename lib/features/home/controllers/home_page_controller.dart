@@ -1,3 +1,4 @@
+import '../../../shared/utils/attachment_read_labels.dart';
 import '../../../core/models/context_compression_task.dart'
     show CompressionRequestPreview;
 import '../../chat/widgets/context_compression_status.dart';
@@ -74,6 +75,8 @@ import '../services/ask_user_interaction_service.dart';
 import '../services/ocr_service.dart';
 import '../services/translation_service.dart';
 import '../services/file_upload_service.dart';
+import '../services/composer_document_route.dart';
+import '../../../core/services/chat/document_text_extractor.dart';
 import '../utils/chat_layout_constants.dart';
 import '../widgets/chat_input_bar.dart';
 import '../widgets/share_destination_sheet.dart';
@@ -207,6 +210,7 @@ class HomePageController extends ChangeNotifier {
   static const int startupWarmupConversationCount = 4;
   int _warmupSerial = 0;
   bool _startupWarmupScheduled = false;
+  bool _startupWarmupDeferred = false;
 
   @visibleForTesting
   int get debugWarmupSerial => _warmupSerial;
@@ -254,7 +258,12 @@ class HomePageController extends ChangeNotifier {
   // would add value or merely duplicate content already on screen.
   bool _homeRouteVisible = true;
   bool _homePresentationVisible = true;
-  bool _homeAppVisible = true;
+  bool _homeAppVisible = _isAppVisible(WidgetsBinding.instance.lifecycleState);
+
+  static bool _isAppVisible(AppLifecycleState? state) =>
+      state != AppLifecycleState.hidden &&
+      state != AppLifecycleState.paused &&
+      state != AppLifecycleState.detached;
   bool _chatInitialized = false;
   bool _openingNotificationConversation = false;
   String? _pendingNotificationConversationId;
@@ -859,6 +868,7 @@ class HomePageController extends ChangeNotifier {
       hasWorkspace: () => hasWorkspace,
     );
     _messageBuilderService = MessageBuilderService(
+      documentCache: _mediaController.documentCache,
       chatService: _chatService,
       contextProvider: _context,
       ocrHandler: (imagePaths, {revisionId, session, requestId}) =>
@@ -1012,7 +1022,10 @@ class HomePageController extends ChangeNotifier {
       // Committing the new window already invalidated its predecessor's read.
       _resetMessageJump();
       _restoreMessageUiState();
-      _scrollCtrl.positionAtBottomOnNextLayout();
+      _scrollCtrl.positionAtBottomOnOpen();
+    };
+    _viewModel.onConversationIdle = () {
+      if (!_homeAppVisible) _releaseInactiveMessageCaches();
     };
     _viewModel.onStreamFinished = (conversationId) {
       onFindGenerationFinished?.call(conversationId);
@@ -1026,6 +1039,8 @@ class HomePageController extends ChangeNotifier {
   }
 
   String _localizeGenerationError(AppLocalizations l10n, String error) {
+    final attachment = AttachmentReadError.fromMessage(error);
+    if (attachment != null) return attachment.message(l10n);
     if (error.contains('compression_') ||
         error.contains('native_compaction_')) {
       return compressionErrorLabel(l10n, error);
@@ -1055,7 +1070,7 @@ class HomePageController extends ChangeNotifier {
     _scrollCtrl.dispose();
     _scrollController = controller;
     _initializeScrollController();
-    _scrollCtrl.positionAtBottomOnNextLayout();
+    _scrollCtrl.positionAtBottomOnOpen();
   }
 
   void _initializeProviders() {
@@ -1395,7 +1410,7 @@ class HomePageController extends ChangeNotifier {
           notifyListeners();
           await Future.wait([restoreAssistant, loadWindow]);
           _restoreMessageUiState();
-          _scrollCtrl.positionAtBottomOnNextLayout();
+          _scrollCtrl.positionAtBottomOnOpen();
           notifyListeners();
           _scheduleStartupWarmup();
         } else {
@@ -1441,6 +1456,8 @@ class HomePageController extends ChangeNotifier {
   /// initial restore (cache plan measure 14). Runs once per launch.
   void _scheduleStartupWarmup() {
     if (_startupWarmupScheduled) return;
+    _startupWarmupDeferred = !_homeAppVisible;
+    if (_startupWarmupDeferred) return;
     _startupWarmupScheduled = true;
     final serial = _warmupSerial;
     final currentId = _chatService.currentConversationId;
@@ -1475,7 +1492,9 @@ class HomePageController extends ChangeNotifier {
     int serial,
   ) async {
     for (final id in conversationIds) {
-      if (serial != _warmupSerial || !_context.mounted) return;
+      if (serial != _warmupSerial || !_context.mounted || !_homeAppVisible) {
+        return;
+      }
       // A streaming conversation owns the single connection queue.
       if (_chatController.loadingConversationIds.contains(id)) continue;
       try {
@@ -1483,6 +1502,9 @@ class HomePageController extends ChangeNotifier {
           id,
           limit: ChatService.defaultTimelineInitialSlots,
         );
+        if (!_homeAppVisible && _context.mounted) {
+          _releaseInactiveMessageCaches();
+        }
       } catch (_) {
         // Warm-up failures lose nothing user-visible.
       }
@@ -1509,9 +1531,11 @@ class HomePageController extends ChangeNotifier {
 
   bool get hasWorkspace {
     final provider = _context.read<WorkspaceProvider?>();
-    return provider != null &&
+    final id = currentConversation?.id;
+    return id != null &&
+        provider != null &&
         WorkspaceBinding.extrasHaveWorkspace(
-          currentConversation?.extras,
+          _chatService.getConversation(id)?.extras,
           (id) => provider.byId(id) != null,
         );
   }
@@ -1523,7 +1547,10 @@ class HomePageController extends ChangeNotifier {
       return _sendComposerMessage(input);
     }
     try {
-      final prepared = await drafts.prepareSubmissionInput(input);
+      final prepared = await drafts.prepareSubmissionInput(
+        input,
+        onDocumentCopied: _mediaController.documentCache.reusePublishedCopy,
+      );
       final result = await _sendComposerMessage(prepared);
       if (result == ChatInputSubmissionResult.queued) return result;
       await _finishComposerSubmission(submission);
@@ -1532,7 +1559,7 @@ class HomePageController extends ChangeNotifier {
       }
       await _recoverComposerSubmission(submission.conversationId);
       return result;
-    } catch (_) {
+    } catch (error) {
       if (await drafts.wasSubmitted(submission.id)) {
         await _finishComposerSubmission(submission);
         return ChatInputSubmissionResult.sent;
@@ -1541,7 +1568,11 @@ class HomePageController extends ChangeNotifier {
       if (_context.mounted) {
         showAppSnackBar(
           _context,
-          message: AppLocalizations.of(_context)!.composerDraftSaveFailed,
+          message:
+              error is StateError &&
+                  error.message == 'composer_attachment_missing'
+              ? AppLocalizations.of(_context)!.composerDraftMissingFile
+              : AppLocalizations.of(_context)!.composerDraftSaveFailed,
           type: NotificationType.error,
         );
       }
@@ -1578,26 +1609,50 @@ class HomePageController extends ChangeNotifier {
     if (input.isEmpty) {
       return ChatInputSubmissionResult.rejected;
     }
-    final submissionConversation = input.draftSubmission == null
-        ? currentConversation
-        : _chatService.getConversation(input.draftSubmission!.conversationId);
-    final workspaceProvider = _context.read<WorkspaceProvider?>();
-    final acceptsWorkspaceFiles =
-        workspaceProvider != null &&
-        WorkspaceBinding.extrasHaveWorkspace(
-          submissionConversation?.extras,
-          (id) => workspaceProvider.byId(id) != null,
+    if (input.documents.isNotEmpty) {
+      final owner =
+          input.draftSubmission?.conversationId ?? currentConversation?.id;
+      final submissionConversation = owner == null
+          ? null
+          : _chatService.getConversation(owner);
+      final serial = _composerSwitch;
+      final settings = _context.read<SettingsProvider>();
+      final assistant = _context
+          .read<AssistantProvider>()
+          .resolveConversationAssistant(submissionConversation?.assistantId);
+      final route = resolveComposerDocumentRoute(
+        _context,
+        conversation: submissionConversation,
+        settings: settings,
+        assistant: assistant,
+        model: _messageGenerationService.getModelConfig(
+          settings,
+          assistant,
+          conversation: submissionConversation,
+        ),
+      );
+      bool stillVisible() =>
+          serial == _composerSwitch &&
+          submissionConversation?.id == currentConversation?.id;
+      try {
+        await route.validate(
+          input.documents,
+          _messageBuilderService.documentCache,
         );
-    if (!acceptsWorkspaceFiles) {
-      for (final file in input.documents) {
-        if (FileUploadService.supportsWithoutWorkspace(file)) continue;
-        showAppSnackBar(
-          _context,
-          message: AppLocalizations.of(
+      } on AttachmentReadError catch (error) {
+        if (_context.mounted && stillVisible()) {
+          showAppSnackBar(
             _context,
-          )!.attachmentRequiresWorkspace(file.fileName),
-          type: NotificationType.warning,
-        );
+            message: error.message(AppLocalizations.of(_context)!),
+            type: NotificationType.warning,
+          );
+        }
+        return ChatInputSubmissionResult.rejected;
+      }
+      // A durable submission already owns its conversation and can finish
+      // after the user navigates. A transient submission has no such target.
+      if (!_context.mounted ||
+          (input.draftSubmission == null && !stillVisible())) {
         return ChatInputSubmissionResult.rejected;
       }
     }
@@ -1895,22 +1950,24 @@ class HomePageController extends ChangeNotifier {
       // fade-out completes so no new data flashes while opacity is not 0.
       final fadeFuture = _reverseConvoFade();
       final flushFuture = _flushProgressSilently();
-      final PreparedConversationSwitch? prepared;
       try {
-        prepared = await _viewModel.prepareConversationSwitch(id);
+        final prepared = await _viewModel.prepareConversationSwitch(id);
+        if (serial != _switchSerial) return;
+        await Future.wait([fadeFuture, flushFuture]);
+        final committed = await _viewModel.commitConversationSwitch(
+          prepared,
+          isCurrent: () => serial == _switchSerial,
+        );
+        if (serial != _switchSerial) return;
+        if (!committed) {
+          // Target vanished; reveal the current list again.
+          await _forwardConvoFade();
+          return;
+        }
       } catch (_) {
         if (serial == _switchSerial) await _forwardConvoFade();
         rethrow;
       }
-      if (serial != _switchSerial) return;
-      await Future.wait([fadeFuture, flushFuture]);
-      if (serial != _switchSerial) return;
-      if (prepared == null) {
-        // Target vanished; reveal the current list again.
-        await _forwardConvoFade();
-        return;
-      }
-      _viewModel.commitConversationSwitch(prepared);
       _clearSelectionState();
       notifyListeners();
 
@@ -1938,9 +1995,11 @@ class HomePageController extends ChangeNotifier {
       } catch (_) {}
       if (serial != _switchSerial) return;
       final prepared = await _viewModel.prepareConversationSwitch(id);
-      if (serial != _switchSerial) return;
-      if (prepared == null) return;
-      _viewModel.commitConversationSwitch(prepared);
+      final committed = await _viewModel.commitConversationSwitch(
+        prepared,
+        isCurrent: () => serial == _switchSerial,
+      );
+      if (!committed || serial != _switchSerial) return;
       _clearSelectionState();
       notifyListeners();
     }
@@ -4083,8 +4142,6 @@ class HomePageController extends ChangeNotifier {
   // Public Methods - Helpers
   // ============================================================================
 
-  String titleForLocale() => _titleForLocale(_context);
-
   String? currentStreamingMessageId() {
     for (int i = messages.length - 1; i >= 0; i--) {
       final m = messages[i];
@@ -4128,10 +4185,12 @@ class HomePageController extends ChangeNotifier {
         }),
       );
     }
-    _homeAppVisible =
-        state != AppLifecycleState.paused &&
-        state != AppLifecycleState.hidden &&
-        state != AppLifecycleState.detached;
+    final wasVisible = _homeAppVisible;
+    _homeAppVisible = _isAppVisible(state);
+    if (wasVisible && !_homeAppVisible) {
+      _warmupSerial++;
+      _releaseInactiveMessageCaches();
+    }
     _streamController.setPresentationEnabled(
       _homePresentationVisible && _homeAppVisible,
     );
@@ -4144,6 +4203,7 @@ class HomePageController extends ChangeNotifier {
       );
     }
     if (state == AppLifecycleState.resumed) {
+      if (_startupWarmupDeferred) _scheduleStartupWarmup();
       ScreenWakelock.reassert();
     }
   }
@@ -4158,6 +4218,13 @@ class HomePageController extends ChangeNotifier {
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) => dismissKeyboard());
     }
+  }
+
+  void _releaseInactiveMessageCaches() {
+    _chatService.releaseInactiveMessageCaches({
+      ?currentConversation?.id,
+      ...loadingConversationIds,
+    });
   }
 
   void onDidPushNext() {
@@ -4285,6 +4352,7 @@ class HomePageController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _switchSerial++;
     uiSearchNavigation.dispose();
     final owner = _composerOwner;
     final drafts = _composerDrafts;
