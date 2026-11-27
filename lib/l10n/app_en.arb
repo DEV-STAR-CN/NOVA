@@ -564,6 +564,24 @@
   "multiKeyPageCancel": "Cancel",
   "multiKeyPageSave": "Save",
   "multiKeyPageDelete": "Delete",
+  "debugProbeEnable": "Enable",
+  "debugProbeTitle": "Tool Availability Probe",
+  "debugProbeRisk": "For developer diagnostics of tool calling and message assembly only. Disables incremental text streaming, increases token usage, and may trigger upstream rate/risk limits. Not recommended for general use.",
+  "debugProbeReadToolName": "Read tool name",
+  "debugProbeWriteToolName": "Write tool name",
+  "debugProbeActivationContent": "Activation prompt",
+  "debugProbeRestoreDefault": "Restore default template",
+  "debugProbePackFormat": "Packed history format",
+  "debugProbePackFormatXml": "XML",
+  "debugProbePackFormatJson": "JSON",
+  "debugProbePackInstructionInjection": "Pack instruction injections",
+  "debugProbePackInstructionInjectionHint": "Off keeps them in the top-level system message; on packs them into the read tool's result.",
+  "debugProbePackSystemWorldBook": "Pack system world book",
+  "debugProbePackSystemWorldBookHint": "Off keeps world book entries in the top-level system message; on packs them into the read tool's result.",
+  "debugProbeErrorSameName": "The read and write tools need different names.",
+  "debugProbeErrorInvalidName": "A tool name may only contain letters, digits, underscores and hyphens, and must start with a letter or underscore.",
+  "debugProbeErrorReservedName": "This name is taken by a built-in tool; pick another one.",
+  "debugProbeErrorInvalidRetries": "The retry budget is out of range.",
   "novaImageToolTitle": "Image generation",
   "novaImageToolSubtitle": "Let the agent draw with the models in Settings → Image services. Tap the gear to manage them.",
   "novaImageToolGenerating": "Generating image",
@@ -16361,6 +16379,60 @@
   },
   "@debugPageNoCurrentAssistant": {
     "description": "Error snackbar on the debug page when no assistant is selected, prompting the user to create or pick one first."
+  },
+  "@debugProbeTitle": {
+    "description": "Card title of the tool availability probe on the debug page."
+  },
+  "@debugProbeEnable": {
+    "description": "Label of the switch that turns the tool availability probe on, on the debug page."
+  },
+  "@debugProbeRisk": {
+    "description": "Warning subtitle under the probe switch describing the cost and risk of enabling the probe."
+  },
+  "@debugProbeReadToolName": {
+    "description": "Label of the text field naming the probe tool that returns the packed conversation."
+  },
+  "@debugProbeWriteToolName": {
+    "description": "Label of the text field naming the probe tool that receives the final answer."
+  },
+  "@debugProbeActivationContent": {
+    "description": "Label of the multi-line field editing the system text that explains the probe to the model."
+  },
+  "@debugProbeRestoreDefault": {
+    "description": "Button under the activation prompt field that restores the default probe template."
+  },
+  "@debugProbePackFormat": {
+    "description": "Small heading above the XML/JSON segments that choose the encoding of the packed conversation."
+  },
+  "@debugProbePackFormatXml": {
+    "description": "Segment label selecting XML as the encoding of the packed conversation."
+  },
+  "@debugProbePackFormatJson": {
+    "description": "Segment label selecting JSON as the encoding of the packed conversation."
+  },
+  "@debugProbePackInstructionInjection": {
+    "description": "Switch row choosing whether instruction injections travel inside the read tool's result."
+  },
+  "@debugProbePackInstructionInjectionHint": {
+    "description": "Subtitle of the instruction injection switch explaining what stays in the system message and what moves into the read tool's result."
+  },
+  "@debugProbePackSystemWorldBook": {
+    "description": "Switch row choosing whether world book entries travel inside the read tool's result."
+  },
+  "@debugProbePackSystemWorldBookHint": {
+    "description": "Subtitle of the world book switch explaining what stays in the system message and what moves into the read tool's result."
+  },
+  "@debugProbeErrorSameName": {
+    "description": "Validation message under the probe tool name fields when both fields use the same name."
+  },
+  "@debugProbeErrorInvalidName": {
+    "description": "Validation message under the probe tool name fields when a name uses unsupported characters."
+  },
+  "@debugProbeErrorReservedName": {
+    "description": "Validation message under the probe tool name fields when a name collides with a built-in tool."
+  },
+  "@debugProbeErrorInvalidRetries": {
+    "description": "Validation message for an out-of-range probe retry budget; the retry count has no UI control."
   },
   "@debugPageOversizedConversationSeedText": {
     "description": "Repeated filler text used to build the oversized debug conversation, mixing Markdown-like text, punctuation, and CJK to stress rendering and storage."

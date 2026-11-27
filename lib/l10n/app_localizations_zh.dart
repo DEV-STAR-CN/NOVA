@@ -1244,6 +1244,63 @@ class AppLocalizationsZh extends AppLocalizations {
   String get multiKeyPageDelete => '删除';
 
   @override
+  String get debugProbeEnable => '启用';
+
+  @override
+  String get debugProbeTitle => '工具可用性探测 (Tool Availability Probe)';
+
+  @override
+  String get debugProbeRisk =>
+      '仅用于开发者调试工具调用与消息拼接链路。开启后将改为非流式工具回环输出，并可能产生额外 Token 消耗或触发上游接口风控，非开发者请勿开启。';
+
+  @override
+  String get debugProbeReadToolName => '读取工具名';
+
+  @override
+  String get debugProbeWriteToolName => '写入工具名';
+
+  @override
+  String get debugProbeActivationContent => '激活提示词';
+
+  @override
+  String get debugProbeRestoreDefault => '恢复默认模板';
+
+  @override
+  String get debugProbePackFormat => '历史打包格式';
+
+  @override
+  String get debugProbePackFormatXml => 'XML';
+
+  @override
+  String get debugProbePackFormatJson => 'JSON';
+
+  @override
+  String get debugProbePackInstructionInjection => '打包指令注入';
+
+  @override
+  String get debugProbePackInstructionInjectionHint =>
+      '关闭时指令注入留在顶层 system 消息，开启时打包进读取工具的结果。';
+
+  @override
+  String get debugProbePackSystemWorldBook => '打包系统世界书';
+
+  @override
+  String get debugProbePackSystemWorldBookHint =>
+      '关闭时世界书条目留在顶层 system 消息，开启时打包进读取工具的结果。';
+
+  @override
+  String get debugProbeErrorSameName => '读取工具与写入工具需要使用不同的名称。';
+
+  @override
+  String get debugProbeErrorInvalidName => '工具名只能包含字母、数字、下划线和连字符，且以字母或下划线开头。';
+
+  @override
+  String get debugProbeErrorReservedName => '该名称已被内置工具占用，请换一个。';
+
+  @override
+  String get debugProbeErrorInvalidRetries => '重试次数超出允许范围。';
+
+  @override
   String get novaImageToolTitle => '生图';
 
   @override
@@ -18436,6 +18493,63 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '删除';
+
+  @override
+  String get debugProbeEnable => '启用';
+
+  @override
+  String get debugProbeTitle => '工具可用性探测 (Tool Availability Probe)';
+
+  @override
+  String get debugProbeRisk =>
+      '仅用于开发者调试工具调用与消息拼接链路。开启后将改为非流式工具回环输出，并可能产生额外 Token 消耗或触发上游接口风控，非开发者请勿开启。';
+
+  @override
+  String get debugProbeReadToolName => '读取工具名';
+
+  @override
+  String get debugProbeWriteToolName => '写入工具名';
+
+  @override
+  String get debugProbeActivationContent => '激活提示词';
+
+  @override
+  String get debugProbeRestoreDefault => '恢复默认模板';
+
+  @override
+  String get debugProbePackFormat => '历史打包格式';
+
+  @override
+  String get debugProbePackFormatXml => 'XML';
+
+  @override
+  String get debugProbePackFormatJson => 'JSON';
+
+  @override
+  String get debugProbePackInstructionInjection => '打包指令注入';
+
+  @override
+  String get debugProbePackInstructionInjectionHint =>
+      '关闭时指令注入留在顶层 system 消息，开启时打包进读取工具的结果。';
+
+  @override
+  String get debugProbePackSystemWorldBook => '打包系统世界书';
+
+  @override
+  String get debugProbePackSystemWorldBookHint =>
+      '关闭时世界书条目留在顶层 system 消息，开启时打包进读取工具的结果。';
+
+  @override
+  String get debugProbeErrorSameName => '读取工具与写入工具需要使用不同的名称。';
+
+  @override
+  String get debugProbeErrorInvalidName => '工具名只能包含字母、数字、下划线和连字符，且以字母或下划线开头。';
+
+  @override
+  String get debugProbeErrorReservedName => '该名称已被内置工具占用，请换一个。';
+
+  @override
+  String get debugProbeErrorInvalidRetries => '重试次数超出允许范围。';
 
   @override
   String get novaImageToolTitle => '生图';
@@ -35635,6 +35749,63 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get multiKeyPageDelete => '刪除';
+
+  @override
+  String get debugProbeEnable => '啟用';
+
+  @override
+  String get debugProbeTitle => '工具可用性探測 (Tool Availability Probe)';
+
+  @override
+  String get debugProbeRisk =>
+      '僅用於開發者除錯工具呼叫與訊息拼接鏈路。開啟後將改為非串流工具回環輸出，並可能產生額外 Token 消耗或觸發上游介面風控，非開發者請勿開啟。';
+
+  @override
+  String get debugProbeReadToolName => '讀取工具名稱';
+
+  @override
+  String get debugProbeWriteToolName => '寫入工具名稱';
+
+  @override
+  String get debugProbeActivationContent => '啟用提示詞';
+
+  @override
+  String get debugProbeRestoreDefault => '還原預設範本';
+
+  @override
+  String get debugProbePackFormat => '歷史打包格式';
+
+  @override
+  String get debugProbePackFormatXml => 'XML';
+
+  @override
+  String get debugProbePackFormatJson => 'JSON';
+
+  @override
+  String get debugProbePackInstructionInjection => '打包指令注入';
+
+  @override
+  String get debugProbePackInstructionInjectionHint =>
+      '關閉時指令注入留在頂層 system 訊息，開啟時打包進讀取工具的結果。';
+
+  @override
+  String get debugProbePackSystemWorldBook => '打包系統世界書';
+
+  @override
+  String get debugProbePackSystemWorldBookHint =>
+      '關閉時世界書條目留在頂層 system 訊息，開啟時打包進讀取工具的結果。';
+
+  @override
+  String get debugProbeErrorSameName => '讀取工具與寫入工具需要使用不同的名稱。';
+
+  @override
+  String get debugProbeErrorInvalidName => '工具名稱只能包含字母、數字、底線和連字號，且以字母或底線開頭。';
+
+  @override
+  String get debugProbeErrorReservedName => '該名稱已被內建工具佔用，請換一個。';
+
+  @override
+  String get debugProbeErrorInvalidRetries => '重試次數超出允許範圍。';
 
   @override
   String get novaImageToolTitle => '生圖';

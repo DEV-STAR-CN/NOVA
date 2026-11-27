@@ -23,14 +23,14 @@ class ProbeAssembly {
 
 /// Replaces [apiMessages] and extends [toolDefs] with the probe request.
 ///
-/// Returns null while the probe is off, leaving both lists untouched so a
-/// disabled probe sends exactly what it sent before.
+/// Returns null while the probe is off or its config is invalid, leaving both
+/// lists untouched so such a request sends exactly what it sent before.
 ProbeAssembly? applyToolAvailabilityProbe({
   required List<Map<String, dynamic>> apiMessages,
   required List<Map<String, dynamic>> toolDefs,
   required ToolAvailabilityProbeConfig config,
 }) {
-  if (!config.enabled) return null;
+  if (!config.enabled || config.validate() != null) return null;
   final assembly = buildProbeAssembly(apiMessages: apiMessages, config: config);
   apiMessages
     ..clear()

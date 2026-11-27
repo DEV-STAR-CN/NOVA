@@ -87,6 +87,24 @@ void main() {
     expect(tools, baselineTools);
   });
 
+  test('an invalid config leaves the prepared request untouched', () {
+    final messages = conversation();
+    final baselineMessages = conversation();
+    final tools = baselineToolDefs();
+    final baselineTools = baselineToolDefs();
+
+    // Same read and write name: validate() reports `sameName`.
+    final assembly = applyToolAvailabilityProbe(
+      apiMessages: messages,
+      toolDefs: tools,
+      config: enabled.copyWith(writeToolName: 'read_input'),
+    );
+
+    expect(assembly, isNull);
+    expect(messages, baselineMessages);
+    expect(tools, baselineTools);
+  });
+
   test('an enabled probe sends one activation turn and packs the rest', () {
     final messages = conversation();
     final tools = baselineToolDefs();

@@ -2476,6 +2476,114 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get multiKeyPageDelete;
 
+  /// Label of the switch that turns the tool availability probe on, on the debug page.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get debugProbeEnable;
+
+  /// Card title of the tool availability probe on the debug page.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool Availability Probe'**
+  String get debugProbeTitle;
+
+  /// Warning subtitle under the probe switch describing the cost and risk of enabling the probe.
+  ///
+  /// In en, this message translates to:
+  /// **'For developer diagnostics of tool calling and message assembly only. Disables incremental text streaming, increases token usage, and may trigger upstream rate/risk limits. Not recommended for general use.'**
+  String get debugProbeRisk;
+
+  /// Label of the text field naming the probe tool that returns the packed conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Read tool name'**
+  String get debugProbeReadToolName;
+
+  /// Label of the text field naming the probe tool that receives the final answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Write tool name'**
+  String get debugProbeWriteToolName;
+
+  /// Label of the multi-line field editing the system text that explains the probe to the model.
+  ///
+  /// In en, this message translates to:
+  /// **'Activation prompt'**
+  String get debugProbeActivationContent;
+
+  /// Button under the activation prompt field that restores the default probe template.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore default template'**
+  String get debugProbeRestoreDefault;
+
+  /// Small heading above the XML/JSON segments that choose the encoding of the packed conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Packed history format'**
+  String get debugProbePackFormat;
+
+  /// Segment label selecting XML as the encoding of the packed conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'XML'**
+  String get debugProbePackFormatXml;
+
+  /// Segment label selecting JSON as the encoding of the packed conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'JSON'**
+  String get debugProbePackFormatJson;
+
+  /// Switch row choosing whether instruction injections travel inside the read tool's result.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack instruction injections'**
+  String get debugProbePackInstructionInjection;
+
+  /// Subtitle of the instruction injection switch explaining what stays in the system message and what moves into the read tool's result.
+  ///
+  /// In en, this message translates to:
+  /// **'Off keeps them in the top-level system message; on packs them into the read tool\'s result.'**
+  String get debugProbePackInstructionInjectionHint;
+
+  /// Switch row choosing whether world book entries travel inside the read tool's result.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack system world book'**
+  String get debugProbePackSystemWorldBook;
+
+  /// Subtitle of the world book switch explaining what stays in the system message and what moves into the read tool's result.
+  ///
+  /// In en, this message translates to:
+  /// **'Off keeps world book entries in the top-level system message; on packs them into the read tool\'s result.'**
+  String get debugProbePackSystemWorldBookHint;
+
+  /// Validation message under the probe tool name fields when both fields use the same name.
+  ///
+  /// In en, this message translates to:
+  /// **'The read and write tools need different names.'**
+  String get debugProbeErrorSameName;
+
+  /// Validation message under the probe tool name fields when a name uses unsupported characters.
+  ///
+  /// In en, this message translates to:
+  /// **'A tool name may only contain letters, digits, underscores and hyphens, and must start with a letter or underscore.'**
+  String get debugProbeErrorInvalidName;
+
+  /// Validation message under the probe tool name fields when a name collides with a built-in tool.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is taken by a built-in tool; pick another one.'**
+  String get debugProbeErrorReservedName;
+
+  /// Validation message for an out-of-range probe retry budget; the retry count has no UI control.
+  ///
+  /// In en, this message translates to:
+  /// **'The retry budget is out of range.'**
+  String get debugProbeErrorInvalidRetries;
+
   /// No description provided for @novaImageToolTitle.
   ///
   /// In en, this message translates to:

@@ -1306,6 +1306,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get multiKeyPageDelete => 'Delete';
 
   @override
+  String get debugProbeEnable => 'Enable';
+
+  @override
+  String get debugProbeTitle => 'Tool Availability Probe';
+
+  @override
+  String get debugProbeRisk =>
+      'For developer diagnostics of tool calling and message assembly only. Disables incremental text streaming, increases token usage, and may trigger upstream rate/risk limits. Not recommended for general use.';
+
+  @override
+  String get debugProbeReadToolName => 'Read tool name';
+
+  @override
+  String get debugProbeWriteToolName => 'Write tool name';
+
+  @override
+  String get debugProbeActivationContent => 'Activation prompt';
+
+  @override
+  String get debugProbeRestoreDefault => 'Restore default template';
+
+  @override
+  String get debugProbePackFormat => 'Packed history format';
+
+  @override
+  String get debugProbePackFormatXml => 'XML';
+
+  @override
+  String get debugProbePackFormatJson => 'JSON';
+
+  @override
+  String get debugProbePackInstructionInjection =>
+      'Pack instruction injections';
+
+  @override
+  String get debugProbePackInstructionInjectionHint =>
+      'Off keeps them in the top-level system message; on packs them into the read tool\'s result.';
+
+  @override
+  String get debugProbePackSystemWorldBook => 'Pack system world book';
+
+  @override
+  String get debugProbePackSystemWorldBookHint =>
+      'Off keeps world book entries in the top-level system message; on packs them into the read tool\'s result.';
+
+  @override
+  String get debugProbeErrorSameName =>
+      'The read and write tools need different names.';
+
+  @override
+  String get debugProbeErrorInvalidName =>
+      'A tool name may only contain letters, digits, underscores and hyphens, and must start with a letter or underscore.';
+
+  @override
+  String get debugProbeErrorReservedName =>
+      'This name is taken by a built-in tool; pick another one.';
+
+  @override
+  String get debugProbeErrorInvalidRetries =>
+      'The retry budget is out of range.';
+
+  @override
   String get novaImageToolTitle => 'Image generation';
 
   @override
