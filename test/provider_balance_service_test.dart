@@ -357,11 +357,13 @@ void main() {
             id: 'multi-key-balance-substitution-${kind.name}',
             balanceMethod: 'POST',
             multiKeyEnabled: true,
+            // Both keys share one priority tier so the balance query resolves
+            // the same key both times, while chat selection round-robins.
             apiKeys: const [
               ApiKeyConfig(
                 id: 'a',
                 key: 'key-a',
-                priority: 10,
+                priority: 5,
                 createdAt: 0,
                 updatedAt: 0,
               ),
@@ -378,9 +380,9 @@ void main() {
           expect(ApiKeyManager().effectiveKeyForProvider(config), 'key-b');
           expect(requests, hasLength(2));
           for (final request in requests) {
-            expect(request.headers.value('authorization'), 'Bearer key-b');
-            expect(request.headers.value('x-api-key'), 'key-b');
-            expect(jsonDecode(request.body), {'api_key': 'key-b'});
+            expect(request.headers.value('authorization'), 'Bearer key-a');
+            expect(request.headers.value('x-api-key'), 'key-a');
+            expect(jsonDecode(request.body), {'api_key': 'key-a'});
           }
         },
       );
