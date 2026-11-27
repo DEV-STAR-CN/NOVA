@@ -403,6 +403,38 @@ void main() {
     );
   });
 
+  test(
+    'removeTool keeps a sibling call that is still an unflushed placeholder',
+    () {
+      final handler = StreamChunkHandler();
+      // Neither start is closed, so both parts are still the undecoded `'{}'`
+      // placeholder and only the tool index knows which ordinal holds which id.
+      handler.handle(const ToolCallStart(id: 'a', toolName: 'read_input'));
+      handler.handle(const ToolCallStart(id: 'b', toolName: 'search_web'));
+
+      handler.removeTool('a');
+
+      handler.handle(
+        const ToolCallDelta(id: 'b', inputDelta: '{"query":"nova"}'),
+      );
+      handler.handle(const ToolCallEnd('b'));
+
+      final tools = handler.parts.whereType<ToolCallPart>().toList();
+      expect(tools, hasLength(1));
+      final payload =
+          jsonDecode(tools.single.payloadJson) as Map<String, dynamic>;
+      expect(payload['id'], 'b');
+      expect(payload['name'], 'search_web');
+      expect(payload['arguments'], <String, dynamic>{'query': 'nova'});
+      // No ghost placeholder may survive the removal.
+      expect(
+        handler.parts.whereType<ToolCallPart>().map((part) => part.payloadJson),
+        isNot(contains('{}')),
+      );
+      expect(handler.toolPayload('a'), isNull);
+    },
+  );
+
   test('removeTool still finds a call after Finish released its buffers', () {
     final handler = StreamChunkHandler();
     handler.handle(const ToolCallStart(id: 'a', toolName: 'read_input'));

@@ -102,13 +102,20 @@ class StreamChunkHandler {
   /// remaining ordinals are realigned here and the tool index is re-derived
   /// from the parts instead of being shifted by hand.
   void removeTool(String id) {
-    final index = _toolIndex[id] ?? _findToolPart(id);
+    final key = id.trim();
+    final index = _toolIndex[key] ?? _findToolPart(key);
     if (index == null) return;
     _snapshot = null;
+    // A sibling call can still be holding the undecoded `'{}'` placeholder,
+    // whose id exists only in [_toolIndex]; the rebuild below would lose it and
+    // the sibling's next chunk would open a second part, stranding the ghost.
+    // Encoding first writes every reserved id into its part, and it has to
+    // happen while the index still addresses the original ordinals.
+    _flushTools();
     _parts.removeAt(index);
-    _tools.remove(id);
-    _dirtyTools.remove(id);
-    _serverInput.remove(id);
+    _tools.remove(key);
+    _dirtyTools.remove(key);
+    _serverInput.remove(key);
     _shiftIndicesAfter(index);
     _rebuildToolIndex();
     // Every ordinal behind the removed part moved, so single ordinals cannot be

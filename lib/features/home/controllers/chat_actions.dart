@@ -2853,6 +2853,10 @@ class ChatActions {
         isStopping(ctx.assistantMessage.conversationId)) {
       return;
     }
+    // The probe's tool-call ids belong to the message, not to one attempt, so
+    // they are reset once here instead of per [_startProbeRun]: results queued
+    // by an earlier attempt must still be recognised and dropped.
+    _probeToolCalls.remove(ctx.assistantMessage.id);
     final toolEvents = chatService.getToolEventsForMessage(
       ctx.assistantMessage,
     );
@@ -3059,7 +3063,11 @@ class ChatActions {
   // ============================================================================
 
   /// Starts the probe round of [messageId]. Every endpoint/key attempt calls
-  /// this again, so a dropped attempt never leaves its state behind.
+  /// this again, so a dropped attempt never leaves its state machine behind.
+  ///
+  /// The ids recorded for the message are deliberately kept: an attempt that
+  /// was dropped can still have its tool results queued for consumption, and
+  /// they are only recognisable as the probe's by id.
   void _startProbeRun(
     String messageId,
     ToolAvailabilityProbeConfig config,
@@ -3074,7 +3082,6 @@ class ChatActions {
       ),
       payload: payload,
     );
-    _probeToolCalls.remove(messageId);
   }
 
   /// Answers one probe tool call and returns null for every other tool, which
@@ -3132,6 +3139,9 @@ class ChatActions {
     String callId,
   ) {
     state?.partsHandler.removeTool(callId);
+    // The name memo outlives the part it was collected for; a later frame of
+    // the same call would otherwise resurrect the card with a stale name.
+    state?.pendingToolNames.remove(callId);
     streamController.removeToolPart(messageId, callId);
     _streamingToolEvents[messageId]?.remove(callId);
     if (state != null) _publishAssistantParts(state);

@@ -112,7 +112,10 @@ ChatActions _actionsFor(
   );
 }
 
-StreamingState _stateFor(SettingsProvider settings) => StreamingState(
+StreamingState _stateFor(
+  SettingsProvider settings, {
+  bool generateTitleOnFinish = true,
+}) => StreamingState(
   GenerationContext(
     assistantMessage: ChatMessage(
       id: 'assistant',
@@ -138,6 +141,7 @@ StreamingState _stateFor(SettingsProvider settings) => StreamingState(
     supportsReasoning: false,
     enableReasoning: false,
     streamOutput: true,
+    generateTitleOnFinish: generateTitleOnFinish,
   ),
 );
 
@@ -146,6 +150,7 @@ StreamingState _stateFor(SettingsProvider settings) => StreamingState(
 Future<({ChatActions actions, StreamingState state})> _pumpHarness(
   WidgetTester tester, {
   ChatService? service,
+  bool generateTitleOnFinish = true,
 }) async {
   final chatService = service ?? ChatService();
   final settings = SettingsProvider(createBusinessTestPreferences());
@@ -171,7 +176,10 @@ Future<({ChatActions actions, StreamingState state})> _pumpHarness(
   addTearDown(actions.streamController.dispose);
   addTearDown(background.dispose);
   addTearDown(settings.dispose);
-  return (actions: actions, state: _stateFor(settings));
+  return (
+    actions: actions,
+    state: _stateFor(settings, generateTitleOnFinish: generateTitleOnFinish),
+  );
 }
 
 /// Lets the presentation timers run out and cancels what is left.
@@ -566,6 +574,90 @@ void main() {
       expect(state.partsHandler.parts.whereType<ToolCallPart>(), hasLength(1));
       expect(actions.debugToolEventsFor(messageId).map((e) => e['id']), ['c9']);
       await _settle(tester, actions, state);
+    });
+  });
+
+  // The card exists before the name identifies the call as the probe's, so the
+  // terminal write is the only place that can still drop it.
+  group('a registered probe call that is still folded into the parts', () {
+    const List<StreamChunk> unrenamedProbeCall = <StreamChunk>[
+      ToolCallStart(id: 'c1'),
+      ToolCallDelta(id: 'c1', inputDelta: '{"con'),
+      ToolCallDelta(id: 'c1', toolNameDelta: 'write_output'),
+    ];
+
+    /// Feeds the call above and returns with its id registered by the tool
+    /// handler while its part is still folded into the parts.
+    Future<({ChatActions actions, StreamingState state})> seedCall(
+      WidgetTester tester,
+      ChatService service,
+    ) async {
+      final h = await _pumpHarness(
+        tester,
+        service: service,
+        generateTitleOnFinish: false,
+      );
+      final actions = h.actions;
+      final state = h.state;
+      actions.debugStartProbeRun(state.messageId, _probeConfig, _payload);
+      actions.debugProbeToolResult(
+        state.messageId,
+        'read_input',
+        const <String, dynamic>{},
+        'r1',
+      );
+      for (final chunk in unrenamedProbeCall) {
+        await actions.debugHandleStreamChunk(chunk, state);
+      }
+      // Like the real tool loop: the handler recognises the call, so its id is
+      // recorded there while the part built from its arguments stays behind.
+      expect(
+        actions.debugProbeToolResult(
+          state.messageId,
+          'write_output',
+          const <String, dynamic>{'content': 'final answer'},
+          'c1',
+        ),
+        'ok',
+      );
+      expect(state.partsHandler.parts.whereType<ToolCallPart>(), hasLength(1));
+      return h;
+    }
+
+    testWidgets('cancel keeps it out of the persisted reply', (tester) async {
+      final service = _RecordingChatService();
+      final h = await seedCall(tester, service);
+
+      h.actions.debugTrackActiveMessage(
+        h.state.ctx.assistantMessage.copyWith(
+          parts: h.state.partsHandler.parts,
+        ),
+        state: h.state,
+      );
+      await h.actions.cancelStreamingById(h.state.conversationId);
+
+      expect(service.terminalStates, [GenerationRunState.cancelled]);
+      expect(service.lastMessage, isNotNull);
+      expect(service.lastMessage!.isStreaming, isFalse);
+      expect(service.lastMessage!.parts.whereType<ToolCallPart>(), isEmpty);
+      expect(service.lastToolEvents, isEmpty);
+      await _settle(tester, h.actions, h.state);
+    });
+
+    testWidgets('completion keeps it out of the persisted reply', (
+      tester,
+    ) async {
+      final service = _RecordingChatService();
+      final h = await seedCall(tester, service);
+
+      await h.actions.debugFinishStreaming(h.state);
+
+      expect(service.terminalStates, [GenerationRunState.completed]);
+      expect(service.lastMessage, isNotNull);
+      expect(service.lastMessage!.isStreaming, isFalse);
+      expect(service.lastMessage!.parts.whereType<ToolCallPart>(), isEmpty);
+      expect(service.lastToolEvents, isEmpty);
+      await _settle(tester, h.actions, h.state);
     });
   });
 }
