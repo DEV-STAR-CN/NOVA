@@ -47,6 +47,10 @@ Stream<StreamChunk> sendGoogleVertexStream(
   bool stream = true,
   bool skipImageParsing = false,
   StreamRoundRunner? retryRound,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) {
   final cfg = config.copyWith(vertexAI: true);
   return sendGoogleStream(
@@ -66,6 +70,10 @@ Stream<StreamChunk> sendGoogleVertexStream(
     stream: stream,
     skipImageParsing: skipImageParsing,
     retryRound: retryRound,
+    shouldStopAfterTools: shouldStopAfterTools,
+    onNoToolCallsNudge: onNoToolCallsNudge,
+    assistantTextOf: assistantTextOf,
+    appendUserNudge: appendUserNudge,
   );
 }
 

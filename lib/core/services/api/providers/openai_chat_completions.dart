@@ -30,6 +30,10 @@ Stream<StreamChunk> sendOpenAIChatCompletionsStream(
   bool builtInSearchOnly = false,
   bool skipImageParsing = false,
   StreamRoundRunner? retryRound,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) {
   final cfg = config.copyWith(useResponseApi: false);
   return sendOpenAIStream(
@@ -52,5 +56,9 @@ Stream<StreamChunk> sendOpenAIChatCompletionsStream(
     builtInSearchOnly: builtInSearchOnly,
     skipImageParsing: skipImageParsing,
     retryRound: retryRound,
+    shouldStopAfterTools: shouldStopAfterTools,
+    onNoToolCallsNudge: onNoToolCallsNudge,
+    assistantTextOf: assistantTextOf,
+    appendUserNudge: appendUserNudge,
   );
 }

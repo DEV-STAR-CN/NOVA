@@ -394,6 +394,12 @@ class ChatApiService {
     RequestHistoryContext? historyContext,
     Duration? requestTimeout,
     void Function()? onRequestDispatched,
+    // Nova: tool-availability probe hooks, forwarded to the provider hosts.
+    bool Function()? shouldStopAfterTools,
+    String? Function(String assistantText)? onNoToolCallsNudge,
+    String Function()? assistantTextOf,
+    FutureOr<void> Function(String text)? appendUserNudge,
+    void Function()? onToolAttemptStart,
   }) {
     // Nova: the endpoint/key retry chain can dispatch several requests, but the
     // caller only needs to know the reply was actually requested, so report the
@@ -429,6 +435,9 @@ class ChatApiService {
         return withKeyFallback<StreamChunk>(
           plan.configs,
           (keyed) {
+            // Each endpoint/key attempt is a fresh round, so the probe restarts
+            // its state machine here instead of reusing a dropped attempt's.
+            onToolAttemptStart?.call();
             // A dropped try must stop its HTTP request too, not just stop
             // being listened to.
             final abort = timeout == null ? null : CancelToken();
@@ -461,6 +470,10 @@ class ChatApiService {
               requestTimeout: requestTimeout,
               abortToken: abort,
               onRequestDispatched: reportDispatch,
+              shouldStopAfterTools: shouldStopAfterTools,
+              onNoToolCallsNudge: onNoToolCallsNudge,
+              assistantTextOf: assistantTextOf,
+              appendUserNudge: appendUserNudge,
             );
             return abort == null ? events : _cancelOnAbandon(abort, events);
           },
@@ -563,6 +576,11 @@ class ChatApiService {
     Duration? requestTimeout,
     CancelToken? abortToken,
     void Function()? onRequestDispatched,
+    // Nova: tool-availability probe hooks, forwarded to the provider hosts.
+    bool Function()? shouldStopAfterTools,
+    String? Function(String assistantText)? onNoToolCallsNudge,
+    String Function()? assistantTextOf,
+    FutureOr<void> Function(String text)? appendUserNudge,
   }) async* {
     final sessionToken = CancelToken();
     if (abortToken != null) _bridgeCancel(abortToken, sessionToken);
@@ -741,6 +759,10 @@ class ChatApiService {
               onRequestDispatched: onRequestDispatched,
               codexTurnState: codexTurnState,
               retryRound: retryRound,
+              shouldStopAfterTools: shouldStopAfterTools,
+              onNoToolCallsNudge: onNoToolCallsNudge,
+              assistantTextOf: assistantTextOf,
+              appendUserNudge: appendUserNudge,
             ),
           ),
         ),
@@ -822,6 +844,10 @@ class ChatApiService {
     required void Function()? onRequestDispatched,
     required CodexTurnState? codexTurnState,
     required StreamRoundRunner retryRound,
+    bool Function()? shouldStopAfterTools,
+    String? Function(String assistantText)? onNoToolCallsNudge,
+    String Function()? assistantTextOf,
+    FutureOr<void> Function(String text)? appendUserNudge,
   }) async* {
     if (sessionToken.isCancelled) {
       throw http.ClientException('cancelled');
@@ -897,6 +923,10 @@ class ChatApiService {
             builtInSearchOnly: builtInSearchOnly,
             skipImageParsing: skipImageParsing,
             retryRound: retryRound,
+            shouldStopAfterTools: shouldStopAfterTools,
+            onNoToolCallsNudge: onNoToolCallsNudge,
+            assistantTextOf: assistantTextOf,
+            appendUserNudge: appendUserNudge,
           );
         } else {
           yield* sendOpenAIChatCompletionsStream(
@@ -919,6 +949,10 @@ class ChatApiService {
             builtInSearchOnly: builtInSearchOnly,
             skipImageParsing: skipImageParsing,
             retryRound: retryRound,
+            shouldStopAfterTools: shouldStopAfterTools,
+            onNoToolCallsNudge: onNoToolCallsNudge,
+            assistantTextOf: assistantTextOf,
+            appendUserNudge: appendUserNudge,
           );
         }
       } else if (kind == ProviderKind.claude) {
@@ -940,6 +974,10 @@ class ChatApiService {
           builtInSearchOnly: builtInSearchOnly,
           skipImageParsing: skipImageParsing,
           retryRound: retryRound,
+          shouldStopAfterTools: shouldStopAfterTools,
+          onNoToolCallsNudge: onNoToolCallsNudge,
+          assistantTextOf: assistantTextOf,
+          appendUserNudge: appendUserNudge,
         );
       } else if (kind == ProviderKind.google) {
         final isVertex = config.vertexAI == true;
@@ -963,6 +1001,10 @@ class ChatApiService {
             stream: stream,
             skipImageParsing: skipImageParsing,
             retryRound: retryRound,
+            shouldStopAfterTools: shouldStopAfterTools,
+            onNoToolCallsNudge: onNoToolCallsNudge,
+            assistantTextOf: assistantTextOf,
+            appendUserNudge: appendUserNudge,
           );
         } else if (isVertex) {
           yield* sendGoogleVertexStream(
@@ -982,6 +1024,10 @@ class ChatApiService {
             stream: stream,
             skipImageParsing: skipImageParsing,
             retryRound: retryRound,
+            shouldStopAfterTools: shouldStopAfterTools,
+            onNoToolCallsNudge: onNoToolCallsNudge,
+            assistantTextOf: assistantTextOf,
+            appendUserNudge: appendUserNudge,
           );
         } else {
           yield* sendGoogleGeminiStream(
@@ -1001,6 +1047,10 @@ class ChatApiService {
             stream: stream,
             skipImageParsing: skipImageParsing,
             retryRound: retryRound,
+            shouldStopAfterTools: shouldStopAfterTools,
+            onNoToolCallsNudge: onNoToolCallsNudge,
+            assistantTextOf: assistantTextOf,
+            appendUserNudge: appendUserNudge,
           );
         }
       }

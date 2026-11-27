@@ -18,6 +18,18 @@ const String probeReasonMaxSteps = 'maxSteps';
 const String probeReasonInvalidArguments = 'invalidArguments';
 const String probeReasonEmptyText = 'emptyText';
 
+/// Ends a generation whose probe produced no usable answer, so the failure
+/// reaches the normal stream-error path.
+class ProbeFailedException implements Exception {
+  const ProbeFailedException(this.reason);
+
+  /// One of the `probeReason*` values.
+  final String reason;
+
+  @override
+  String toString() => 'Tool availability probe failed ($reason)';
+}
+
 // ===== System message splitting =====
 
 /// One system segment that moves into the packed payload.

@@ -53,6 +53,7 @@ import 'context_assembly.dart';
 import 'context_usage_service.dart';
 import 'message_builder_service.dart';
 import 'tool_approval_service.dart';
+import 'tool_availability_probe_assembly.dart';
 import '../utils/model_display_helper.dart';
 
 /// Callback types for UI updates from MessageGenerationService
@@ -114,6 +115,10 @@ class PreparedGeneration {
   final int? contextUsageRevision;
   final RequestImageContext? imageContext;
 
+  /// Packed conversation the probe's read tool hands back; null while the probe
+  /// is off.
+  final String? probePayload;
+
   PreparedGeneration({
     required this.apiMessages,
     required this.toolDefs,
@@ -123,6 +128,7 @@ class PreparedGeneration {
     this.contextUsageConfiguration,
     this.contextUsageRevision,
     this.imageContext,
+    this.probePayload,
   });
 }
 
@@ -881,6 +887,14 @@ class MessageGenerationService {
     }
     messageBuilderService.stripInternalRevisionIds(apiMessages);
 
+    // Nova: the probe trades the conversation for a read/write tool exchange;
+    // while it is off this leaves both lists exactly as prepared.
+    final probe = applyToolAvailabilityProbe(
+      apiMessages: apiMessages,
+      toolDefs: toolDefs,
+      config: settings.toolAvailabilityProbe,
+    );
+
     final onToolCall = toolDefs.isNotEmpty
         ? generationController.buildToolCallHandler(
             settings,
@@ -902,6 +916,7 @@ class MessageGenerationService {
       contextUsageConfiguration: omitImages ? null : requestConfiguration,
       contextUsageRevision: requestRevision,
       imageContext: imageContext,
+      probePayload: probe?.payload,
     );
   }
 
@@ -1215,6 +1230,7 @@ class MessageGenerationService {
       config: settings.getProviderConfig(providerKey),
       toolDefs: prepared.toolDefs,
       onToolCall: prepared.onToolCall,
+      probePayload: prepared.probePayload,
       extraHeaders: buildConversationRequestHeaders(
         conversationId: assistantMessage.conversationId,
         customHeaders: generationController.buildCustomHeaders(assistant),

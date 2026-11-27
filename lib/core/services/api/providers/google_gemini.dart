@@ -253,6 +253,10 @@ Stream<StreamChunk> sendGoogleGeminiStream(
   bool stream = true,
   bool skipImageParsing = false,
   StreamRoundRunner? retryRound,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) {
   final cfg = config.copyWith(vertexAI: false);
   return sendGoogleStream(
@@ -272,6 +276,10 @@ Stream<StreamChunk> sendGoogleGeminiStream(
     stream: stream,
     skipImageParsing: skipImageParsing,
     retryRound: retryRound,
+    shouldStopAfterTools: shouldStopAfterTools,
+    onNoToolCallsNudge: onNoToolCallsNudge,
+    assistantTextOf: assistantTextOf,
+    appendUserNudge: appendUserNudge,
   );
 }
 

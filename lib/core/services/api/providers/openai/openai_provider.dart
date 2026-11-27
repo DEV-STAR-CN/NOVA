@@ -61,6 +61,10 @@ Stream<StreamChunk> sendOpenAIStream(
   bool builtInSearchOnly = false,
   bool skipImageParsing = false,
   StreamRoundRunner? retryRound,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) async* {
   final upstreamModelId = apiModelId(config, modelId);
   final cacheKey = conversationId?.trim() ?? '';
@@ -489,6 +493,10 @@ Stream<StreamChunk> sendOpenAIStream(
           extraHeaders: extraHeaders,
           initialUsage: firstUsage,
           retryRound: retryRound,
+          shouldStopAfterTools: shouldStopAfterTools,
+          onNoToolCallsNudge: onNoToolCallsNudge,
+          assistantTextOf: assistantTextOf,
+          appendUserNudge: appendUserNudge,
         );
         return;
       }
@@ -808,6 +816,10 @@ Stream<StreamChunk> sendOpenAIStream(
       approxCompletionChars: approxCompletionChars,
       includeReasoningDetailsOnDone: true,
       retryRound: retryRound,
+      shouldStopAfterTools: shouldStopAfterTools,
+      onNoToolCallsNudge: onNoToolCallsNudge,
+      assistantTextOf: assistantTextOf,
+      appendUserNudge: appendUserNudge,
     );
     return;
   }

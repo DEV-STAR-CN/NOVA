@@ -1639,6 +1639,7 @@ class GenerationContext {
     required this.config,
     required this.toolDefs,
     this.onToolCall,
+    this.probePayload,
     this.extraHeaders,
     this.extraBody,
     this.serviceTier,
@@ -1668,6 +1669,10 @@ class GenerationContext {
   final ProviderConfig config;
   final List<Map<String, dynamic>> toolDefs;
   final ToolCallHandler? onToolCall;
+
+  /// Packed conversation the probe's read tool hands back; null while the probe
+  /// is off.
+  final String? probePayload;
   final Map<String, String>? extraHeaders;
   final Map<String, dynamic>? extraBody;
   final String? serviceTier;

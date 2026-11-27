@@ -18,6 +18,7 @@ import '../../../core/services/api/request_token_estimate.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/models/context_operation.dart';
 import '../../../core/models/context_compression_task.dart';
+import '../../../core/models/tool_availability_probe_config.dart';
 import '../../../core/services/auth/provider_oauth_service.dart';
 import 'dart:async';
 import 'dart:collection';
@@ -56,6 +57,7 @@ import '../../chat/utils/thinking_tag_parser.dart';
 import '../services/context_usage_service.dart';
 import '../services/message_generation_service.dart';
 import '../services/tool_approval_service.dart';
+import '../services/tool_availability_probe.dart';
 import 'active_streaming_message_store.dart';
 import 'chat_controller.dart';
 import 'generation_controller.dart';
@@ -94,6 +96,26 @@ final class _BarrierStreamSubscription<T> implements StreamSubscription<T> {
 
   @override
   Future<E> asFuture<E>([E? futureValue]) => _delegate.asFuture(futureValue);
+}
+
+/// One round of the tool availability probe: its state machine, the packed
+/// payload the read tool hands out and the answer it produced.
+final class _ProbeRun {
+  _ProbeRun({required this.machine, required this.payload});
+
+  final ProbeStateMachine machine;
+
+  /// The packed conversation the read tool returns.
+  final String payload;
+
+  /// True once the probe has its answer or gave up; the tool loop then stops.
+  bool done = false;
+
+  /// The accepted answer, shown as the assistant reply.
+  String? finalText;
+
+  /// Why the probe gave up; ends the generation through the error path.
+  String? failedReason;
 }
 
 class _StreamingCheckpoint {
@@ -340,6 +362,8 @@ class ChatActions {
   final _historyContexts = <String, RequestHistoryContext>{};
   final _nativeUsage = <String, NativeCompactionUsage>{};
   final _contextReaders = <String, ChatContextReader>{};
+  final _probeRuns = <String, _ProbeRun>{};
+  final _probeToolCalls = <String, Set<String>>{};
 
   // ============================================================================
   // Callbacks for UI updates (set by HomeViewModel)
@@ -721,6 +745,8 @@ class ChatActions {
   void _clearGenerationRuntimeState(ChatMessage message) {
     _historyContexts.remove(message.id)?.dispose();
     _contextReaders.remove(message.id);
+    _probeRuns.remove(message.id);
+    _probeToolCalls.remove(message.id);
     _generationCheckpointCursors.remove(message.id);
     _streamingToolEvents.remove(message.id);
     _streamingStates.remove(message.id);
@@ -2857,7 +2883,13 @@ class ChatActions {
         );
 
     final toolHandler = ctx.onToolCall;
-    final onToolCall = toolHandler == null
+    final probeConfig = ctx.settings.toolAvailabilityProbe;
+    final probePayload = ctx.probePayload;
+    final probeEnabled = probeConfig.enabled && probePayload != null;
+    if (probeEnabled) {
+      _startProbeRun(state.messageId, probeConfig, probePayload);
+    }
+    final onToolCall = toolHandler == null && !probeEnabled
         ? null
         : (String name, Map<String, dynamic> args, {String? toolCallId}) async {
             _background.update(
@@ -2871,6 +2903,13 @@ class ChatActions {
                 await _checkpointWriters[state.messageId]?.barrier();
                 ToolCallCancellation.current?.throwIfCancelled();
               }
+              final probeResult = _probeToolResult(
+                state.messageId,
+                name,
+                args,
+                toolCallId,
+              );
+              if (probeResult != null) return probeResult;
               if (name == 'read_chat_context') {
                 final reader = _contextReaders[state.messageId];
                 return reader == null
@@ -2880,6 +2919,7 @@ class ChatActions {
                         args['offset'] is int ? args['offset'] as int : 0,
                       );
               }
+              if (toolHandler == null) return 'Tool unavailable: $name';
               return await toolHandler(name, args, toolCallId: toolCallId);
             } finally {
               _scheduleBackgroundGenerationUpdate(state);
@@ -2949,12 +2989,26 @@ class ChatActions {
         ocrActive: ctx.ocrActive,
         parseMarkdownImageLinks: ctx.settings.sendMarkdownImageLinksAsImages,
         onRequestDispatched: () => state.requestDispatched = true,
+        shouldStopAfterTools: probeEnabled
+            ? () => _probeRuns[state.messageId]?.done ?? false
+            : null,
+        onNoToolCallsNudge: probeEnabled
+            ? (text) => _probeNoToolCalls(state.messageId, text)
+            : null,
+        onToolAttemptStart: probeEnabled
+            ? () => _startProbeRun(state.messageId, probeConfig, probePayload)
+            : null,
       );
+      // The probe's answer travels as stream content so the normal finish path
+      // renders and persists it.
+      final answerStream = probeEnabled
+          ? _withProbeAnswer(stream, state.messageId)
+          : stream;
 
       if (!ctx.streamOutput) {
         // HTTP JSON responses still emit tool rounds. Consume them as they
         // arrive so a paused tool has a durable transcript before it resumes.
-        await for (final chunk in stream) {
+        await for (final chunk in answerStream) {
           await _handleStreamChunk(chunk, state);
           if (state.stopRequested) return;
         }
@@ -2963,7 +3017,7 @@ class ChatActions {
       }
 
       final sub = listenSequentiallyToStream<StreamChunk>(
-        stream: stream,
+        stream: answerStream,
         onReceived: state.recordStreamArrival,
         onData: (chunk) => _handleStreamChunk(chunk, state),
         onError: (error, stackTrace) => _handleStreamError(error, state),
@@ -2973,6 +3027,149 @@ class ChatActions {
       _watchForSlowReply(ctx, state, conversationId, sub);
     } catch (e) {
       await _handleStreamError(e, state);
+    }
+  }
+
+  // ============================================================================
+  // Tool availability probe (Settings → Debug)
+  // ============================================================================
+
+  /// Starts the probe round of [messageId]. Every endpoint/key attempt calls
+  /// this again, so a dropped attempt never leaves its state behind.
+  void _startProbeRun(
+    String messageId,
+    ToolAvailabilityProbeConfig config,
+    String? payload,
+  ) {
+    if (payload == null) return;
+    _probeRuns[messageId] = _ProbeRun(
+      machine: ProbeStateMachine(
+        readToolName: config.readToolName,
+        writeToolName: config.writeToolName,
+        maxProbeRetries: config.maxProbeRetries,
+      ),
+      payload: payload,
+    );
+    _probeToolCalls.remove(messageId);
+  }
+
+  /// Answers one probe tool call and returns null for every other tool, which
+  /// keeps the caller's own handler.
+  Object? _probeToolResult(
+    String messageId,
+    String name,
+    Map<String, dynamic> args,
+    String? toolCallId,
+  ) {
+    final run = _probeRuns[messageId];
+    if (run == null) return null;
+    final machine = run.machine;
+    final readsInput = name == machine.readToolName;
+    if (!readsInput && name != machine.writeToolName) return null;
+    final callId = toolCallId?.trim() ?? '';
+    if (callId.isNotEmpty) {
+      _probeToolCalls.putIfAbsent(messageId, () => <String>{}).add(callId);
+    }
+    if (readsInput) {
+      final reply = machine.onReadInput();
+      if (reply.isEmpty) {
+        run
+          ..failedReason = probeReasonMaxSteps
+          ..done = true;
+        return 'Error: probe step limit reached.';
+      }
+      return reply == probePayloadPlaceholder ? run.payload : reply;
+    }
+    final content = args['content'];
+    final outcome = machine.onWriteOutput(content);
+    switch (outcome.kind) {
+      case WriteOutcomeKind.accepted:
+        run
+          ..finalText = content is String ? content : ''
+          ..done = true;
+        return 'ok';
+      case WriteOutcomeKind.retry:
+        return outcome.toolError ?? '';
+      case WriteOutcomeKind.failed:
+        run
+          ..failedReason = outcome.reason
+          ..done = true;
+        return outcome.toolError ?? 'Error: probe ended without a response.';
+    }
+  }
+
+  /// Decides what a round without tool calls means for the probe: a nudge text
+  /// for one more round, or null once the round is the final answer.
+  String? _probeNoToolCalls(String messageId, String assistantText) {
+    final run = _probeRuns[messageId];
+    if (run == null) return null;
+    final outcome = run.machine.onNoToolCalls(assistantText);
+    switch (outcome.kind) {
+      case NoToolOutcomeKind.nudge:
+        return outcome.message;
+      case NoToolOutcomeKind.acceptText:
+        run
+          ..finalText = outcome.text
+          ..done = true;
+        return null;
+      case NoToolOutcomeKind.failed:
+        run
+          ..failedReason = outcome.reason
+          ..done = true;
+        return null;
+    }
+  }
+
+  /// Injects the probe's accepted answer just before the round ends, and turns a
+  /// failed probe into the normal stream error.
+  Stream<StreamChunk> _withProbeAnswer(
+    Stream<StreamChunk> source,
+    String messageId,
+  ) async* {
+    var answered = false;
+    await for (final chunk in source) {
+      if (!answered && chunk is Finish) {
+        answered = true;
+        yield* _probeAnswerChunks(messageId);
+      }
+      yield chunk;
+    }
+    if (!answered) yield* _probeAnswerChunks(messageId);
+  }
+
+  Stream<StreamChunk> _probeAnswerChunks(String messageId) async* {
+    final run = _probeRuns[messageId];
+    if (run == null) return;
+    final failure = run.failedReason;
+    if (failure != null) throw ProbeFailedException(failure);
+    final text = run.finalText ?? '';
+    if (text.isEmpty) return;
+    yield TextDelta(id: 'probe-answer', text: text);
+  }
+
+  /// True while [chunk] reports a probe tool call, which the transcript must not
+  /// show as a tool card or store as a tool event.
+  bool _isProbeToolChunk(StreamChunk chunk, stream_ctrl.StreamingState state) {
+    final run = _probeRuns[state.messageId];
+    if (run == null) return false;
+    final ids = _probeToolCalls[state.messageId];
+    switch (chunk) {
+      case ToolCallStart(:final id, :final toolName):
+        final machine = run.machine;
+        if (toolName != machine.readToolName &&
+            toolName != machine.writeToolName) {
+          return false;
+        }
+        _probeToolCalls.putIfAbsent(state.messageId, () => <String>{}).add(id);
+        return true;
+      case ToolCallDelta(:final id):
+        return ids?.contains(id) ?? false;
+      case ToolCallEnd(:final id):
+        return ids?.contains(id) ?? false;
+      case ToolCallResult(:final id):
+        return ids?.remove(id) ?? false;
+      default:
+        return false;
     }
   }
 
@@ -3036,6 +3233,8 @@ class ChatActions {
     if (chunk is Usage) {
       _historyContexts[state.messageId]?.recordUsage(chunk.usage);
     }
+    // Probe tool calls stay out of the transcript: no tool card, no tool event.
+    if (_isProbeToolChunk(chunk, state)) return;
     state.partsHandler.handle(chunk);
     switch (chunk) {
       case RetryPending() || RetryAttemptStart():

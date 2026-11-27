@@ -54,6 +54,15 @@ class ToolHandlerService {
   /// Build context (used for accessing providers)
   final BuildContext contextProvider;
 
+  /// Names MCP servers must not take. An enabled tool availability probe adds
+  /// its own read/write tools so an MCP tool cannot shadow them.
+  static Set<String> _reservedToolNames(SettingsProvider settings) {
+    final probe = settings.toolAvailabilityProbe;
+    return probe.enabled
+        ? {...BuiltInToolNames.all, probe.readToolName, probe.writeToolName}
+        : BuiltInToolNames.all;
+  }
+
   WorkspaceToolsService _workspaceTools() {
     try {
       final chat = contextProvider.read<ChatService>();
@@ -433,7 +442,7 @@ class ToolHandlerService {
           ? null
           : contextProvider.read<ChatService>().getConversation(conversationId),
       routeSnapshot: mcpRouteSnapshot,
-      reservedNames: BuiltInToolNames.all,
+      reservedNames: _reservedToolNames(settings),
     );
 
     if (tools.isEmpty) return [];
@@ -526,7 +535,7 @@ class ToolHandlerService {
           conversation: conversationId == null
               ? null
               : permissionChat?.getConversation(conversationId),
-          reservedNames: BuiltInToolNames.all,
+          reservedNames: _reservedToolNames(settings),
         );
 
     String approvalIdFor(String name, String? toolCallId) {
