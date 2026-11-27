@@ -306,15 +306,12 @@ void main() {
         final search = await assemble(plain.copyWith(searchEnabled: true), [
           'Look it up.',
         ]);
-        expect(
-          systemText(search),
-          '$persona\n\n${SearchToolService.getSystemPrompt()}',
-        );
+        // Search adds nothing to the system prompt: the citation rules live in
+        // the tool description.
+        expect(systemText(search), persona);
         expect(
           descriptions(search.toolDefs)['search_web'],
-          endsWith(
-            'Cite supporting results with [cite:id] using the exact id from the tool result.',
-          ),
+          endsWith(SearchToolService.citationRules),
         );
       });
     });
@@ -373,12 +370,12 @@ void main() {
         ], workspace: true);
         expect(systemText(both), 'BEFORE\n$prefix\n\nAFTER');
         final tags = ContextSegmentTags.read(both.apiMessages.first);
+        // Search adds no system segment any more, so searchPrompt is absent.
         expect(tags.map((tag) => tag['source']), [
           for (final source in [
             ContextSource.worldBook,
             ContextSource.systemPrompt,
             ContextSource.memoryRules,
-            ContextSource.searchPrompt,
             ContextSource.instructionInjection,
             ContextSource.workspace,
             ContextSource.skills,
