@@ -342,6 +342,78 @@ void main() {
     expect(payloads[1]['arguments']['query'], 'Ktor');
   });
 
+  test('removeTool drops one call and keeps the later ordinals correct', () {
+    final handler = StreamChunkHandler();
+    handler.handle(const TextDelta(id: 't', text: 'look'));
+    handler.handle(const ToolCallStart(id: 'a', toolName: 'read_input'));
+    handler.handle(const ToolCallDelta(id: 'a', inputDelta: '{"x":1}'));
+    handler.handle(const ToolCallEnd('a'));
+    handler.handle(const ToolCallStart(id: 'b', toolName: 'search_web'));
+    handler.handle(const ToolCallEnd('b'));
+
+    handler.removeTool('a');
+
+    expect(handler.parts.map((part) => part.kind).toList(), [
+      'text',
+      'tool_call',
+    ]);
+    expect(handler.toolPayload('a'), isNull);
+    expect(handler.toolPayload('b'), {
+      'id': 'b',
+      'name': 'search_web',
+      'arguments': <String, dynamic>{},
+      'content': null,
+      'server': false,
+    });
+
+    // The next call lands after the surviving one, not at the removed ordinal.
+    handler.handle(const ToolCallStart(id: 'c', toolName: 'lookup'));
+    handler.handle(const ToolCallDelta(id: 'c', inputDelta: '{"q":"nova"}'));
+    handler.handle(const ToolCallEnd('c'));
+
+    final payloads = [
+      for (final part in handler.parts.whereType<ToolCallPart>())
+        jsonDecode(part.payloadJson) as Map<String, dynamic>,
+    ];
+    expect(payloads.map((payload) => payload['id']), ['b', 'c']);
+    expect(payloads[1]['arguments'], <String, dynamic>{'q': 'nova'});
+    expect(handler.toolPayload('b')!['name'], 'search_web');
+    expect(handler.parts.whereType<TextPart>().single.text, 'look');
+  });
+
+  test('removeTool realigns the running text of a later id', () {
+    final handler = StreamChunkHandler();
+    handler.handle(const ToolCallStart(id: 'a', toolName: 'read_input'));
+    handler.handle(const ToolCallEnd('a'));
+    handler.handle(const TextDelta(id: 't', text: 'before'));
+    handler.handle(const ToolCallStart(id: 'b', toolName: 'search_web'));
+    handler.handle(const ToolCallEnd('b'));
+
+    handler.removeTool('a');
+    handler.handle(const TextDelta(id: 't', text: ' after'));
+
+    expect(handler.parts.map((part) => part.kind).toList(), [
+      'text',
+      'tool_call',
+    ]);
+    expect((handler.parts[0] as TextPart).text, 'before after');
+    expect(
+      jsonDecode((handler.parts[1] as ToolCallPart).payloadJson)['id'],
+      'b',
+    );
+  });
+
+  test('removeTool still finds a call after Finish released its buffers', () {
+    final handler = StreamChunkHandler();
+    handler.handle(const ToolCallStart(id: 'a', toolName: 'read_input'));
+    handler.handle(const ToolCallEnd('a'));
+    handler.handle(const Finish());
+
+    handler.removeTool('a');
+
+    expect(handler.parts.whereType<ToolCallPart>(), isEmpty);
+  });
+
   test('ImageDelta does not publish an accumulating data URI', () {
     final handler = StreamChunkHandler();
     handler.handle(const ImageStart(id: 'img', mimeType: 'image/png'));

@@ -46,6 +46,20 @@ class StreamingToolEvents {
     _snapshot = null;
   }
 
+  /// Drops the event of [id] and forgets the cached snapshot.
+  void remove(String id) {
+    final key = id.trim();
+    if (key.isEmpty) return;
+    final kept = [
+      for (final event in _events)
+        if ((event['id']?.toString() ?? '').trim() != key) event,
+    ];
+    if (kept.length == _events.length) return;
+    _events = kept;
+    _indexIds();
+    _snapshot = null;
+  }
+
   void complete(Map<String, dynamic> incoming) {
     final id = incoming['id']! as String;
     var index = _indices[id.trim()] ?? -1;

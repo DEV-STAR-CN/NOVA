@@ -611,8 +611,16 @@ class ChatActions {
     onLoadingChanged?.call(conversationId, loading);
   }
 
-  List<Map<String, dynamic>> _copyToolEvents(String messageId) =>
-      _streamingToolEvents[messageId]?.snapshot ?? const [];
+  List<Map<String, dynamic>> _copyToolEvents(String messageId) {
+    final List<Map<String, dynamic>> events =
+        _streamingToolEvents[messageId]?.snapshot ?? const [];
+    final probeIds = _probeToolCalls[messageId];
+    if (probeIds == null || probeIds.isEmpty) return events;
+    return [
+      for (final event in events)
+        if (!probeIds.contains((event['id'] ?? '').toString().trim())) event,
+    ];
+  }
 
   StreamingToolEvents _eventsFor(String messageId) =>
       _streamingToolEvents.putIfAbsent(messageId, StreamingToolEvents.new);
@@ -1126,6 +1134,7 @@ class ChatActions {
     stream_ctrl.StreamingState state, {
     String? visibleText,
   }) {
+    _dropStoredProbeToolParts(state);
     final parts = state.partsHandler.parts;
     if (parts.isEmpty) {
       return <MessagePart>[
@@ -1137,6 +1146,16 @@ class ChatActions {
       transform: (text) => _transformAssistantContent(state, text),
       visibleText: visibleText,
     );
+  }
+
+  /// Last filter before parts leave the stream: a probe call whose id is known
+  /// but that is still folded into the parts is dropped here.
+  void _dropStoredProbeToolParts(stream_ctrl.StreamingState state) {
+    final ids = _probeToolCalls[state.messageId];
+    if (ids == null || ids.isEmpty) return;
+    for (final id in ids) {
+      state.partsHandler.removeTool(id);
+    }
   }
 
   Future<List<MessagePart>> _sanitizeAssistantImageParts(
@@ -2912,6 +2931,7 @@ class ChatActions {
                 name,
                 args,
                 toolCallId,
+                state,
               );
               if (probeResult != null) return probeResult;
               if (name == 'read_chat_context') {
@@ -3063,8 +3083,9 @@ class ChatActions {
     String messageId,
     String name,
     Map<String, dynamic> args,
-    String? toolCallId,
-  ) {
+    String? toolCallId, [
+    stream_ctrl.StreamingState? state,
+  ]) {
     final run = _probeRuns[messageId];
     if (run == null) return null;
     final machine = run.machine;
@@ -3073,6 +3094,7 @@ class ChatActions {
     final callId = toolCallId?.trim() ?? '';
     if (callId.isNotEmpty) {
       _probeToolCalls.putIfAbsent(messageId, () => <String>{}).add(callId);
+      _dropProbeToolCard(state, messageId, callId);
     }
     if (readsInput) {
       final reply = machine.onReadInput();
@@ -3100,6 +3122,19 @@ class ChatActions {
           ..done = true;
         return outcome.toolError ?? 'Error: probe ended without a response.';
     }
+  }
+
+  /// Removes a probe call that reached the transcript before its name was
+  /// known: the part, the live card and the recorded event all go.
+  void _dropProbeToolCard(
+    stream_ctrl.StreamingState? state,
+    String messageId,
+    String callId,
+  ) {
+    state?.partsHandler.removeTool(callId);
+    streamController.removeToolPart(messageId, callId);
+    _streamingToolEvents[messageId]?.remove(callId);
+    if (state != null) _publishAssistantParts(state);
   }
 
   /// Decides what a round without tool calls means for the probe: a nudge text
@@ -3159,6 +3194,12 @@ class ChatActions {
   /// in [_ProbeRun.pendingStarts] until the naming delta arrives; the call is
   /// then dropped when it belongs to the probe, and handed back to its normal
   /// handler otherwise.
+  ///
+  /// The name on the frame is all this can judge by. A decoder that splits the
+  /// name across frames may already have let the parameter deltas through, so
+  /// the call is registered when the handler recognises it and the parts, card
+  /// and event built for it are then removed by id. A card can therefore flash
+  /// for a few frames, but never outlives its call.
   bool _consumeProbeToolChunk(
     StreamChunk chunk,
     stream_ctrl.StreamingState state,
@@ -3206,7 +3247,9 @@ class ChatActions {
         release(start);
         return false;
       case ToolCallResult(:final id):
-        if (ids?.remove(id) ?? false) return true;
+        // The id stays registered for the turn: the same set filters the parts
+        // and events written at the end of the run.
+        if (ids?.contains(id) ?? false) return true;
         final start = run.pendingStarts.remove(id);
         if (start == null) return false;
         release(start);
@@ -3231,8 +3274,9 @@ class ChatActions {
     String messageId,
     String name,
     Map<String, dynamic> args,
-    String? toolCallId,
-  ) => _probeToolResult(messageId, name, args, toolCallId);
+    String? toolCallId, [
+    stream_ctrl.StreamingState? state,
+  ]) => _probeToolResult(messageId, name, args, toolCallId, state);
 
   @visibleForTesting
   String? debugProbeNoToolCalls(String messageId, String assistantText) =>

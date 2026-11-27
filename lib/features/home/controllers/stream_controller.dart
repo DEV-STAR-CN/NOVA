@@ -267,6 +267,25 @@ class StreamController {
     _toolParts.remove(messageId);
   }
 
+  /// Remove the tool card [id] of [messageId] and keep the others in order.
+  ///
+  /// The index cache keys on list identity, so the replacement snapshot makes
+  /// the next lookup rebuild instead of reusing a stale ordinal.
+  void removeToolPart(String messageId, String id) {
+    final parts = _toolParts[messageId];
+    if (parts == null || !parts.any((part) => part.id == id)) return;
+    _toolParts[messageId] = ToolPartSnapshot(
+      parts.where((part) => part.id != id),
+    );
+    final splits = _contentSplits[messageId];
+    streamingContentNotifier.notifyToolPartsUpdated(
+      messageId,
+      contentSplitOffsets: splits?.offsets,
+      reasoningCountAtSplit: splits?.reasoningCounts,
+      toolCountAtSplit: splits?.toolCounts,
+    );
+  }
+
   /// Clear all state for a message (reasoning, segments, tools).
   void clearMessageState(String messageId) {
     _offWindowExpansion.remove(messageId);

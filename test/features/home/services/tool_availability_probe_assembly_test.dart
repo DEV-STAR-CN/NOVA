@@ -120,8 +120,8 @@ void main() {
     expect(messages, assembly!.apiMessages);
     expect(messages, hasLength(2));
     expect(messages.first['role'], 'system');
-    // The packed first segment leaves its separator behind; trim drops it.
-    expect(messages.first['content'], 'You are Nova.');
+    // The separator belongs to the kept segment, so the original text survives.
+    expect(messages.first['content'], '\n\nYou are Nova.');
     expect(messages.last['role'], 'user');
     expect(messages.last['content'], buildActivationContent(enabled));
     // The current turn keeps its attachments on the activation message.

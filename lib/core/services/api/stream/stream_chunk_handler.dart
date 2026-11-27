@@ -96,6 +96,83 @@ class StreamChunkHandler {
     }
   }
 
+  /// Removes the tool call [id] together with its part.
+  ///
+  /// Text, reasoning, image and tool state all address parts by ordinal, so the
+  /// remaining ordinals are realigned here and the tool index is re-derived
+  /// from the parts instead of being shifted by hand.
+  void removeTool(String id) {
+    final index = _toolIndex[id] ?? _findToolPart(id);
+    if (index == null) return;
+    _snapshot = null;
+    _parts.removeAt(index);
+    _tools.remove(id);
+    _dirtyTools.remove(id);
+    _serverInput.remove(id);
+    _shiftIndicesAfter(index);
+    _rebuildToolIndex();
+    // Every ordinal behind the removed part moved, so single ordinals cannot be
+    // journalled as the change; the whole list is marked instead.
+    _changedParts
+      ..clear()
+      ..addAll(Iterable<int>.generate(_parts.length));
+  }
+
+  /// Ordinal of the [ToolCallPart] of [id] when the index no longer holds it.
+  ///
+  /// A finished stream releases its buffers, so a call that has to be dropped
+  /// after [Finish] can only be found by reading the parts.
+  int? _findToolPart(String id) {
+    if (id.isEmpty) return null;
+    for (var index = 0; index < _parts.length; index++) {
+      final part = _parts[index];
+      if (part is ToolCallPart && _toolCallId(part) == id) return index;
+    }
+    return null;
+  }
+
+  /// Realigns the ordinal-keyed state after the part at [removedIndex] is gone.
+  ///
+  /// Ids of text and reasoning parts cannot be recovered from the parts, so
+  /// their ordinals are shifted rather than rebuilt.
+  void _shiftIndicesAfter(int removedIndex) {
+    void shift(Map<String, int> indices) {
+      for (final entry in indices.entries.toList(growable: false)) {
+        if (entry.value > removedIndex) indices[entry.key] = entry.value - 1;
+      }
+    }
+
+    shift(_textIndex);
+    shift(_reasoningIndex);
+    shift(_imageIndex);
+    // Ascending order: a shifted ordinal only ever lands on a slot that has
+    // already been vacated.
+    for (final index in _textBuffers.keys.toList(growable: false)) {
+      if (index <= removedIndex) continue;
+      _textBuffers[index - 1] = _textBuffers.remove(index)!;
+    }
+  }
+
+  /// Re-derives the tool id to part ordinal map from the parts themselves.
+  void _rebuildToolIndex() {
+    _toolIndex.clear();
+    for (var index = 0; index < _parts.length; index++) {
+      final part = _parts[index];
+      if (part is! ToolCallPart) continue;
+      final id = _toolCallId(part);
+      if (id.isNotEmpty) _toolIndex[id] = index;
+    }
+  }
+
+  static String _toolCallId(ToolCallPart part) {
+    try {
+      final decoded = jsonDecode(part.payloadJson);
+      return decoded is Map ? (decoded['id'] ?? '').toString() : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   void _flushText(int index) {
     final buffer = _textBuffers[index];
     if (buffer == null) return;

@@ -4,6 +4,7 @@
 // transcript rules (no probe card, no probe event, no duplicated answer) are
 // asserted where they actually run.
 
+import 'package:Kelivo/core/database/generation_run.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
 import 'package:Kelivo/core/models/message_part.dart';
 import 'package:Kelivo/core/models/tool_availability_probe_config.dart';
@@ -32,6 +33,30 @@ const ToolAvailabilityProbeConfig _probeConfig = ToolAvailabilityProbeConfig(
 
 /// The payload the probe's read tool hands out in these tests.
 const String _payload = '<conversation>packed</conversation>';
+
+/// Keeps what the terminal write hands to storage.
+class _RecordingChatService extends ChatService {
+  ChatMessage? lastMessage;
+  List<Map<String, dynamic>> lastToolEvents = const [];
+  final terminalStates = <GenerationRunState>[];
+
+  @override
+  Future<GenerationRun?> finalizeGenerationRunSilent({
+    required ChatMessage message,
+    required List<Map<String, dynamic>> toolEvents,
+    required String? generationRunId,
+    required GenerationRunState? expectedState,
+    required int? expectedStateRevision,
+    required GenerationRunState terminalState,
+    int? checkpointSeq,
+    String? errorCode,
+  }) async {
+    lastMessage = message;
+    lastToolEvents = toolEvents;
+    terminalStates.add(terminalState);
+    return null;
+  }
+}
 
 ChatActions _actionsFor(
   BuildContext context,
@@ -119,9 +144,10 @@ StreamingState _stateFor(SettingsProvider settings) => StreamingState(
 /// Pumps a host that owns a real [ChatActions] and returns it with a fresh
 /// [StreamingState] for 'assistant'.
 Future<({ChatActions actions, StreamingState state})> _pumpHarness(
-  WidgetTester tester,
-) async {
-  final service = ChatService();
+  WidgetTester tester, {
+  ChatService? service,
+}) async {
+  final chatService = service ?? ChatService();
   final settings = SettingsProvider(createBusinessTestPreferences());
   final background = MobileBackgroundCoordinator(
     platform: TargetPlatform.linux,
@@ -135,7 +161,7 @@ Future<({ChatActions actions, StreamingState state})> _pumpHarness(
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) {
-            actions = _actionsFor(context, service, settings, background);
+            actions = _actionsFor(context, chatService, settings, background);
             return const SizedBox.shrink();
           },
         ),
@@ -413,6 +439,133 @@ void main() {
       expect(run.done, isTrue);
       expect(run.failedReason, 'emptyText');
       await _settle(tester, actions, h.state);
+    });
+  });
+
+  group('a call whose name arrives after its arguments', () {
+    // Chat Completions reports the start without a name, the parameter deltas
+    // immediately, and only then the name. The card built by those deltas has
+    // to disappear once the handler recognises the call.
+    const List<StreamChunk> lateNameSequence = <StreamChunk>[
+      ToolCallStart(id: 'c1'),
+      ToolCallDelta(id: 'c1', inputDelta: '{"con'),
+      ToolCallDelta(id: 'c1', toolNameDelta: 'write_output'),
+      ToolCallDelta(id: 'c1', inputDelta: 'tent"}'),
+      ToolCallEnd('c1'),
+      ToolCallResult(id: 'c1', output: 'ok'),
+    ];
+
+    testWidgets('a probe call leaves no part, card or event behind', (
+      tester,
+    ) async {
+      final h = await _pumpHarness(tester);
+      final actions = h.actions;
+      final state = h.state;
+      final messageId = state.messageId;
+      actions.debugStartProbeRun(messageId, _probeConfig, _payload);
+      actions.debugProbeToolResult(
+        messageId,
+        'read_input',
+        const <String, dynamic>{},
+        'r1',
+        state,
+      );
+
+      for (final chunk in lateNameSequence) {
+        await actions.debugHandleStreamChunk(chunk, state);
+      }
+      // The stream alone cannot tell: the card is built before the name shows.
+      expect(state.partsHandler.parts.whereType<ToolCallPart>(), hasLength(1));
+
+      expect(
+        actions.debugProbeToolResult(
+          messageId,
+          'write_output',
+          const <String, dynamic>{'content': 'final answer'},
+          'c1',
+          state,
+        ),
+        'ok',
+      );
+
+      expect(state.partsHandler.parts.whereType<ToolCallPart>(), isEmpty);
+      expect(
+        actions.streamController.getToolParts(messageId) ?? const [],
+        isEmpty,
+      );
+      expect(actions.debugToolEventsFor(messageId), isEmpty);
+      await _settle(tester, actions, state);
+    });
+
+    testWidgets('the error write drops a registered probe call', (
+      tester,
+    ) async {
+      final service = _RecordingChatService();
+      final h = await _pumpHarness(tester, service: service);
+      final actions = h.actions;
+      final state = h.state;
+      final messageId = state.messageId;
+      actions.debugStartProbeRun(messageId, _probeConfig, _payload);
+      actions.debugProbeToolResult(
+        messageId,
+        'read_input',
+        const <String, dynamic>{},
+        'r1',
+      );
+      for (final chunk in lateNameSequence) {
+        await actions.debugHandleStreamChunk(chunk, state);
+      }
+      // A registered id whose part is still folded in: the case the write-time
+      // filter has to cover on its own.
+      expect(
+        actions.debugProbeToolResult(
+          messageId,
+          'write_output',
+          const <String, dynamic>{'content': 'final answer'},
+          'c1',
+        ),
+        'ok',
+      );
+      expect(state.partsHandler.parts.whereType<ToolCallPart>(), hasLength(1));
+
+      await actions.debugHandleStreamError(StateError('stream failed'), state);
+
+      expect(service.terminalStates, [GenerationRunState.failed]);
+      expect(service.lastMessage, isNotNull);
+      expect(service.lastMessage!.parts.whereType<ToolCallPart>(), isEmpty);
+      expect(service.lastToolEvents, isEmpty);
+      await _settle(tester, actions, state);
+    });
+
+    testWidgets('an ordinary tool keeps its card through the same sequence', (
+      tester,
+    ) async {
+      final h = await _pumpHarness(tester);
+      final actions = h.actions;
+      final state = h.state;
+      final messageId = state.messageId;
+      actions.debugStartProbeRun(messageId, _probeConfig, _payload);
+
+      for (final chunk in const <StreamChunk>[
+        ToolCallStart(id: 'c9'),
+        ToolCallDelta(id: 'c9', inputDelta: '{"qu'),
+        ToolCallDelta(id: 'c9', toolNameDelta: 'search_web'),
+        ToolCallDelta(id: 'c9', inputDelta: 'ery":"nova"}'),
+        ToolCallEnd('c9'),
+        ToolCallResult(id: 'c9', output: 'found'),
+      ]) {
+        await actions.debugHandleStreamChunk(chunk, state);
+      }
+
+      final parts = actions.streamController.getToolParts(messageId)!;
+      expect(parts, hasLength(1));
+      expect(parts.single.id, 'c9');
+      expect(parts.single.toolName, 'search_web');
+      expect(parts.single.content, 'found');
+      expect(parts.single.loading, isFalse);
+      expect(state.partsHandler.parts.whereType<ToolCallPart>(), hasLength(1));
+      expect(actions.debugToolEventsFor(messageId).map((e) => e['id']), ['c9']);
+      await _settle(tester, actions, state);
     });
   });
 }

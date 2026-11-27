@@ -58,8 +58,11 @@ ProbeAssembly buildProbeAssembly({
     final role = (message['role'] ?? '').toString();
     if (i == systemIndex) {
       final split = splitSystemMessage(message, config);
-      final kept = split.topLevelText.trim();
-      if (kept.isNotEmpty) topLevelSystem = kept;
+      // A kept segment carries its own separator, so the text is tested for
+      // blankness but stored as it is.
+      if (split.topLevelText.trim().isNotEmpty) {
+        topLevelSystem = split.topLevelText;
+      }
       for (final segment in split.packedSegments) {
         packed.add(
           PackedMessage(

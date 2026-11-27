@@ -456,7 +456,11 @@ void main() {
       expect(definitions, hasLength(2));
       final read = definitions[0]['function'] as Map<String, dynamic>;
       expect(read['name'], 'read_input');
-      expect(read['description'], isNotEmpty);
+      expect(
+        read['description'],
+        'Retrieve the packed conversation context and pending user input '
+        'for the current turn.',
+      );
       expect(read['parameters'], {
         'type': 'object',
         'properties': <String, dynamic>{},
@@ -466,7 +470,10 @@ void main() {
 
       final write = definitions[1]['function'] as Map<String, dynamic>;
       expect(write['name'], 'write_output');
-      expect(write['description'], isNotEmpty);
+      expect(
+        write['description'],
+        'Submit the final response text for the current turn.',
+      );
       final parameters = write['parameters'] as Map<String, dynamic>;
       expect(parameters['type'], 'object');
       expect(parameters['required'], ['content']);
