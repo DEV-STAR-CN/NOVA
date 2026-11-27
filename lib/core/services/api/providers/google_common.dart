@@ -336,6 +336,10 @@ Stream<StreamChunk> sendGoogleStream(
   bool stream = true,
   bool skipImageParsing = false,
   StreamRoundRunner? retryRound,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) async* {
   // Check for Vertex AI Claude models (prefix "claude-")
   // If it's a Claude model on Vertex, route to special handling
@@ -358,6 +362,10 @@ Stream<StreamChunk> sendGoogleStream(
       stream: stream,
       skipImageParsing: skipImageParsing,
       retryRound: retryRound,
+      shouldStopAfterTools: shouldStopAfterTools,
+      onNoToolCallsNudge: onNoToolCallsNudge,
+      assistantTextOf: assistantTextOf,
+      appendUserNudge: appendUserNudge,
     );
     return;
   }
@@ -680,8 +688,38 @@ Stream<StreamChunk> sendGoogleStream(
     var lastParts = <dynamic>[];
     var lastFunctionCallParts = <dynamic>[];
 
+    // Visible text of the last round's model parts.
+    String lastAssistantText() {
+      final buffer = StringBuffer();
+      for (final part in lastParts) {
+        if (part is! Map) continue;
+        final text = part['text'];
+        if (text is String && part['thought'] != true) buffer.write(text);
+      }
+      return buffer.toString();
+    }
+
+    // A nudge goes out as the model turn it answers plus a user turn, the
+    // same shape [append] writes for a tool round.
+    FutureOr<void> appendNudgeText(String text) {
+      currentContents = [
+        ...currentContents,
+        if (lastParts.isNotEmpty) {'role': 'model', 'parts': lastParts},
+        {
+          'role': 'user',
+          'parts': [
+            {'text': text},
+          ],
+        },
+      ];
+    }
+
     yield* runProviderToolRounds(
       retryRound: retryRound,
+      shouldStopAfterTools: shouldStopAfterTools,
+      onNoToolCallsNudge: onNoToolCallsNudge,
+      assistantTextOf: assistantTextOf ?? lastAssistantText,
+      appendUserNudge: appendUserNudge ?? appendNudgeText,
       sendRound: () async* {
         totalUsage = null;
         finishReason = null;
@@ -1102,8 +1140,38 @@ Stream<StreamChunk> sendGoogleStream(
   var lastRoundModelParts = <dynamic>[];
   var retryMalformed = false;
 
+  // Visible text of the last round's model parts.
+  String lastAssistantText() {
+    final buffer = StringBuffer();
+    for (final part in lastRoundModelParts) {
+      if (part is! Map) continue;
+      final text = part['text'];
+      if (text is String && part['thought'] != true) buffer.write(text);
+    }
+    return buffer.toString();
+  }
+
+  // A nudge goes out as the model turn it answers plus a user turn, the same
+  // shape the tool-round append writes.
+  void appendNudgeText(String text) {
+    if (retryMalformed) return;
+    if (lastRoundModelParts.isNotEmpty) {
+      convo.add({'role': 'model', 'parts': lastRoundModelParts});
+    }
+    convo.add({
+      'role': 'user',
+      'parts': [
+        {'text': text},
+      ],
+    });
+  }
+
   yield* runProviderToolRounds(
     retryRound: retryRound,
+    shouldStopAfterTools: shouldStopAfterTools,
+    onNoToolCallsNudge: onNoToolCallsNudge,
+    assistantTextOf: assistantTextOf ?? lastAssistantText,
+    appendUserNudge: appendUserNudge ?? appendNudgeText,
     sendRound: () async* {
       usage = null;
       totalTokens = 0;
@@ -1298,6 +1366,8 @@ Stream<StreamChunk> sendGoogleStream(
       usage = decoder.usage ?? usage;
       totalTokens = usage?.totalTokens ?? totalTokens;
       final calls = decoder.functionCalls;
+      // Recorded before the no-call exit so a nudge round can replay it.
+      lastRoundModelParts = decoder.roundModelParts;
       final retryMalformedResponse = decoder.retryMalformedResponse;
       final responseTextThoughtSigKey = decoder.textThoughtSigKey;
       final responseTextThoughtSigVal = decoder.textThoughtSigVal;
@@ -1355,7 +1425,6 @@ Stream<StreamChunk> sendGoogleStream(
 
       malformedResponseRetryCount = 0;
       lastRoundCalls = calls;
-      lastRoundModelParts = decoder.roundModelParts;
     },
     takeCalls: () => [
       for (final c in lastRoundCalls)

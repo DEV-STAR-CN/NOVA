@@ -887,6 +887,10 @@ Stream<StreamChunk> runOpenAIChatCompletionsToolFollowUps({
   required int approxCompletionChars,
   required bool includeReasoningDetailsOnDone,
   StreamRoundRunner? retryRound,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) async* {
   var usage = initialUsage;
   var chars = approxCompletionChars;
@@ -901,11 +905,19 @@ Stream<StreamChunk> runOpenAIChatCompletionsToolFollowUps({
   String reasoningEcho() => lastRound?.reasoningEcho ?? firstReasoning;
   dynamic reasoningDetails() =>
       lastRound == null ? firstReasoningDetails : lastRound!.reasoningDetails;
+  // A nudge is a plain user turn this transcript already knows how to carry.
+  FutureOr<void> appendNudgeText(String text) {
+    currentMessages.add({'role': 'user', 'content': text});
+  }
 
   yield* runClientToolFollowUps(
     reasoningDetailsOf: reasoningDetails,
     initialCalls: clientToolCallsFromChatAcc(firstToolAcc),
     onToolCall: onToolCall,
+    shouldStopAfterTools: shouldStopAfterTools,
+    onNoToolCallsNudge: onNoToolCallsNudge,
+    assistantTextOf: assistantTextOf ?? assistantContent,
+    appendUserNudge: appendUserNudge ?? appendNudgeText,
     append: (executed) {
       currentMessages = [
         ...currentMessages,
@@ -1063,6 +1075,10 @@ Stream<StreamChunk> runOpenAIChatCompletionsNonStreamToolFollowUps({
   required Map<String, String>? extraHeaders,
   required TokenUsage? initialUsage,
   StreamRoundRunner? retryRound,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) async* {
   var usage = initialUsage;
   var lastObj = firstObj;
@@ -1074,6 +1090,13 @@ Stream<StreamChunk> runOpenAIChatCompletionsNonStreamToolFollowUps({
     for (final message in messages) copyChatCompletionMessage(message),
   ];
   var round = 0;
+  String lastAssistantText() =>
+      openaiVisibleOutputFromMessage(openaiFirstChoiceMessage(lastObj)).content;
+  // A nudge is a plain user turn this transcript already knows how to carry.
+  FutureOr<void> appendNudgeText(String text) {
+    currentMessages.add({'role': 'user', 'content': text});
+  }
+
   Stream<StreamChunk> emitToolRoundOutput() async* {
     final message = openaiFirstChoiceMessage(lastObj);
     final visible = openaiVisibleOutputFromMessage(message);
@@ -1096,6 +1119,10 @@ Stream<StreamChunk> runOpenAIChatCompletionsNonStreamToolFollowUps({
     initialCalls: initialCalls,
     onToolCall: onToolCall,
     emitCalls: true,
+    shouldStopAfterTools: shouldStopAfterTools,
+    onNoToolCallsNudge: onNoToolCallsNudge,
+    assistantTextOf: assistantTextOf ?? lastAssistantText,
+    appendUserNudge: appendUserNudge ?? appendNudgeText,
     append: (executed) {
       final msg =
           openaiFirstChoiceMessage(lastObj) ?? const <String, dynamic>{};

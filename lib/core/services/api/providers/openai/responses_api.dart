@@ -189,6 +189,20 @@ String responsesReasoningText(dynamic rawOutput) {
   return buffer.toString();
 }
 
+/// Visible assistant text of the given Responses output items.
+String responsesOutputText(List<Map<String, dynamic>> items) {
+  final text = StringBuffer();
+  for (final item in items) {
+    if (item['type'] != 'message' || item['content'] is! List) continue;
+    for (final part in (item['content'] as List).whereType<Map>()) {
+      if (part['type'] == 'output_text' || part['type'] == 'text') {
+        text.write(part['text'] ?? '');
+      }
+    }
+  }
+  return text.toString();
+}
+
 List<EmitToolCall> responsesCallsFromOutput(List<Map<String, dynamic>> output) {
   return responsesCallsFromIndexMap({
     for (var i = 0; i < output.length; i++)
@@ -230,6 +244,10 @@ Stream<StreamChunk> runOpenAIResponsesToolFollowUps({
   required int approxCompletionChars,
   bool stream = true,
   StreamRoundRunner? retryRound,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) async* {
   var usage = initialUsage;
   String? finishReason;
@@ -240,11 +258,20 @@ Stream<StreamChunk> runOpenAIResponsesToolFollowUps({
   var lastCalls = const <EmitToolCall>[];
   String? lastToolSignature;
   var consecutiveDupeCount = 0;
+  var assistantText = responsesOutputText(firstOutputItems);
+  // A nudge is a plain user turn this transcript already knows how to carry.
+  FutureOr<void> appendNudgeText(String text) {
+    currentInput.add({'role': 'user', 'content': text});
+  }
 
   yield* runClientToolFollowUps(
     initialCalls: initialCalls,
     onToolCall: onToolCall,
     emitCalls: !stream,
+    shouldStopAfterTools: shouldStopAfterTools,
+    onNoToolCallsNudge: onNoToolCallsNudge,
+    assistantTextOf: assistantTextOf ?? () => assistantText,
+    appendUserNudge: appendUserNudge ?? appendNudgeText,
     append: (executed) async {
       currentInput = [
         ...currentInput,
@@ -388,6 +415,7 @@ Stream<StreamChunk> runOpenAIResponsesToolFollowUps({
         }
         if (text.isEmpty) text.write(obj['output_text'] ?? '');
         chars += text.length;
+        assistantText = text.toString();
         yield* emitDelta(
           ids: StreamChunkIds('round-${round++}'),
           content: text.toString(),
@@ -412,6 +440,7 @@ Stream<StreamChunk> runOpenAIResponsesToolFollowUps({
         usage = followUpDecoder.usage ?? usage;
         chars += followUpDecoder.approxCompletionChars;
         outputItemsForAppend = followUpDecoder.outputItems;
+        assistantText = responsesOutputText(outputItemsForAppend);
         respCalls2.addAll({
           for (final call in followUpDecoder.takeFunctionCalls())
             call.index: call.toIndexFields(),

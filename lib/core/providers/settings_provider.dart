@@ -4,6 +4,7 @@ import '../models/attachment_retention.dart';
 import '../models/native_compaction.dart';
 import '../../l10n/app_language.dart';
 import '../models/compression_config.dart';
+import '../models/tool_availability_probe_config.dart';
 import '../services/auth/provider_oauth_service.dart';
 import '../models/mobile_background_settings.dart';
 import 'package:flutter/foundation.dart';
@@ -1597,6 +1598,7 @@ class SettingsProvider extends ChangeNotifier {
     _backupEncryptionEnabled =
         prefs.getBool(_backupEncryptionEnabledKey) ?? false;
     _loadImageGenServices(prefs);
+    _loadToolAvailabilityProbe(prefs);
     if (_providerConfigs.isEmpty) {
       // Seed a couple of sensible defaults on first launch, but do not recreate
       // providers implicitly during later reads (e.g., when switching chats).
@@ -1908,6 +1910,41 @@ class SettingsProvider extends ChangeNotifier {
     _imageGenConfirm = value;
     notifyListeners();
     await _preferences.setBool(_imageGenConfirmKey, value);
+  }
+
+  // ===== Nova: tool availability probe (Settings → Debug) =====
+  static const String _toolAvailabilityProbeKey =
+      ToolAvailabilityProbeConfig.preferenceKey;
+
+  ToolAvailabilityProbeConfig _toolAvailabilityProbe =
+      ToolAvailabilityProbeConfig.defaults;
+
+  /// Probe settings that pack the conversation into tool results instead of
+  /// sending it as chat messages. Off by default.
+  ToolAvailabilityProbeConfig get toolAvailabilityProbe =>
+      _toolAvailabilityProbe;
+
+  void _loadToolAvailabilityProbe(BusinessPreferences prefs) {
+    final raw = prefs.getString(_toolAvailabilityProbeKey) ?? '';
+    Object? decoded;
+    try {
+      decoded = raw.isEmpty ? null : jsonDecode(raw);
+    } catch (_) {
+      decoded = null; // A corrupt value reads as the defaults.
+    }
+    _toolAvailabilityProbe = ToolAvailabilityProbeConfig.fromJson(decoded);
+  }
+
+  Future<void> setToolAvailabilityProbe(
+    ToolAvailabilityProbeConfig value,
+  ) async {
+    if (_toolAvailabilityProbe == value) return;
+    _toolAvailabilityProbe = value;
+    notifyListeners();
+    await _preferences.setString(
+      _toolAvailabilityProbeKey,
+      jsonEncode(value.toJson()),
+    );
   }
 
   // ===== User Font Settings =====
@@ -6502,6 +6539,7 @@ Requirements:
     copy._selectedAsrServiceId = _selectedAsrServiceId;
     copy._imageGenServices = _imageGenServices;
     copy._imageGenConfirm = _imageGenConfirm;
+    copy._toolAvailabilityProbe = _toolAvailabilityProbe;
     // Copy other fields
     copy._backupEncryptionEnabled = _backupEncryptionEnabled;
     copy._backupEncryptionPassword = _backupEncryptionPassword;

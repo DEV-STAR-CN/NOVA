@@ -343,4 +343,255 @@ void main() {
       ]);
     },
   );
+
+  test(
+    'runClientToolFollowUps stops after tools without sending a follow-up',
+    () async {
+      var followUps = 0;
+      final appended = <String>[];
+      final chunks = await runClientToolFollowUps(
+        initialCalls: [
+          emitToolCall(
+            id: 'call_1',
+            name: 'probe',
+            arguments: const <String, dynamic>{'q': '1'},
+          ),
+        ],
+        onToolCall: (name, args, {toolCallId}) async => 'res-$toolCallId',
+        append: (executed) {
+          appended.addAll(executed.map((item) => item.content));
+        },
+        sendFollowUp: () async* {
+          followUps += 1;
+          yield const TextDelta(id: 't', text: 'should-not-run');
+        },
+        takeCallsAfterRound: () => const <EmitToolCall>[],
+        finish: () => emitFinish(ids: StreamChunkIds('finish')),
+        shouldStopAfterTools: () => true,
+      ).toList();
+
+      expect(followUps, 0);
+      expect(appended, ['res-call_1']);
+      expect(chunks.whereType<ToolCallResult>().single.output, 'res-call_1');
+      expect(chunks.whereType<Finish>(), hasLength(1));
+      expect(chunks.whereType<TextDelta>(), isEmpty);
+    },
+  );
+
+  test(
+    'runClientToolFollowUps sends the follow-up when shouldStopAfterTools is false',
+    () async {
+      var followUps = 0;
+      var asked = 0;
+      final chunks = await runClientToolFollowUps(
+        initialCalls: [
+          emitToolCall(
+            id: 'call_1',
+            name: 'probe',
+            arguments: const <String, dynamic>{'q': '1'},
+          ),
+        ],
+        onToolCall: (name, args, {toolCallId}) async => 'res-$toolCallId',
+        append: (_) {},
+        sendFollowUp: () async* {
+          followUps += 1;
+          yield TextDelta(id: 't', text: 'round-$followUps');
+        },
+        takeCallsAfterRound: () => const <EmitToolCall>[],
+        finish: () => emitFinish(ids: StreamChunkIds('finish')),
+        shouldStopAfterTools: () {
+          asked += 1;
+          return false;
+        },
+      ).toList();
+
+      expect(asked, 1);
+      expect(followUps, 1);
+      expect(chunks.whereType<TextDelta>().single.text, 'round-1');
+      expect(chunks.whereType<ToolCallResult>().single.output, 'res-call_1');
+      expect(chunks.whereType<Finish>(), hasLength(1));
+    },
+  );
+
+  test(
+    'runClientToolFollowUps nudges once when the round has no tool calls',
+    () async {
+      final nudges = <String>[];
+      final seenAssistantText = <String>[];
+      var followUps = 0;
+      var nudgeRounds = 0;
+      final chunks = await runClientToolFollowUps(
+        initialCalls: const <EmitToolCall>[],
+        onToolCall: (name, args, {toolCallId}) async => 'unused',
+        append: (_) {},
+        sendFollowUp: () async* {
+          followUps += 1;
+          yield TextDelta(id: 't', text: 'round-$followUps');
+        },
+        takeCallsAfterRound: () => const <EmitToolCall>[],
+        finish: () => emitFinish(ids: StreamChunkIds('finish')),
+        assistantTextOf: () => 'draft answer',
+        onNoToolCallsNudge: (assistantText) {
+          seenAssistantText.add(assistantText);
+          nudgeRounds += 1;
+          return nudgeRounds == 1 ? 'call the tool first' : null;
+        },
+        appendUserNudge: (text) => nudges.add(text),
+      ).toList();
+
+      expect(nudges, ['call the tool first']);
+      expect(seenAssistantText, ['draft answer', 'draft answer']);
+      expect(followUps, 1);
+      expect(chunks.whereType<TextDelta>().single.text, 'round-1');
+      expect(chunks.whereType<Finish>(), hasLength(1));
+    },
+  );
+
+  test(
+    'runClientToolFollowUps finishes directly when the nudge returns null',
+    () async {
+      var followUps = 0;
+      var asked = 0;
+      var nudges = 0;
+      final chunks = await runClientToolFollowUps(
+        initialCalls: const <EmitToolCall>[],
+        onToolCall: (name, args, {toolCallId}) async => 'unused',
+        append: (_) {},
+        sendFollowUp: () async* {
+          followUps += 1;
+          yield const TextDelta(id: 't', text: 'should-not-run');
+        },
+        takeCallsAfterRound: () => const <EmitToolCall>[],
+        finish: () => emitFinish(ids: StreamChunkIds('finish')),
+        assistantTextOf: () => 'draft answer',
+        onNoToolCallsNudge: (_) {
+          asked += 1;
+          return null;
+        },
+        appendUserNudge: (_) => nudges += 1,
+      ).toList();
+
+      expect(asked, 1);
+      expect(nudges, 0);
+      expect(followUps, 0);
+      expect(chunks.whereType<TextDelta>(), isEmpty);
+      expect(chunks.whereType<Finish>(), hasLength(1));
+    },
+  );
+
+  test('null nudge hook never reads the assistant text', () async {
+    var textReads = 0;
+    var sends = 0;
+    await runProviderToolRounds(
+      sendRound: () async* {
+        sends += 1;
+        yield const TextDelta(id: 't', text: 'only');
+      },
+      takeCalls: () => const <EmitToolCall>[],
+      continueWithoutCalls: () => false,
+      append: (_) {},
+      finish: () => emitFinish(ids: StreamChunkIds('finish')),
+      assistantTextOf: () {
+        textReads += 1;
+        return 'only';
+      },
+    ).toList();
+
+    expect(sends, 1);
+    expect(textReads, 0);
+  });
+
+  test(
+    'runProviderToolRounds stops after tools without another round',
+    () async {
+      var sends = 0;
+      var stops = 0;
+      final appended = <int>[];
+      final chunks = await runProviderToolRounds(
+        sendRound: () async* {
+          sends += 1;
+          yield TextDelta(id: 't', text: 'round-$sends');
+        },
+        takeCalls: () => sends == 1
+            ? [
+                emitToolCall(
+                  id: 'call_1',
+                  name: 'probe',
+                  arguments: const <String, dynamic>{'q': '1'},
+                ),
+              ]
+            : const <EmitToolCall>[],
+        continueWithoutCalls: () => false,
+        executeAfterRound: true,
+        onToolCall: (name, args, {toolCallId}) async => 'res-$toolCallId',
+        append: (executed) => appended.add(executed.length),
+        finish: () => emitFinish(ids: StreamChunkIds('finish')),
+        shouldStopAfterTools: () {
+          stops += 1;
+          return true;
+        },
+      ).toList();
+
+      expect(stops, 1);
+      expect(sends, 1);
+      expect(appended, [1]);
+      expect(chunks.whereType<ToolCallResult>().single.output, 'res-call_1');
+      expect(chunks.whereType<Finish>(), hasLength(1));
+    },
+  );
+
+  test('runProviderToolRounds nudges a round that called no tools', () async {
+    final nudges = <String>[];
+    final seenAssistantText = <String>[];
+    var sends = 0;
+    var nudgeRounds = 0;
+    final chunks = await runProviderToolRounds(
+      sendRound: () async* {
+        sends += 1;
+        yield TextDelta(id: 't', text: 'round-$sends');
+      },
+      takeCalls: () => const <EmitToolCall>[],
+      continueWithoutCalls: () => false,
+      append: (_) {},
+      finish: () => emitFinish(ids: StreamChunkIds('finish')),
+      assistantTextOf: () => 'round-$sends',
+      onNoToolCallsNudge: (assistantText) {
+        seenAssistantText.add(assistantText);
+        nudgeRounds += 1;
+        return nudgeRounds == 1 ? 'call the tool first' : null;
+      },
+      appendUserNudge: (text) => nudges.add(text),
+    ).toList();
+
+    expect(nudges, ['call the tool first']);
+    expect(seenAssistantText, ['round-1', 'round-2']);
+    expect(sends, 2);
+    expect(chunks.whereType<TextDelta>(), hasLength(2));
+    expect(chunks.whereType<Finish>(), hasLength(1));
+  });
+
+  test(
+    'runProviderToolRounds finishes directly when the nudge returns null',
+    () async {
+      var sends = 0;
+      var nudges = 0;
+      final chunks = await runProviderToolRounds(
+        sendRound: () async* {
+          sends += 1;
+          yield TextDelta(id: 't', text: 'round-$sends');
+        },
+        takeCalls: () => const <EmitToolCall>[],
+        continueWithoutCalls: () => false,
+        append: (_) {},
+        finish: () => emitFinish(ids: StreamChunkIds('finish')),
+        assistantTextOf: () => 'round-$sends',
+        onNoToolCallsNudge: (_) => null,
+        appendUserNudge: (_) => nudges += 1,
+      ).toList();
+
+      expect(sends, 1);
+      expect(nudges, 0);
+      expect(chunks.whereType<Finish>(), hasLength(1));
+    },
+  );
 }

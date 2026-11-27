@@ -108,10 +108,28 @@ Stream<StreamChunk> runClientToolFollowUps({
   StreamRoundRunner? retryRound,
   bool emitCalls = false,
   TokenUsage? Function()? usageOf,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) async* {
   RequestHistoryContext.current?.roundCompleted();
   var calls = List<EmitToolCall>.from(initialCalls);
-  while (calls.isNotEmpty) {
+  while (true) {
+    if (calls.isEmpty) {
+      // No tool calls this round: the host may ask for one more round by
+      // returning the follow-up text to append as a user message.
+      final nudge = onNoToolCallsNudge?.call(assistantTextOf?.call() ?? '');
+      if (nudge == null) break;
+      await appendUserNudge?.call(nudge);
+      yield* _withRequestUsage(
+        retryRound?.call(sendFollowUp) ?? sendFollowUp(),
+        usageOf,
+      );
+      RequestHistoryContext.current?.roundCompleted();
+      calls = takeCallsAfterRound();
+      continue;
+    }
     final usage = usageOf?.call();
     final totalTokens = usage?.totalTokens ?? 0;
     final executed = <ExecutedClientTool>[];
@@ -134,6 +152,10 @@ Stream<StreamChunk> runClientToolFollowUps({
       totalTokens: totalTokens,
     );
     await append(executed);
+    if (shouldStopAfterTools?.call() == true) {
+      yield* finish();
+      return;
+    }
     yield* _withRequestUsage(
       retryRound?.call(sendFollowUp) ?? sendFollowUp(),
       usageOf,
@@ -158,6 +180,10 @@ Stream<StreamChunk> runProviderToolRounds({
   bool executeAfterRound = true,
   StreamRoundRunner? retryRound,
   TokenUsage? Function()? usageOf,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) async* {
   while (true) {
     yield* _withRequestUsage(
@@ -167,8 +193,15 @@ Stream<StreamChunk> runProviderToolRounds({
     RequestHistoryContext.current?.roundCompleted();
     final calls = takeCalls();
     if (calls.isEmpty && !continueWithoutCalls()) {
-      yield* finish();
-      return;
+      // No tool calls this round: the host may ask for one more round by
+      // returning the follow-up text to append as a user message.
+      final nudge = onNoToolCallsNudge?.call(assistantTextOf?.call() ?? '');
+      if (nudge == null) {
+        yield* finish();
+        return;
+      }
+      await appendUserNudge?.call(nudge);
+      continue;
     }
     final executed = <ExecutedClientTool>[];
     final execute = executeAfterRound && calls.isNotEmpty ? onToolCall : null;
@@ -189,6 +222,10 @@ Stream<StreamChunk> runProviderToolRounds({
       );
     }
     await append(executed);
+    if (shouldStopAfterTools?.call() == true) {
+      yield* finish();
+      return;
+    }
   }
 }
 

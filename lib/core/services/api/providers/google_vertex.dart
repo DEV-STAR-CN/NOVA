@@ -157,6 +157,10 @@ Stream<StreamChunk> sendGoogleVertexClaudeStream({
   bool stream = true,
   bool skipImageParsing = false,
   StreamRoundRunner? retryRound,
+  bool Function()? shouldStopAfterTools,
+  String? Function(String assistantText)? onNoToolCallsNudge,
+  String Function()? assistantTextOf,
+  FutureOr<void> Function(String text)? appendUserNudge,
 }) async* {
   final upstreamId = apiModelId(config, modelId);
   final url = Uri.parse(
@@ -302,8 +306,37 @@ Stream<StreamChunk> sendGoogleVertexClaudeStream({
     );
   }
 
+  // Assistant text of the last round, read back from its blocks.
+  String lastAssistantText() {
+    final buffer = StringBuffer();
+    for (final block in lastAssistantBlocks) {
+      if (block['type'] == 'text') buffer.write(block['text'] ?? '');
+    }
+    return buffer.toString();
+  }
+
+  // A nudge goes out as the assistant turn it answers plus a user turn, the
+  // same shape the tool-round append writes.
+  FutureOr<void> appendNudgeText(String text) {
+    convo = [
+      ...convo,
+      if (lastAssistantBlocks.isNotEmpty)
+        {'role': 'assistant', 'content': lastAssistantBlocks},
+      {
+        'role': 'user',
+        'content': [
+          {'type': 'text', 'text': text},
+        ],
+      },
+    ];
+  }
+
   yield* runProviderToolRounds(
     retryRound: retryRound,
+    shouldStopAfterTools: shouldStopAfterTools,
+    onNoToolCallsNudge: onNoToolCallsNudge,
+    assistantTextOf: assistantTextOf ?? lastAssistantText,
+    appendUserNudge: appendUserNudge ?? appendNudgeText,
     sendRound: () async* {
       totalUsage = null;
       finishReason = null;

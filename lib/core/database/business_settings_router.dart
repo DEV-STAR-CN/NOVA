@@ -105,6 +105,8 @@ final class BusinessKeyRegistry {
     // Nova: Settings → Image services (SettingsProvider).
     'image_gen_services_v1',
     'image_gen_confirm_v1',
+    // Nova: Settings → Debug → Tool availability probe.
+    'tool_availability_test_v1',
     'webdav_config_v1',
     's3_config_v1',
     'backup_encryption_enabled_v1',
