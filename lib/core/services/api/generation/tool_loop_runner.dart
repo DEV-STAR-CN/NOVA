@@ -118,10 +118,11 @@ Stream<StreamChunk> runClientToolFollowUps({
   while (true) {
     if (calls.isEmpty) {
       // No tool calls this round: the host may ask for one more round by
-      // returning the follow-up text to append as a user message.
+      // returning the follow-up text to append as a user message. A nudge that
+      // cannot be appended would resend the same request and loop forever.
       final nudge = onNoToolCallsNudge?.call(assistantTextOf?.call() ?? '');
-      if (nudge == null) break;
-      await appendUserNudge?.call(nudge);
+      if (nudge == null || appendUserNudge == null) break;
+      await appendUserNudge(nudge);
       yield* _withRequestUsage(
         retryRound?.call(sendFollowUp) ?? sendFollowUp(),
         usageOf,
@@ -194,13 +195,14 @@ Stream<StreamChunk> runProviderToolRounds({
     final calls = takeCalls();
     if (calls.isEmpty && !continueWithoutCalls()) {
       // No tool calls this round: the host may ask for one more round by
-      // returning the follow-up text to append as a user message.
+      // returning the follow-up text to append as a user message. A nudge that
+      // cannot be appended would resend the same request and loop forever.
       final nudge = onNoToolCallsNudge?.call(assistantTextOf?.call() ?? '');
-      if (nudge == null) {
+      if (nudge == null || appendUserNudge == null) {
         yield* finish();
         return;
       }
-      await appendUserNudge?.call(nudge);
+      await appendUserNudge(nudge);
       continue;
     }
     final executed = <ExecutedClientTool>[];

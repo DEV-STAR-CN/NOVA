@@ -479,6 +479,35 @@ void main() {
     },
   );
 
+  test(
+    'runClientToolFollowUps finishes when a nudge has no append target',
+    () async {
+      var followUps = 0;
+      var asked = 0;
+      final chunks = await runClientToolFollowUps(
+        initialCalls: const <EmitToolCall>[],
+        onToolCall: (name, args, {toolCallId}) async => 'unused',
+        append: (_) {},
+        sendFollowUp: () async* {
+          followUps += 1;
+          yield const TextDelta(id: 't', text: 'should-not-run');
+        },
+        takeCallsAfterRound: () => const <EmitToolCall>[],
+        finish: () => emitFinish(ids: StreamChunkIds('finish')),
+        assistantTextOf: () => 'draft answer',
+        onNoToolCallsNudge: (_) {
+          asked += 1;
+          return 'call the tool first';
+        },
+      ).toList();
+
+      expect(asked, 1);
+      expect(followUps, 0);
+      expect(chunks.whereType<TextDelta>(), isEmpty);
+      expect(chunks.whereType<Finish>(), hasLength(1));
+    },
+  );
+
   test('null nudge hook never reads the assistant text', () async {
     var textReads = 0;
     var sends = 0;
@@ -591,6 +620,34 @@ void main() {
 
       expect(sends, 1);
       expect(nudges, 0);
+      expect(chunks.whereType<Finish>(), hasLength(1));
+    },
+  );
+
+  test(
+    'runProviderToolRounds finishes when a nudge has no append target',
+    () async {
+      var sends = 0;
+      var asked = 0;
+      final chunks = await runProviderToolRounds(
+        sendRound: () async* {
+          sends += 1;
+          yield TextDelta(id: 't', text: 'round-$sends');
+        },
+        takeCalls: () => const <EmitToolCall>[],
+        continueWithoutCalls: () => false,
+        append: (_) {},
+        finish: () => emitFinish(ids: StreamChunkIds('finish')),
+        assistantTextOf: () => 'round-$sends',
+        onNoToolCallsNudge: (_) {
+          asked += 1;
+          return 'call the tool first';
+        },
+      ).toList();
+
+      expect(asked, 1);
+      expect(sends, 1);
+      expect(chunks.whereType<TextDelta>(), hasLength(1));
       expect(chunks.whereType<Finish>(), hasLength(1));
     },
   );

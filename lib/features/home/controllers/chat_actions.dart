@@ -111,6 +111,10 @@ final class _ProbeRun {
   /// True once the probe has its answer or gave up; the tool loop then stops.
   bool done = false;
 
+  /// Starts whose tool name only arrives in a later delta. They are held back
+  /// until the name tells whether the call belongs to the probe.
+  final Map<String, ToolCallStart> pendingStarts = <String, ToolCallStart>{};
+
   /// The accepted answer, shown as the assistant reply.
   String? finalText;
 
@@ -3108,9 +3112,9 @@ class ChatActions {
       case NoToolOutcomeKind.nudge:
         return outcome.message;
       case NoToolOutcomeKind.acceptText:
-        run
-          ..finalText = outcome.text
-          ..done = true;
+        // The text already streamed as normal content, so only the round ends
+        // here; storing it as finalText would inject it into the reply twice.
+        run.done = true;
         return null;
       case NoToolOutcomeKind.failed:
         run
@@ -3149,29 +3153,114 @@ class ChatActions {
 
   /// True while [chunk] reports a probe tool call, which the transcript must not
   /// show as a tool card or store as a tool event.
-  bool _isProbeToolChunk(StreamChunk chunk, stream_ctrl.StreamingState state) {
+  ///
+  /// A [ToolCallStart] without a tool name cannot be judged yet: some decoders
+  /// report the name only through a later [ToolCallDelta]. Such a start is held
+  /// in [_ProbeRun.pendingStarts] until the naming delta arrives; the call is
+  /// then dropped when it belongs to the probe, and handed back to its normal
+  /// handler otherwise.
+  bool _consumeProbeToolChunk(
+    StreamChunk chunk,
+    stream_ctrl.StreamingState state,
+  ) {
     final run = _probeRuns[state.messageId];
     if (run == null) return false;
+    final machine = run.machine;
     final ids = _probeToolCalls[state.messageId];
+    bool isProbe(String name) =>
+        name == machine.readToolName || name == machine.writeToolName;
+    void markProbe(String id) =>
+        _probeToolCalls.putIfAbsent(state.messageId, () => <String>{}).add(id);
+    // A held start belongs to an ordinary tool after all: let it through first
+    // so its card is created before the chunk that resolves it.
+    void release(ToolCallStart start) {
+      _handleToolCallsChunk(start, state);
+      _scheduleStreamingCheckpoint(state);
+    }
+
     switch (chunk) {
       case ToolCallStart(:final id, :final toolName):
-        final machine = run.machine;
-        if (toolName != machine.readToolName &&
-            toolName != machine.writeToolName) {
-          return false;
+        if (isProbe(toolName)) {
+          markProbe(id);
+          return true;
         }
-        _probeToolCalls.putIfAbsent(state.messageId, () => <String>{}).add(id);
-        return true;
-      case ToolCallDelta(:final id):
-        return ids?.contains(id) ?? false;
+        if (toolName.isEmpty) {
+          run.pendingStarts[id] = chunk;
+          return true;
+        }
+        return false;
+      case ToolCallDelta(:final id, :final toolNameDelta):
+        if (ids?.contains(id) ?? false) return true;
+        final start = run.pendingStarts.remove(id);
+        if (start == null) return false;
+        if (isProbe(toolNameDelta)) {
+          markProbe(id);
+          return true;
+        }
+        release(start);
+        return false;
       case ToolCallEnd(:final id):
-        return ids?.contains(id) ?? false;
+        if (ids?.contains(id) ?? false) return true;
+        final start = run.pendingStarts.remove(id);
+        if (start == null) return false;
+        release(start);
+        return false;
       case ToolCallResult(:final id):
-        return ids?.remove(id) ?? false;
+        if (ids?.remove(id) ?? false) return true;
+        final start = run.pendingStarts.remove(id);
+        if (start == null) return false;
+        release(start);
+        return false;
       default:
         return false;
     }
   }
+
+  // Seams for the probe wiring tests. They forward to the production paths so
+  // the tests exercise the real chunk handling instead of a copy.
+
+  @visibleForTesting
+  void debugStartProbeRun(
+    String messageId,
+    ToolAvailabilityProbeConfig config,
+    String payload,
+  ) => _startProbeRun(messageId, config, payload);
+
+  @visibleForTesting
+  Object? debugProbeToolResult(
+    String messageId,
+    String name,
+    Map<String, dynamic> args,
+    String? toolCallId,
+  ) => _probeToolResult(messageId, name, args, toolCallId);
+
+  @visibleForTesting
+  String? debugProbeNoToolCalls(String messageId, String assistantText) =>
+      _probeNoToolCalls(messageId, assistantText);
+
+  @visibleForTesting
+  Stream<StreamChunk> debugWithProbeAnswer(
+    Stream<StreamChunk> source,
+    String messageId,
+  ) => _withProbeAnswer(source, messageId);
+
+  @visibleForTesting
+  ({bool done, String? finalText, String? failedReason})? debugProbeState(
+    String messageId,
+  ) {
+    final run = _probeRuns[messageId];
+    return run == null
+        ? null
+        : (
+            done: run.done,
+            finalText: run.finalText,
+            failedReason: run.failedReason,
+          );
+  }
+
+  @visibleForTesting
+  List<Map<String, dynamic>> debugToolEventsFor(String messageId) =>
+      _copyToolEvents(messageId);
 
   // Nova: recommend the first-token timeout when a reply is slow to start.
   void _watchForSlowReply(
@@ -3234,7 +3323,7 @@ class ChatActions {
       _historyContexts[state.messageId]?.recordUsage(chunk.usage);
     }
     // Probe tool calls stay out of the transcript: no tool card, no tool event.
-    if (_isProbeToolChunk(chunk, state)) return;
+    if (_consumeProbeToolChunk(chunk, state)) return;
     state.partsHandler.handle(chunk);
     switch (chunk) {
       case RetryPending() || RetryAttemptStart():
