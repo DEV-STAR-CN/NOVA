@@ -8,24 +8,30 @@ import 'package:provider/provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import 'package:Kelivo/core/models/assistant.dart';
+import 'package:Kelivo/core/models/conversation.dart';
+import 'package:Kelivo/core/models/media_creation.dart';
+import 'package:Kelivo/core/models/tool_availability_probe_config.dart';
 import 'package:Kelivo/core/models/tool_schema_override.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/mcp_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
+import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/services/endpoint_latency_service.dart'
     show imageGenerationUrl;
 import 'package:Kelivo/core/services/image_gen/image_gen_params.dart';
+import 'package:Kelivo/core/services/image_gen/image_gen_provider_config.dart';
 import 'package:Kelivo/core/services/image_gen/image_gen_service_config.dart';
 import 'package:Kelivo/core/services/mcp/mcp_tool_service.dart';
 import 'package:Kelivo/core/services/memory/memory_prompts.dart';
 import 'package:Kelivo/core/services/tools/built_in_tool_catalog.dart';
 import 'package:Kelivo/core/services/tools/tool_schema_overrides.dart';
-import 'package:Kelivo/features/chat/widgets/timeline_visibility.dart';
 import 'package:Kelivo/features/home/services/built_in_tool_names.dart';
 import 'package:Kelivo/features/home/services/image_generate_tool.dart';
 import 'package:Kelivo/features/home/services/local_tools_service.dart';
 import 'package:Kelivo/features/home/services/tool_approval_service.dart';
 import 'package:Kelivo/features/home/services/tool_handler_service.dart';
+import 'package:Kelivo/shared/markdown/tool_result_images.dart'
+    show parseToolResultImages;
 import 'package:Kelivo/utils/mcp_structured_image.dart';
 import 'package:Kelivo/utils/sandbox_path_resolver.dart';
 
@@ -105,6 +111,29 @@ ImageGenServiceConfig _service({
   enabled: enabled,
 );
 
+/// [_service] as the stored form: one provider holding one model.
+ImageGenProviderConfig _provider({
+  String name = 'Relay01',
+  String url = 'https://relay.test/v1/images/generations',
+  String model = 'gpt-image-2',
+  String displayName = 'OR group',
+  bool enabled = true,
+}) => ImageGenProviderConfig(
+  id: 'p1',
+  name: name,
+  baseUrl: url,
+  apiKey: 'test-key',
+  enabled: enabled,
+  models: [
+    ImageGenModelConfig(
+      id: 's1',
+      model: model,
+      displayName: displayName,
+      enabled: enabled,
+    ),
+  ],
+);
+
 Map<String, dynamic> _json(String result) =>
     jsonDecode(result.split('\n').first) as Map<String, dynamic>;
 
@@ -115,27 +144,26 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('registration', () {
-    test('a local tool on every platform, editable in Tool descriptions', () {
-      expect(LocalToolNames.all, contains(ImageGenerateTool.name));
-      expect(BuiltInToolNames.all, contains(ImageGenerateTool.name));
+    test('historical name is reserved but has no active schema', () {
+      const legacy = ImageGenerateTool.name;
+      expect(LocalToolNames.all, isNot(contains(legacy)));
+      expect(BuiltInToolNames.all, contains(legacy));
+      expect(BuiltInToolNames.functions, isNot(contains(legacy)));
+      expect(LocalToolsService.isAvailableOnThisPlatform(legacy), isFalse);
+      expect(LocalToolsService.definitions, isNot(contains(legacy)));
       expect(
-        LocalToolsService.isAvailableOnThisPlatform(ImageGenerateTool.name),
-        isTrue,
+        const ToolAvailabilityProbeConfig(readToolName: legacy).validate(),
+        'reservedName',
       );
+      final entries = BuiltInToolCatalog.entries(
+        lang: MemoryPromptLang.en,
+        legacyMemoryMode: false,
+      ).map((e) => e.name);
       expect(
-        BuiltInToolCatalog.entries(
-          lang: MemoryPromptLang.en,
-          legacyMemoryMode: false,
-        ).map((e) => e.name),
-        contains(ImageGenerateTool.name),
+        entries.where((name) => name == LocalToolNames.generateImage),
+        hasLength(1),
       );
-      // Only generating needs approval; looking a model up never does.
-      expect(
-        LocalToolNames.requiresUserApproval,
-        isNot(contains('image_generate')),
-      );
-      expect(ImageGenerateTool.isGenerateCall({'generate_model': 'x'}), isTrue);
-      expect(ImageGenerateTool.isGenerateCall({'search_model': 'x'}), isFalse);
+      expect(entries, isNot(contains(legacy)));
     });
   });
 
@@ -380,43 +408,89 @@ void main() {
     });
   });
 
-  group('tool handler', () {
-    testWidgets('generating waits for approval while confirmation is on', (
-      tester,
-    ) async {
-      final assistants = AssistantProvider(
-        preferences: createBusinessTestPreferences(),
-      );
-      final settings = SettingsProvider(createBusinessTestPreferences());
-      final approval = ToolApprovalService();
-      addTearDown(assistants.dispose);
-      addTearDown(settings.dispose);
-      addTearDown(approval.dispose);
-      await assistants.loaded;
-      await settings.loaded;
-      await settings.setImageGenServices([_service()]);
-      // The handler re-reads the assistant before asking for approval, so the
-      // assistant must exist in the provider and have the tool enabled.
-      final assistantId = await assistants.addAssistant(name: 'A');
-      await assistants.updateAssistant(
-        assistants.getById(assistantId)!.copyWith(
-          localToolIds: [LocalToolNames.imageGenerate],
-        ),
-      );
-      final assistant = assistants.getById(assistantId)!;
-
+  testWidgets(
+    'legacy permission never advertises or dispatches image_generate',
+    (tester) async {
+      const legacy = ImageGenerateTool.name;
+      final (
+        :prefs,
+        :settings,
+        :assistants,
+        :mcpProvider,
+        :mcp,
+        :approval,
+        :assistant,
+        :chat,
+      ) = (await tester.runAsync(() async {
+        // Construct the SQLite-backed providers in the real async zone that
+        // awaits their initial loads and preference writes.
+        final prefs = createBusinessTestPreferences();
+        final settings = SettingsProvider(prefs);
+        final assistants = AssistantProvider(preferences: prefs);
+        final mcpProvider = McpProvider(preferences: prefs);
+        final mcp = McpToolService();
+        final approval = ToolApprovalService();
+        addTearDown(settings.dispose);
+        addTearDown(assistants.dispose);
+        addTearDown(mcpProvider.dispose);
+        addTearDown(mcp.dispose);
+        addTearDown(approval.dispose);
+        await Future.wait([
+          settings.loaded,
+          assistants.loaded,
+          mcpProvider.loaded,
+        ]).timeout(const Duration(seconds: 10));
+        await settings.setImageGenProviders([_provider()]);
+        await settings.setBackgroundExecutionEnabled(true);
+        await settings.setProviderConfig(
+          'creation-images',
+          ProviderConfig(
+            id: 'creation-images',
+            name: 'Creation images',
+            baseUrl: 'https://images.example.test/v1',
+            apiKey: 'fixture',
+            enabled: true,
+            models: ['gpt-image-2'],
+          ),
+        );
+        await settings.setCreationModel(CreationModelSlot.image, (
+          providerKey: 'creation-images',
+          modelId: 'gpt-image-2',
+        ));
+        final assistantId = await assistants.addAssistant(name: 'Old');
+        await assistants.updateAssistant(
+          assistants.getById(assistantId)!.copyWith(localToolIds: [legacy]),
+        );
+        final assistant = assistants.getById(assistantId)!;
+        final chat = _LegacyPermissionChat(
+          Conversation(
+            id: 'conv-1',
+            title: 'Old chat',
+            assistantId: assistantId,
+          ),
+        );
+        addTearDown(chat.dispose);
+        return (
+          prefs: prefs,
+          settings: settings,
+          assistants: assistants,
+          mcpProvider: mcpProvider,
+          mcp: mcp,
+          approval: approval,
+          assistant: assistant,
+          chat: chat,
+        );
+      }))!;
+      final oldConfig = prefs.getString('image_gen_providers_v1');
+      expect(oldConfig, isNotNull);
       await tester.pumpWidget(
         MultiProvider(
           providers: [
+            ChangeNotifierProvider<ChatService>.value(value: chat),
             ChangeNotifierProvider<SettingsProvider>.value(value: settings),
             ChangeNotifierProvider<AssistantProvider>.value(value: assistants),
-            ChangeNotifierProvider<McpProvider>(
-              create: (_) =>
-                  McpProvider(preferences: createBusinessTestPreferences()),
-            ),
-            ChangeNotifierProvider<McpToolService>(
-              create: (_) => McpToolService(),
-            ),
+            ChangeNotifierProvider<McpProvider>.value(value: mcpProvider),
+            ChangeNotifierProvider<McpToolService>.value(value: mcp),
           ],
           child: const SizedBox.shrink(),
         ),
@@ -424,106 +498,70 @@ void main() {
       final service = ToolHandlerService(
         contextProvider: tester.element(find.byType(SizedBox)),
       );
-
-      final defs = service.buildToolDefinitions(
-        settings,
-        assistant,
-        'openai',
-        'gpt-4.1',
-        false,
-        isToolModel: (_, _) => true,
-      );
-      final def = defs.singleWhere(
-        (d) => (d['function'] as Map)['name'] == ImageGenerateTool.name,
-      );
-      expect(
-        (def['function'] as Map)['description'],
-        endsWith('Available list: "OR group:Relay01/gpt-image-2"'),
-      );
-
+      Iterable<Object?> imageSchemas(Assistant assistant) => service
+          .buildToolDefinitions(
+            settings,
+            assistant,
+            'openai',
+            'gpt-4.1',
+            false,
+            isToolModel: (_, _) => true,
+            conversationId: 'conv-1',
+          )
+          .map((definition) => (definition['function'] as Map)['name'])
+          .where(
+            (name) => name == legacy || name == LocalToolNames.generateImage,
+          );
+      expect(imageSchemas(assistant), isEmpty);
       final handler = service.buildToolCallHandler(
         settings,
         assistant,
         approvalService: approval,
         conversationId: 'conv-1',
       )!;
-
-      // Looking up is answered at once.
-      final lookup = await handler(ImageGenerateTool.name, {
-        'search_model': 'OR group',
-      }, toolCallId: 'c1');
-      expect(jsonDecode(lookup as String)['model'], isNotNull);
-      expect(approval.pendingRequests, isEmpty);
-
-      // Generating asks first; a refusal sends nothing.
-      final future = handler(ImageGenerateTool.name, {
-        'generate_model': 'OR group',
-        'prompt': 'a cat',
-      }, toolCallId: 'c2');
-      await tester.pump();
-      final pending = approval.pendingFor(
-        toolCallId: 'c2',
-        conversationId: 'conv-1',
+      var networkAttempts = 0;
+      await HttpOverrides.runZoned(
+        () async {
+          for (final args in [
+            {'search_model': 'OR group'},
+            {'generate_model': 'OR group', 'prompt': 'a cat', 'wake-up': true},
+          ]) {
+            final result = ClientToolResult.fromHandler(
+              await handler(legacy, args, toolCallId: 'legacy-call'),
+            );
+            expect(result.metadata?['toolPermissionError'], 'tool_disabled');
+            expect(jsonDecode(result.content)['error'], 'tool_disabled');
+          }
+        },
+        createHttpClient: (_) {
+          networkAttempts++;
+          throw StateError('The legacy tool must not open an HTTP client.');
+        },
       );
-      expect(pending?.toolName, ImageGenerateTool.name);
-      approval.deny('c2', conversationId: 'conv-1');
-      // Upstream now wraps permission errors in ClientToolResult with a
-      // toolPermissionError metadata code instead of returning a bare string.
-      final denied = ClientToolResult.fromHandler(await future);
-      expect(denied.metadata?['toolPermissionError'], 'approval_denied');
-      expect(jsonDecode(denied.content)['error'], 'approval_denied');
-    });
-
-    testWidgets('no approval while confirmation is off', (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
-      final approval = ToolApprovalService();
-      addTearDown(settings.dispose);
-      addTearDown(approval.dispose);
-      await settings.loaded;
-      // A disabled service: the call fails as an unknown model instead of
-      // reaching the network, which is enough to see no approval was asked.
-      await settings.setImageGenServices([_service(enabled: false)]);
-      await settings.setImageGenConfirm(false);
-
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            ChangeNotifierProvider<SettingsProvider>.value(value: settings),
-            ChangeNotifierProvider<AssistantProvider>(
-              create: (_) => AssistantProvider(
-                preferences: createBusinessTestPreferences(),
-              ),
-            ),
-            ChangeNotifierProvider<McpProvider>(
-              create: (_) =>
-                  McpProvider(preferences: createBusinessTestPreferences()),
-            ),
-            ChangeNotifierProvider<McpToolService>(
-              create: (_) => McpToolService(),
-            ),
-          ],
-          child: const SizedBox.shrink(),
+      expect(networkAttempts, 0);
+      expect(approval.pendingRequests, isEmpty);
+      expect(assistants.getById(assistant.id)!.localToolIds, [legacy]);
+      await tester.runAsync(
+        () => assistants.updateAssistant(
+          assistant.copyWith(
+            localToolIds: [legacy, LocalToolNames.generateImage],
+          ),
         ),
       );
-      final handler =
-          ToolHandlerService(
-            contextProvider: tester.element(find.byType(SizedBox)),
-          ).buildToolCallHandler(
-            settings,
-            const Assistant(
-              id: 'a1',
-              name: 'A',
-              localToolIds: [LocalToolNames.imageGenerate],
-            ),
-            approvalService: approval,
-            conversationId: 'conv-1',
-          )!;
-      final result = await handler(ImageGenerateTool.name, {
-        'generate_model': 'OR group',
-        'prompt': 'a cat',
-      }, toolCallId: 'c1');
-      expect(approval.pendingRequests, isEmpty);
-      expect(jsonDecode(result as String)['error'], 'unknown_model', reason: result);
-    });
-  });
+      expect(imageSchemas(assistants.getById(assistant.id)!), [
+        LocalToolNames.generateImage,
+      ]);
+      expect(prefs.getString('image_gen_providers_v1'), oldConfig);
+    },
+  );
+}
+
+class _LegacyPermissionChat extends ChatService {
+  _LegacyPermissionChat(this.conversation);
+
+  final Conversation conversation;
+
+  @override
+  Conversation? getConversation(String id) =>
+      id == conversation.id ? conversation : null;
 }

@@ -16,6 +16,7 @@ import 'package:Kelivo/core/models/world_book.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/instruction_injection_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
+import 'package:Kelivo/core/models/tool_policy.dart';
 import 'package:Kelivo/core/providers/user_provider.dart';
 import 'package:Kelivo/core/providers/world_book_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
@@ -83,10 +84,11 @@ class _Generation extends Fake implements GenerationController {
   @override
   Map<String, dynamic>? buildCustomBody(Assistant? assistant) => null;
   @override
-  McpToolRouteSnapshot captureMcpToolRoutes(
+  Future<McpToolRouteSnapshot> captureMcpToolRoutes(
     Assistant? assistant, {
     String? conversationId,
-  }) => _Routes();
+    bool discoverWorkspaceTools = false,
+  }) async => _Routes();
   @override
   List<Map<String, dynamic>> buildToolDefinitions(
     SettingsProvider settings,
@@ -97,6 +99,7 @@ class _Generation extends Fake implements GenerationController {
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
     String? conversationId,
+    ToolPolicySnapshot? toolPolicy,
   }) => [];
 }
 

@@ -43,6 +43,102 @@ void main() {
   });
 
   group('ModelSpecResolver', () {
+    test('a model no provider catalog prices takes its list price', () {
+      CatalogModel priced(String id, double input, {String? canonical}) =>
+          CatalogModel(
+            id: id,
+            name: id,
+            canonical: canonical,
+            costInput: input,
+            costOutput: input * 4,
+            costCacheRead: input / 10,
+          );
+      catalog.debugSetData(
+        ModelCatalogData(
+          schemaVersion: kModelCatalogSchemaVersion,
+          generatedAt: DateTime.utc(2026, 1, 1),
+          providers: {
+            'deepseek': CatalogProvider(
+              id: 'deepseek',
+              name: 'DeepSeek',
+              api: 'https://api.deepseek.com',
+              models: {
+                'deepseek-flash': priced(
+                  'deepseek-flash',
+                  0.15,
+                  canonical: 'deepseek/deepseek-v4.1-flash-1017',
+                ),
+              },
+            ),
+            'alibaba-cn': _provider(
+              'alibaba-cn',
+              models: [
+                _model(
+                  'deepseek-v4.1-flash',
+                  contextLimit: 1000000,
+                  outputLimit: 384000,
+                ),
+              ],
+            ),
+            'reseller': CatalogProvider(
+              id: 'reseller',
+              name: 'Reseller',
+              api: 'https://api.reseller.example/v1',
+              models: {
+                'deepseek-v4.1-flash-1017': priced(
+                  'deepseek-v4.1-flash-1017',
+                  0.3,
+                ),
+              },
+            ),
+          },
+        ),
+      );
+
+      for (final baseUrl in [
+        'https://proxy.example.com/v1',
+        'https://api.deepseek.com',
+      ]) {
+        final resolved = resolver.resolve(
+          _cfg(id: 'p', kind: ProviderKind.openai, baseUrl: baseUrl),
+          'deepseek-v4.1-flash-1017',
+        );
+        expect(resolved.spec.pricing?.input, 0.15, reason: baseUrl);
+        expect(resolved.spec.pricing?.output, 0.6, reason: baseUrl);
+        expect(resolved.spec.pricing?.cacheRead, 0.015, reason: baseUrl);
+        expect(resolved.sources[ModelSpecField.pricing], SpecSource.catalog);
+      }
+
+      final nested = resolver.resolve(
+        _cfg(
+          id: 'p',
+          kind: ProviderKind.openai,
+          baseUrl: 'https://proxy.example.com/v1',
+        ),
+        'relay/deepseek/deepseek-v4.1-flash',
+      );
+      expect(nested.metadataCatalog, isNull);
+      expect(nested.catalog?.provider.id, 'alibaba-cn');
+      expect(nested.spec.contextWindow, 1000000);
+      expect(nested.spec.maxOutput, 384000);
+      expect(nested.spec.pricing?.input, 0.15);
+
+      final reseller = _cfg(
+        id: 'reseller',
+        kind: ProviderKind.openai,
+        baseUrl: 'https://api.reseller.example/v1',
+      );
+      expect(
+        resolver
+            .resolve(reseller, 'deepseek-v4.1-flash-1017')
+            .spec
+            .pricing
+            ?.input,
+        0.3,
+      );
+      expect(resolver.resolve(reseller, 'unknown-model').spec.pricing, isNull);
+    });
+
     test(
       'list metadata, window hints and model edits resolve by field',
       () async {
@@ -189,7 +285,181 @@ void main() {
       final mapped = resolver.resolve(cfg, 'z-ai/glm-5.3-flash');
       expect(mapped.catalog?.provider.id, 'zai');
       expect(mapped.spec.pricing, const ModelPricing(input: 0.5));
+
+      final nested = resolver.resolve(cfg, 'relay/z-ai/glm-5.3-flash');
+      expect(nested.metadataCatalog?.provider.id, 'zai');
+      expect(nested.catalog?.provider.id, 'zhipuai');
+      expect(nested.spec.contextWindow, 200000);
+      expect(nested.spec.pricing, isNull);
+      expect(nested.spec.upstreamId, 'relay/z-ai/glm-5.3-flash');
     });
+
+    test('decorated OpenRouter paths use the outbound model limits', () async {
+      final cfg = _cfg(
+        id: 'openrouter',
+        kind: ProviderKind.openai,
+        baseUrl: 'https://openrouter.ai/api/v1',
+      );
+      const id = '[relay] z-ai/glm-5.3-flash';
+      final resolved = resolver.resolve(cfg, id);
+      expect(resolved.metadataCatalog?.provider.id, 'openrouter');
+      expect(resolved.metadataCatalog?.metadataOnly, isTrue);
+      expect(resolved.catalog?.provider.id, 'zhipuai');
+      expect(resolved.spec.contextWindow, 180000);
+      expect(resolved.spec.maxOutput, 131072);
+      expect(resolved.spec.reasoning.levels, [
+        ReasoningLevel.low,
+        ReasoningLevel.high,
+      ]);
+      expect(resolved.spec.reasoning.canDisable, isFalse);
+      expect(resolved.spec.input, contains(Modality.video));
+      expect(resolved.spec.output, [Modality.text]);
+      expect(resolved.spec.pricing, isNull);
+      expect(resolved.spec.apiModelId, isNull);
+      expect(resolved.spec.upstreamId, id);
+
+      for (final key in ['z-ai/glm-5.3-flash', 'z-ai/glm-5']) {
+        final configured = cfg.copyWith(
+          modelOverrides: {
+            key: {'apiModelId': id},
+          },
+        );
+        final aliased = resolver.resolve(configured, key);
+        expect(aliased.catalog?.provider.id, 'zhipuai', reason: key);
+        expect(aliased.metadataCatalog?.provider.id, 'openrouter', reason: key);
+        expect(aliased.spec.contextWindow, 180000, reason: key);
+        expect(aliased.spec.maxOutput, 131072, reason: key);
+        expect(aliased.spec.pricing, isNull, reason: key);
+        expect(aliased.spec.input, contains(Modality.video), reason: key);
+        expect(aliased.spec.upstreamId, id, reason: key);
+      }
+
+      const key = 'z-ai/glm-5';
+      const unlisted = 'unlisted-outbound-id';
+      final unmatched = cfg.copyWith(
+        modelOverrides: {
+          key: {'apiModelId': unlisted},
+        },
+      );
+      final aliased = resolver.resolve(unmatched, key);
+      expect(aliased.catalog?.model.id, key);
+      expect(aliased.spec.contextWindow, 64000);
+      expect(aliased.spec.pricing, isNull);
+      expect(aliased.spec.upstreamId, unlisted);
+
+      await (await modelLists.startRefresh(cfg))([
+        (
+          id: key,
+          json: {
+            'cost': {'input': 9},
+          },
+        ),
+      ]);
+      expect(resolver.spec(unmatched, key).pricing, isNull);
+    });
+
+    test(
+      'scoped fallback supplies limits without enabling image routing',
+      () async {
+        const id = 'relay/x-ai/route-counterexample';
+        const key = 'route-list-alias';
+        final cfg = _cfg(
+          id: 'proxy',
+          kind: ProviderKind.openai,
+          baseUrl: 'https://proxy.example.com/v1',
+          overrides: {
+            key: {'apiModelId': id},
+          },
+        );
+        expect(catalog.listPrice('route-counterexample')?.costInput, 8);
+        expect(catalog.listPrice(key)?.costInput, 8);
+        expect(catalog.listPrice(id), isNull);
+
+        final baseline = resolver.resolve(cfg, 'relay/x-ai/unlisted-model');
+        var resolved = resolver.resolve(cfg, key);
+        expect(resolved.catalog?.provider.id, 'zhipuai');
+        expect(resolved.metadataCatalog?.provider.id, 'xai');
+        expect(resolved.metadataCatalog?.metadataOnly, isTrue);
+        expect(resolved.metadataCatalog?.model.outputModalities, ['image']);
+        expect(resolved.spec.contextWindow, 210000);
+        expect(resolved.spec.maxOutput, 42000);
+        expect(resolved.spec.reasoning.levels, [
+          ReasoningLevel.low,
+          ReasoningLevel.high,
+        ]);
+        expect(resolved.spec.type, ModelType.chat);
+        expect(resolved.spec.type, baseline.spec.type);
+        expect(resolved.spec.input, baseline.spec.input);
+        expect(resolved.spec.output, baseline.spec.output);
+        expect(resolved.sources[ModelSpecField.output], SpecSource.catalog);
+        expect(resolved.spec.supportsReasoning, isTrue);
+        expect(
+          applyReasoning(
+            <String, dynamic>{'model': resolved.spec.upstreamId},
+            resolved.spec,
+            const ReasoningRequest(ReasoningLevel.high),
+            transport: ReasoningTransport.chatCompletions,
+          ),
+          {'model': id, 'reasoning_effort': 'high'},
+        );
+        expect(
+          applyReasoning(
+            <String, dynamic>{'model': resolved.spec.upstreamId},
+            resolved.spec,
+            ReasoningRequest.off,
+            transport: ReasoningTransport.chatCompletions,
+          ),
+          {'model': id, 'reasoning_effort': 'none'},
+        );
+        expect(resolved.spec.pricing, isNull);
+        expect(resolved.spec.apiModelId, id);
+        expect(resolved.spec.upstreamId, id);
+
+        await (await modelLists.startRefresh(cfg))([
+          (
+            id: id,
+            json: {
+              'context_length': 160000,
+              'max_output': 40000,
+              'cost': {'input': 2},
+            },
+          ),
+        ]);
+        resolved = resolver.resolve(cfg, key);
+        expect(resolved.spec.contextWindow, 160000);
+        expect(resolved.spec.maxOutput, 40000);
+        expect(resolved.spec.pricing, const ModelPricing(input: 2));
+        expect(resolved.sources[ModelSpecField.maxOutput], SpecSource.vendor);
+
+        final edited = cfg.copyWith(
+          modelOverrides: {
+            key: {
+              'apiModelId': id,
+              'contextWindow': 128000,
+              'maxOutput': 32000,
+              'pricing': {'input': 3},
+              'abilities': [],
+            },
+          },
+        );
+        resolved = resolver.resolve(edited, key);
+        expect(resolved.spec.contextWindow, 128000);
+        expect(resolved.spec.maxOutput, 32000);
+        expect(resolved.spec.pricing, const ModelPricing(input: 3));
+        expect(resolved.sources[ModelSpecField.pricing], SpecSource.override);
+        expect(resolved.spec.upstreamId, id);
+        expect(resolved.spec.supportsReasoning, isFalse);
+        expect(
+          applyReasoning(
+            <String, dynamic>{'model': resolved.spec.upstreamId},
+            resolved.spec,
+            const ReasoningRequest(ReasoningLevel.high),
+            transport: ReasoningTransport.chatCompletions,
+          ),
+          {'model': id},
+        );
+      },
+    );
 
     test(
       'default inputs respect transport while explicit overrides remain editable',
@@ -309,7 +579,7 @@ void main() {
           () {
             catalog.debugSetData(
               ModelCatalogData(
-                schemaVersion: 1,
+                schemaVersion: kModelCatalogSchemaVersion,
                 generatedAt: DateTime.utc(2026, 9, 15),
                 providers: {
                   'abacus': _provider(
@@ -446,7 +716,7 @@ void main() {
         ];
         catalog.debugSetData(
           ModelCatalogData(
-            schemaVersion: 1,
+            schemaVersion: kModelCatalogSchemaVersion,
             generatedAt: DateTime.utc(2026, 10, 26),
             providers: {
               'anthropic': _provider(
@@ -1085,10 +1355,12 @@ CatalogModel _model(
   double? costOutput,
   double? costCacheRead,
   double? costCacheWrite,
+  String? canonical,
 }) {
   return CatalogModel(
     id: id,
     name: id,
+    canonical: canonical,
     toolCall: tool,
     reasoning: reasoning,
     structuredOutput: structured,
@@ -1122,7 +1394,7 @@ CatalogProvider _provider(
 
 ModelCatalogData _catalogData() {
   return ModelCatalogData(
-    schemaVersion: 1,
+    schemaVersion: kModelCatalogSchemaVersion,
     generatedAt: DateTime.utc(2026, 9, 15),
     providers: <String, CatalogProvider>{
       'openai': _provider(
@@ -1217,18 +1489,47 @@ ModelCatalogData _catalogData() {
         models: [
           _model(
             'glm-5.3-flash',
-            input: const ['text', 'image'],
+            input: const ['text', 'image', 'video'],
             tool: true,
             reasoning: true,
+            reasoningOptions: const [
+              CatalogReasoningOption(type: 'effort', values: ['low', 'high']),
+            ],
             contextLimit: 1000000,
             outputLimit: 131072,
             costInput: 0.25,
+          ),
+          _model(
+            'route-counterexample',
+            input: const ['text'],
+            output: const ['text'],
           ),
         ],
       ),
       'zai': _provider(
         'zai',
         models: [_model('glm-5.3-flash', contextLimit: 200000, costInput: 0.5)],
+      ),
+      'xai': _provider(
+        'xai',
+        models: [
+          _model(
+            'route-counterexample',
+            canonical: 'xai/route-list-alias',
+            input: const ['image'],
+            output: const ['image'],
+            reasoning: true,
+            contextLimit: 210000,
+            outputLimit: 42000,
+            reasoningOptions: const [
+              CatalogReasoningOption(
+                type: 'effort',
+                values: ['none', 'low', 'high'],
+              ),
+            ],
+            costInput: 8,
+          ),
+        ],
       ),
       'openrouter': _provider(
         'openrouter',
@@ -1239,6 +1540,13 @@ ModelCatalogData _catalogData() {
             contextLimit: 180000,
             costInput: 1.2,
             costOutput: 2.5,
+          ),
+          _model(
+            'z-ai/glm-5',
+            contextLimit: 64000,
+            outputLimit: 12000,
+            costInput: 3,
+            costOutput: 6,
           ),
         ],
       ),

@@ -1,6 +1,8 @@
+import '../../../core/services/api/builtin_tools.dart' as provider_tools;
 import '../../../core/services/memory/memory_tools.dart';
 import '../../../core/services/search/search_tool_service.dart';
 import '../../../core/services/search/web_fetch_tool_service.dart';
+import '../../../core/services/tools/view_image_tool.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
 import 'local_tools_service.dart';
 
@@ -10,6 +12,7 @@ abstract final class BuiltInToolNames {
     SearchToolService.toolName,
     WebFetchToolService.toolName,
     'read_chat_context',
+    ViewImageTool.name,
     ...MemoryTools.allToolNames,
     ...MemoryTools.legacyToolNames,
     ...LocalToolNames.all,
@@ -20,6 +23,9 @@ abstract final class BuiltInToolNames {
   static Set<String> get all => {
     ...functions,
     'builtin_search',
+    provider_tools.BuiltInToolNames.imageGeneration,
     'read_chat_image',
+    // Historical image result cards and recall still use this name.
+    LocalToolNames.imageGenerate,
   };
 }

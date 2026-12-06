@@ -420,7 +420,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get statsPageRangeAllTime => 'Tüm Zamanlar';
 
   @override
-  String get statsPageRangeLast30Days => 'Son 30 Gün';
+  String get statsPageRangeLast30Days => '30 Gün';
 
   @override
   String get statsPageRangePreviousMonth => 'Geçen Ay';
@@ -481,37 +481,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get statsPageUsageTrendTitle => 'Kullanım Eğilimi';
 
   @override
-  String get statsPageModelUsageTitle => 'Model Kullanımı';
-
-  @override
-  String get statsPageAssistantUsageTitle => 'Asistan Kullanımı';
-
-  @override
-  String get statsPageTopicVolumeTitle => 'Konu Hacmi';
-
-  @override
   String get statsPageModelColumn => 'Model';
 
   @override
   String get statsPageAssistantColumn => 'Asistan';
 
   @override
-  String get statsPageTopicColumn => 'Konu';
-
-  @override
-  String get statsPageMessagesColumn => 'Mesajlar';
-
-  @override
-  String get statsPageTopicsColumn => 'Konular';
-
-  @override
-  String get statsPageEmptyTitle => 'Henüz istatistik yok';
+  String get statsPageEmptyTitle => 'Kayıtlı kullanım yok';
 
   @override
   String get statsPageShowAllTooltip => 'Tümünü göster';
-
-  @override
-  String get statsPageClose => 'Kapat';
 
   @override
   String get statsPageUnknownProvider => 'Bilinmeyen Sağlayıcı';
@@ -608,6 +587,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String contextMessageCountLimited(int actual, int configured) {
     return '$actual/$configured mesaj';
+  }
+
+  @override
+  String contextMessageCountRangeLimited(int actual, int target, int limit) {
+    return '$actual/$target–$limit mesaj';
   }
 
   @override
@@ -737,6 +721,18 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get mcpWorkspaceBindingLabel => 'Çalışma alanını bağla (isteğe bağlı)';
+
+  @override
+  String get mcpFollowConversationWorkspace =>
+      'Sohbet çalışma alanını takip et';
+
+  @override
+  String mcpFollowConversationWorkspaceHint(int limit) {
+    return 'Bu sohbetin çalışma alanını /workspace konumuna bağlar. Bağlanmamış bir sohbet, çalışma alanı bağlaması olmadan başlar. Bu modda sunucular arasında en fazla $limit işlem paylaşılır. Boşta kalan işlemler otomatik olarak kapanır.';
+  }
+
+  @override
+  String get mcpStatusOnDemand => 'İsteğe bağlı başlatılır';
 
   @override
   String get mcpWorkspaceBindingHint =>
@@ -1031,6 +1027,29 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bağlamda kaç son mesajın tutulacağı';
 
   @override
+  String get assistantEditContextWindowTargetTitle => 'Kayan pencere hedefi';
+
+  @override
+  String get assistantEditContextWindowTargetDescription =>
+      'Sınıra ulaşıldığında başlangıç noktası ilerler ve bağlamda yaklaşık bu kadar son mesaj kalır.';
+
+  @override
+  String get assistantEditContextWindowLimitTitle => 'Kayan pencere sınırı';
+
+  @override
+  String get assistantEditContextWindowLimitDescription =>
+      'Bağlam bu sayıya ulaştığında başlangıç noktası tam bir mesaj turu sınırında hedefe ilerler.';
+
+  @override
+  String assistantEditContextWindowRange(int target, int limit) {
+    return '$target–$limit mesaj';
+  }
+
+  @override
+  String get assistantEditContextWindowLegacyHint =>
+      'Sabit mesaj sayısına dönmek için ikisini aynı değere ayarlayın.';
+
+  @override
   String get assistantEditStreamOutputTitle => 'Akış Çıktısı';
 
   @override
@@ -1227,6 +1246,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get multiKeyPageDetect => 'Algıla';
 
   @override
+  String get multiKeyPageAutoDetect => 'Yeni anahtarları otomatik sına';
+
+  @override
   String get multiKeyPageAdd => 'Ekle';
 
   @override
@@ -1309,6 +1331,236 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get multiKeyPageDelete => 'Sil';
+
+  @override
+  String get contextProcessingTitle => 'Bağlam işleme';
+
+  @override
+  String get contextSavingEnable => 'Bağlamdan tasarruf et';
+
+  @override
+  String get contextSavingEnableDesc =>
+      'Görseller ve araç sonuçları yalnızca geçerli turda (ya da belirlediğiniz tur sayısı kadar) görünür, sonra işaretli yer tutuculara dönüşür. Yerel araçlar içindeki \"Bağlamı geri çağır\" ile istediğinizde geri getirebilirsiniz (asistan ayarlarından etkinleştirin).';
+
+  @override
+  String get contextSavingKeepTurns => 'Saklanacak tur';
+
+  @override
+  String get contextRecallMaxItems => 'En fazla öğe';
+
+  @override
+  String get contextUnitTurns => 'tur';
+
+  @override
+  String get contextUnitItems => 'öğe';
+
+  @override
+  String get recallContextTitle => 'Bağlamı geri çağır';
+
+  @override
+  String get recallContextDesc =>
+      'Atlanan görseller ve araç sonuçları burada listelenir. Bir satırı sabitleyerek açık tutabilir veya giriş alanına alıntılayabilirsiniz.';
+
+  @override
+  String get recallContextImages => 'Görseller';
+
+  @override
+  String get recallContextToolResults => 'Araç sonuçları';
+
+  @override
+  String get recallContextPin => 'Sabitle';
+
+  @override
+  String get recallContextUnpin => 'Sabitlemeyi kaldır';
+
+  @override
+  String get recallContextQuickRef => 'Girişe alıntıla';
+
+  @override
+  String get recallContextEmpty => 'Henüz geri çağrılacak bir şey yok';
+
+  @override
+  String get recallContextSavingOffHint =>
+      '\"Bağlamdan tasarruf et\" seçeneğini açın; atlanan araç sonuçları burada görünür.';
+
+  @override
+  String get recallContextGenerated => 'Oluşturuldu';
+
+  @override
+  String get quickRefLimitReached => 'Alıntı sınırına ulaştınız';
+
+  @override
+  String get assistantContextSummary => 'Görsel / araç sonucu özetleri';
+
+  @override
+  String get assistantContextSummaryDesc =>
+      'Bir görsel veya araç sonucu yer tutucuya dönüştüğünde, \"Varsayılan model\" içinde ayarlanan özet modeli kısa bir özet yazar. Model yoksa veya başarısız olursa yalnızca üst veriler korunur.';
+
+  @override
+  String get assistantContextRecallLimit => 'Geri çağırma öğeleri';
+
+  @override
+  String get assistantContextRecallLimitUnset => 'Genel ayarı izle';
+
+  @override
+  String get assistantContextRecallLimitInvalid =>
+      '1 ile 200 arasında bir tam sayı girin';
+
+  @override
+  String memoryLockedSkipped(int n) {
+    return '$n kilitli anı atlandı';
+  }
+
+  @override
+  String get assistantContextRecall => 'Bağlamı geri çağırma';
+
+  @override
+  String get assistantContextRecallDesc =>
+      'Asistanın, bağlamdan tasarruf için atlanan görselleri ve araç sonuçlarını okumasına izin verir.';
+
+  @override
+  String get settingsBackgroundExecution => 'Arka planda çalıştırma';
+
+  @override
+  String get settingsBackgroundExecutionDesc =>
+      'Araçların sohbeti engellemeden arka planda çalışmasına izin verir. Model her çağrıyı wake-up / Foreground-Execution parametreleriyle denetler.';
+
+  @override
+  String get settingsDefaultBackgroundExecution =>
+      'Varsayılan olarak arka planda çalıştır';
+
+  @override
+  String get settingsDefaultBackgroundExecutionDesc =>
+      'Parametre verilmediğinde araçlar arka planda çalışır ve asistanı uyandırmaz. Kapatıldığında ön planda çalışır ve sonuç geldikten sonra asistan devam eder.';
+
+  @override
+  String get backgroundTaskNoticeCompleted => 'Arka plan görevi tamamlandı';
+
+  @override
+  String get backgroundTaskNoticeFailed => 'Arka plan görevi başarısız';
+
+  @override
+  String get memoryLock => 'Kilitle';
+
+  @override
+  String get memoryUnlock => 'Kilidi aç';
+
+  @override
+  String get memoryLockedConfirmTitle => 'Bu anı kilitli';
+
+  @override
+  String get memoryLockedConfirmBody =>
+      'Devam etmek bu anının kilidini önce açar.';
+
+  @override
+  String get memoryLockedUnlockAndContinue => 'Kilidi aç ve devam et';
+
+  @override
+  String get memoryLockApprovalTitle => 'Bu anı kilitli — onayınız gerekiyor';
+
+  @override
+  String get memoryLockApprovalEdit => 'İşlem: içeriği düzenle';
+
+  @override
+  String get memoryLockApprovalArchive => 'İşlem: arşivle';
+
+  @override
+  String get memoryLockApprovalBefore => 'Geçerli içerik';
+
+  @override
+  String get memoryLockApprovalAfter => 'Değişiklikten sonra';
+
+  @override
+  String get novaImageProviderAdd => 'Sağlayıcı ekle';
+
+  @override
+  String get novaImageProviderEdit => 'Sağlayıcıyı düzenle';
+
+  @override
+  String novaImageProviderDeleteConfirm(String name) {
+    return '\"$name\" sağlayıcısı ve tüm modelleri silinsin mi?';
+  }
+
+  @override
+  String get novaImageModelAdd => 'Model ekle';
+
+  @override
+  String get novaImageModelEdit => 'Modeli düzenle';
+
+  @override
+  String novaImageModelDeleteConfirm(String name) {
+    return '\"$name\" modeli silinsin mi?';
+  }
+
+  @override
+  String get novaImageFieldDisplayName => 'Görünen ad';
+
+  @override
+  String get novaImageFieldProtocol => 'Protokol';
+
+  @override
+  String get novaImageProtocolAuto => 'Otomatik (adrese göre)';
+
+  @override
+  String get novaImageProtocolOpenAI => 'OpenAI Images uyumlu';
+
+  @override
+  String get novaImageProtocolOpenRouter => 'OpenRouter';
+
+  @override
+  String get novaImageModelsCount => 'Modeller';
+
+  @override
+  String get novaImageModelsEmpty => 'Henüz model yok';
+
+  @override
+  String get novaImageModelParams => 'Parametreler';
+
+  @override
+  String get novaImagePanelCustomParamsTitle => 'Özel parametreler';
+
+  @override
+  String get novaImagePanelCustomParamsHint =>
+      'Bu model için kaydedilir ve her istekle gönderilir. Yukarıdaki ayarların kullandığı alan adları kullanılamaz.';
+
+  @override
+  String get novaImagePanelCustomParamsAdd => 'Parametre ekle';
+
+  @override
+  String get novaImagePanelCustomParamKeyHint => 'Alan adı';
+
+  @override
+  String get novaImagePanelCustomParamValueHint => 'Değer';
+
+  @override
+  String get novaImagePanelCustomParamEnabled => 'Gönder';
+
+  @override
+  String get novaImagePanelCustomParamEmptyKey => 'Bir alan adı girin';
+
+  @override
+  String get novaImagePanelCustomParamDuplicate =>
+      'Bu alan adı zaten kullanılıyor';
+
+  @override
+  String get novaImagePanelCustomParamReserved => 'Bu alan adını Nova belirler';
+
+  @override
+  String get novaImagePanelPresetsTitle => 'Çözünürlük ön ayarları';
+
+  @override
+  String get novaImagePanelPresetsHint =>
+      'Bu modelin kabul ettiği değerleri ekleyin. Protokolün kendi alanında değiştirilmeden gönderilir.';
+
+  @override
+  String get novaImagePanelPresetsAdd => 'Ön ayar ekle';
+
+  @override
+  String get novaImagePanelPresetsEmpty =>
+      'Henüz ön ayar yok; modelin kendi değerleri kullanılır.';
+
+  @override
+  String get novaImagePanelPresetsRemove => 'Ön ayarı kaldır';
 
   @override
   String get debugProbeEnable => 'Enable';
@@ -2403,7 +2655,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get backupRestoreFailureContent =>
-      'Nova eksiksiz bir eski veya yeni veri kümesini doğrulayamadı, bu nedenle sohbet verileri açılmadı. Nova\'yu kapatın ve tekrar deneyin. Sorun tekrarlanırsa destek için tanılama kodunu saklayın.';
+      'Nova eksiksiz bir eski veya yeni veri kümesini doğrulayamadı, bu nedenle sohbet verileri açılmadı. Nova\'yı kapatın ve tekrar deneyin. Sorun tekrarlanırsa destek için tanılama kodunu saklayın.';
 
   @override
   String get backupRestoreBusinessLeaseUnavailableTitle =>
@@ -2411,7 +2663,31 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get backupRestoreBusinessLeaseUnavailableContent =>
-      'Nova\'nun verileri hâlâ başka bir uygulama süreci tarafından kullanılıyor. Diğer Nova pencerelerini kapatın, ardından yeniden başlatın. Sohbet verileriniz bu süreç tarafından açılmadı.';
+      'Nova\'nın verileri hâlâ başka bir uygulama süreci tarafından kullanılıyor. Diğer Nova pencerelerini kapatın, ardından yeniden başlatın. Sohbet verileriniz bu süreç tarafından açılmadı.';
+
+  @override
+  String get databaseUpgradeTitle => 'Sohbet veritabanınız güncelleniyor';
+
+  @override
+  String get databaseUpgradeStageBackup => 'Sohbet geçmişiniz yedekleniyor';
+
+  @override
+  String get databaseUpgradeStageUpdate =>
+      'Veritabanı tabloları ve dizinleri güncelleniyor';
+
+  @override
+  String get databaseUpgradeStageCheck => 'Sohbet veritabanı kontrol ediliyor';
+
+  @override
+  String get databaseUpgradeStageRestore =>
+      'Güncelleme öncesi yedek geri yükleniyor';
+
+  @override
+  String get databaseUpgradeStageOpen => 'Nova açılıyor';
+
+  @override
+  String get databaseUpgradeKeepOpen =>
+      'Büyük sohbet geçmişleri biraz zaman alabilir. Lütfen Nova\'yı açık tutun.';
 
   @override
   String get restoreProgressTitle => 'Yedeğiniz geri yükleniyor';
@@ -3627,6 +3903,18 @@ class AppLocalizationsTr extends AppLocalizations {
       'LaTeX matematiğini oluştur (satır içi ve blok)';
 
   @override
+  String get displaySettingsPageMathFontTitle => 'Matematik yazı tipi';
+
+  @override
+  String displaySettingsPageMathFontName(String font) {
+    String _temp0 = intl.Intl.selectLogic(font, {
+      'stixTwo': 'STIX Two Math',
+      'other': 'Varsayılan',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get displaySettingsPageUseLegacyInlineCodeStyleTitle =>
       'Eski satır içi kod stili';
 
@@ -3641,6 +3929,14 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get displaySettingsPageUseLegacyCodeBlockStyleSubtitle =>
       'Kod blokları için önceki renkleri, yuvarlatılmış köşeleri ve aralıkları geri yükle.';
+
+  @override
+  String get displaySettingsPageUseLegacyDetailsBlockStyleTitle =>
+      'Eski daraltılabilir blok stili';
+
+  @override
+  String get displaySettingsPageUseLegacyDetailsBlockStyleSubtitle =>
+      'Markdown daraltılabilir blokları için daha sıkı aralık, daha ince kenarlık ve daha yumuşak arka plan kullan.';
 
   @override
   String get displaySettingsPageEnableUserMarkdownTitle =>
@@ -4372,7 +4668,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get defaultModelPageTitleModelSubtitle =>
-      'Sohbet başlıklarını varsayılan olarak geçerli sohbet modelini kullanarak veya seçili bir modelle özetler.';
+      'Sohbet başlıklarını varsayılan olarak geçerli sohbet modeliyle veya seçilen bir modelle özetler. Oluşturma, konuları otomatik adlandırmak için de bunu kullanır.';
 
   @override
   String get titleModelThinkingTitle => 'Akıl Yürütmeyi Etkinleştir';
@@ -4533,6 +4829,19 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get translatePageCopyResult => 'Sonucu kopyala';
+
+  @override
+  String get translateTargetAuto => 'Çince ↔ İngilizce (otomatik)';
+
+  @override
+  String get translatePageInstructionLabel => 'Talimat (isteğe bağlı)';
+
+  @override
+  String get translatePageInstructionHint =>
+      'Ton, sözlük veya uzunluk, ör. \"resmî, ürün adlarını koru\"';
+
+  @override
+  String get translatePageInstructionClear => 'Talimatı temizle';
 
   @override
   String get translatePageClearAll => 'Tümünü Temizle';
@@ -5073,6 +5382,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get providerDetailPageModelsTab => 'Modeller';
 
   @override
+  String get providerDetailPageMore => 'Daha fazla';
+
+  @override
   String get providerDetailPageCustomRequestTitle => 'Özel İstek';
 
   @override
@@ -5094,6 +5406,18 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get providerDetailPageApiKeyHint =>
       'Varsayılanı kullanmak için boş bırakın';
+
+  @override
+  String get providerSponsorSeanAiDescription =>
+      '20 ücretsiz denemeyle hemen sohbet etmeye başlayın; kayıt veya API anahtarı gerekmez. Resmi web sitesindeki aylık planlar, kredi takibi olmadan sınırsız sohbet sunar. Kaydolun ve her gün giriş yaparak ücretsiz kredi kazanın. Rumeng (入梦), DeepSeek, Gemini ve Claude dahil popüler modeller; arkadaşlık, yaratıcı yazarlık ve günlük sohbet için kullanılabilir.';
+
+  @override
+  String get providerSponsorMumuApiDescription =>
+      'Mumu API, orijinal GPT, Claude, Gemini ve diğer önde gelen modellere doğrudan ve istikrarlı erişim sunar; şeffaf 1:1 kredi dönüşümü vardır ve sohbetler saklanmaz.\nÖzel süreli kredileri almak için kelivo yazın!';
+
+  @override
+  String get providerSponsorXinyunDescription =>
+      '芯云, yapay zeka duygusal arkadaşlık için modelleri kendi sunucularında barındırır. En empatik modeli deepseek v3.2-wj, duygusal arkadaşlıkta Gemini\'den daha iyi performans gösterir.';
 
   @override
   String get providerDetailPageHideTooltip => 'Gizle';
@@ -5154,6 +5478,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get providerBalanceInterval => 'Zamanlı yenileme';
+
+  @override
+  String get providerBalanceFalPermissionHint =>
+      'Bakiye sorguları için billing:usage:read iznine sahip bir fal anahtarı gerekir. Ayrı bir faturalandırma anahtarı kullanmak için buraya Authorization başlığı ekleyin; değeri Key, bir boşluk ve anahtar olsun.';
+
+  @override
+  String get providerBalanceRefreshAfterGeneration =>
+      'Oluşturma sonrası yenile';
 
   @override
   String get providerBalanceRefreshOnReply => 'Yanıtlardan sonra yenile';
@@ -5224,7 +5556,12 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yalnızca POST ile gönderilir. Gövde göndermemek için boş bırakın. Content-Type varsayılan olarak application/json\'dır; başka bir biçim kullanmak için başlık ekleyin.';
 
   @override
-  String get providerDetailPageBalanceResultPathLabel => 'Sonuç JSON Yolu';
+  String get providerDetailPageBalanceResultPathLabel => 'Bakiye değeri';
+
+  @override
+  String providerDetailPageBalanceResultPathHint(String example) {
+    return 'Puanları dönüştürmek için $example kullanın.';
+  }
 
   @override
   String get providerDetailPageBalanceQueryButton => 'Bakiyeyi Kontrol Et';
@@ -6251,11 +6588,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get displaySettingsPageShowTotalTokensTitle =>
-      'Tüm tur için tokenları göster';
+      'Birden fazla istek için tüm tur toplamlarını göster';
 
   @override
   String get displaySettingsPageShowTotalTokensSubtitle =>
-      'Bir yanıttaki tüm API isteklerinin kullanımını topla. Kapalıyken yalnızca son isteği göster. İstatistikler her zaman tüm istekleri içerir.';
+      'Araçlar kullanıldığında tüm istekleri topla. Yalnızca son isteği göstermek için kapat.';
 
   @override
   String get displaySettingsPageShowTokenStatsSubtitle =>
@@ -6362,7 +6699,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get displaySettingsPageKeepSidebarOpenOnAssistantTapTitle =>
-      'Asistan seçerken kenar çubuğunu açık tut';
+      'Asistan seçtikten sonra kenar çubuğunu açık tut';
 
   @override
   String get displaySettingsPageKeepSidebarOpenOnTopicTapTitle =>
@@ -6477,6 +6814,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get displaySettingsPageLongPasteAsFileThresholdUnit => 'karakter';
 
   @override
+  String get textAttachmentReadLimitTitle => 'Metin eki okuma sınırı (MiB)';
+
+  @override
+  String get textAttachmentReadLimitHint =>
+      'Pozitif bir tam sayı girin. Daha büyük dosyalarda yalnızca başlangıç kısmı gönderilir.';
+
+  @override
   String get displaySettingsPageSendShortcutTitle => 'Gönderme Kısayolu';
 
   @override
@@ -6543,6 +6887,31 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get linuxHideTitleBarTitle => 'Sistem başlık çubuğunu gizle';
+
+  @override
+  String get macosDockIconFollowsAppearance =>
+      'Dock simgesini sistem görünümüyle eşleştir';
+
+  @override
+  String get macosDockIconFollowsAppearanceDescription =>
+      'Nova çalışırken Dock simgesi macOS ile birlikte açık ve koyu arasında geçiş yapar.';
+
+  @override
+  String get desktopShowWindowPinButton => 'Pencere sabitleme düğmesini göster';
+
+  @override
+  String get desktopShowWindowPinButtonDescription =>
+      'Sabitleme, düğmeyi gizleseniz bile siz sabitlemeyi kaldırana veya Nova\'dan çıkana kadar sürer.';
+
+  @override
+  String get desktopPinWindow => 'Pencereyi üstte tut';
+
+  @override
+  String get desktopUnpinWindow => 'Pencere sabitlemesini kaldır';
+
+  @override
+  String get desktopWindowPinError =>
+      'Pencerenin her zaman üstte olma durumu değiştirilemedi.';
 
   @override
   String get linuxHideTitleBarDescription =>
@@ -9741,7 +10110,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String tokenDetailTotalTokens(int count) {
+  String tokenDetailTotalTokens(String count) {
     return '$count token';
   }
 
@@ -10604,10 +10973,36 @@ class AppLocalizationsTr extends AppLocalizations {
       'İçerik geri yüklenene kadar bilinmiyor';
 
   @override
+  String get localSnapshotViewChats => 'Sohbetleri görüntüle';
+
+  @override
+  String get localSnapshotSearchTitles => 'Sohbet başlıklarında ara';
+
+  @override
+  String get localSnapshotChooseChat =>
+      'Mesajlarını okumak için bir sohbet seçin';
+
+  @override
+  String get localSnapshotEmptyChat => 'Bu sohbette mesaj yok';
+
+  @override
+  String get localSnapshotNoText => 'Önizlenecek metin yok';
+
+  @override
+  String get localSnapshotPreviewTooNew =>
+      'Bu kopyayı görüntülemek için Nova\'yı güncelleyin.';
+
+  @override
+  String get localSnapshotPreviewInvalid => 'Bu kopya doğrulanamadı.';
+
+  @override
   String get localSnapshotCopyPinned => 'Saklanıyor';
 
   @override
   String get localSnapshotActionRestore => 'Geri yükle';
+
+  @override
+  String get localSnapshotRestoreAll => 'Tümünü geri yükle';
 
   @override
   String get localSnapshotActionExport => 'Dışa aktar';
@@ -10787,6 +11182,47 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get workspacePreviewFileTooLarge =>
       'Bu dosya önizleme için çok büyük. Bunun yerine harici olarak açın.';
+
+  @override
+  String get workspacePreviewEdit => 'Düzenle';
+
+  @override
+  String get workspaceEditorUnsaved => 'Kaydedilmemiş değişiklikler';
+
+  @override
+  String workspaceEditorLeavePrompt(String name) {
+    return 'Ayrılmadan önce $name dosyasındaki değişiklikler kaydedilsin mi?';
+  }
+
+  @override
+  String get workspaceEditorKeepEditing => 'Düzenlemeye devam et';
+
+  @override
+  String get workspaceEditorDiscard => 'Değişiklikleri at';
+
+  @override
+  String get workspaceEditorConflict => 'Dosya diskte değişti';
+
+  @override
+  String get workspaceEditorConflictMessage =>
+      'Taslağınız güvende. Ayrı bir kopya kaydedin veya geçerli dosyayı yükleyip değişikliklerinizi atın.';
+
+  @override
+  String get workspaceEditorSaveCopy => 'Kopya kaydet';
+
+  @override
+  String get workspaceEditorReload => 'En son sürümü yükle';
+
+  @override
+  String get workspaceEditorLargePreview =>
+      'Büyük dosyalar ve uzun metinler yalnızca önizlemede kullanılabilir.';
+
+  @override
+  String get workspaceEditorEncoding =>
+      'Bu metin kodlaması yalnızca önizlemede kullanılabilir.';
+
+  @override
+  String get workspaceEditorReadOnly => 'Salt okunur konum';
 
   @override
   String get workspacePreviewSource => 'Kaynak';
@@ -17043,6 +17479,15 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu mesaj sabit bağlam başlangıcından önce. Yeniden oluşturmadan önce başlangıcı taşıyın veya iptal edin.';
 
   @override
+  String get contextWindowDisabledByFixedStart =>
+      'Sabit bağlam başlangıcı kayan pencereyi geçersiz kılar.';
+
+  @override
+  String contextWindowCursorReset(int count) {
+    return 'Kaydedilen bağlam başlangıcı artık yok; son $count mesaj kullanılıyor.';
+  }
+
+  @override
   String get contextRegenerateFixedStart =>
       'Bu yanıt sabit bağlam başlangıcı olduğundan sorusu hariç tutulur. Yeniden oluşturmadan önce başlangıcı daha eski bir mesaja taşıyın veya iptal edin.';
 
@@ -17667,6 +18112,55 @@ class AppLocalizationsTr extends AppLocalizations {
   String get languageDisplayBangla => 'Bengalce';
 
   @override
+  String get languageDisplayArabic => 'Arapça';
+
+  @override
+  String get translationLanguageManagerTitle => 'Çeviri dilleri';
+
+  @override
+  String get translationLanguageManagerHint =>
+      'Gösterilecek dilleri açın. Sıralamak için sürükleyin.';
+
+  @override
+  String get translationLanguageManagerAdd => 'Dil ekle';
+
+  @override
+  String get translationLanguageManagerEdit => 'Dili düzenle';
+
+  @override
+  String get translationLanguageManagerDelete => 'Dili sil';
+
+  @override
+  String get translationLanguageManagerName => 'Dil adı';
+
+  @override
+  String get translationLanguageManagerFlag => 'Bayrak emojisi (isteğe bağlı)';
+
+  @override
+  String get translationLanguageManagerInvalidFlag =>
+      'Tek bir bayrak emojisi girin.';
+
+  @override
+  String get translationLanguageManagerAddAction => 'Ekle';
+
+  @override
+  String get translationLanguageManagerDuplicate => 'Bu dil zaten listede.';
+
+  @override
+  String get translationLanguageManagerShown => 'Menülerde gösterilir';
+
+  @override
+  String get translationLanguageManagerHidden => 'Gizli';
+
+  @override
+  String get translationLanguageManagerKeepOne =>
+      'En az bir çeviri dilini görünür tutun.';
+
+  @override
+  String get translationLanguageManagerSaveFailed =>
+      'Çeviri dilleri kaydedilemedi. Tekrar deneyin.';
+
+  @override
   String sideDrawerDeleteConfirmContent(String title) {
     return '\"$title\" silinsin mi?';
   }
@@ -17704,6 +18198,337 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get themePaletteCustom => 'Özel';
+
+  @override
+  String get statsPageClose => 'Kapat';
+
+  @override
+  String get statsPageRangeToday => 'Bugün';
+
+  @override
+  String get statsPageRangeLast7Days => '7 Gün';
+
+  @override
+  String get statsPageRangeThisMonth => 'Bu Ay';
+
+  @override
+  String get statsPageTabOverview => 'Genel Bakış';
+
+  @override
+  String get statsPageTabRequests => 'İstekler';
+
+  @override
+  String get statsPageHeatMessages => 'Mesajlar';
+
+  @override
+  String get statsPageMetricTokens => 'Token';
+
+  @override
+  String get statsPageMetricCost => 'Maliyet';
+
+  @override
+  String get statsPageMetricRequests => 'İstekler';
+
+  @override
+  String statsPageHeatmapSummary(int active, int streak) {
+    return 'Son bir yıl · $active aktif gün · en uzun seri $streak gün';
+  }
+
+  @override
+  String get statsPageCostTitle => 'Harcanan';
+
+  @override
+  String statsPageCostChange(String change) {
+    return 'Önceki döneme göre $change';
+  }
+
+  @override
+  String statsPageRequestCount(String count) {
+    return '$count istek';
+  }
+
+  @override
+  String statsPageRequestTimes(String count) {
+    return '$count×';
+  }
+
+  @override
+  String statsPageTokenCount(String count) {
+    return '$count token';
+  }
+
+  @override
+  String statsPageCacheHit(String rate) {
+    return 'Önbellek isabeti $rate';
+  }
+
+  @override
+  String get statsPageByProvider => 'Sağlayıcıya Göre';
+
+  @override
+  String get statsPageByModel => 'Modele Göre';
+
+  @override
+  String get statsPageByPurpose => 'Amaca Göre';
+
+  @override
+  String get statsPageByAssistant => 'Asistana Göre';
+
+  @override
+  String get statsPageDimensionProvider => 'Sağlayıcı';
+
+  @override
+  String get statsPageOther => 'Diğer';
+
+  @override
+  String get statsPageTrendTitle => 'Eğilim';
+
+  @override
+  String get statsPageCompositionTitle => 'Token Dağılımı';
+
+  @override
+  String get statsPageUncachedInput => 'Önbelleksiz giriş';
+
+  @override
+  String get statsPageCacheRead => 'Önbellek okuma';
+
+  @override
+  String get statsPageCacheWrite => 'Önbellek yazma';
+
+  @override
+  String get statsPageOutput => 'Çıkış';
+
+  @override
+  String get statsPageReasoning => 'Bunun içinde akıl yürütme';
+
+  @override
+  String get statsPageCacheHint =>
+      'Önbellek okumaları önbellek fiyatından ücretlendirilir; isabet oranı yükseldikçe aynı giriş daha ucuza gelir.';
+
+  @override
+  String get statsPagePurposeTitle => 'Amaç';
+
+  @override
+  String get statsPagePurposeHint =>
+      'Sohbet dışındaki istekler de burada sayılır';
+
+  @override
+  String get statsPagePurposeChat => 'Sohbet';
+
+  @override
+  String get statsPagePurposeToolRound => 'Araç turları';
+
+  @override
+  String get statsPagePurposeTitleGeneration => 'Başlıklar';
+
+  @override
+  String get statsPagePurposeSummary => 'Özetler';
+
+  @override
+  String get statsPagePurposeTranslate => 'Çeviri';
+
+  @override
+  String get statsPagePurposeOcr => 'OCR';
+
+  @override
+  String get statsPagePurposeSuggestion => 'Öneriler';
+
+  @override
+  String get statsPagePurposeMemory => 'Bellek';
+
+  @override
+  String get statsPagePurposeCompression => 'Bağlam sıkıştırma';
+
+  @override
+  String get statsPagePurposeScheduled => 'Zamanlanmış görevler';
+
+  @override
+  String get statsPagePurposeMedia => 'Oluşturma';
+
+  @override
+  String get statsPageModelTitle => 'Modeller';
+
+  @override
+  String get statsPageRequestsColumn => 'İstekler';
+
+  @override
+  String get statsPageInputColumn => 'Girdi';
+
+  @override
+  String get statsPageOutputColumn => 'Çıktı';
+
+  @override
+  String get statsPageCacheHitColumn => 'Önbellek isabeti';
+
+  @override
+  String get statsPageSpeedColumn => 'Hız';
+
+  @override
+  String get statsPageCostColumn => 'Maliyet';
+
+  @override
+  String get statsPageTimeColumn => 'Zaman';
+
+  @override
+  String get statsPageDurationColumn => 'Süre';
+
+  @override
+  String statsPageSpeedValue(String speed) {
+    return '$speed tok/s';
+  }
+
+  @override
+  String get statsPageEstimatedHint =>
+      '≈, sağlayıcının bildirmediği ve yerel olarak tahmin edilen kullanımı gösterir.';
+
+  @override
+  String get statsPageUnpriced => 'Fiyat yok';
+
+  @override
+  String get statsPageSetPrice => 'Fiyat belirle';
+
+  @override
+  String get statsPageShowMore => 'Daha fazla göster';
+
+  @override
+  String get statsPageShowLess => 'Daha az göster';
+
+  @override
+  String get statsPageConversationTitle => 'En Çok Maliyetli Sohbetler';
+
+  @override
+  String get statsPageModelUsageTitle => 'Model Kullanımı';
+
+  @override
+  String get statsPageAssistantUsageTitle => 'Asistan Kullanımı';
+
+  @override
+  String get statsPageTopicVolumeTitle => 'Konu Hacmi';
+
+  @override
+  String get statsPageTopicColumn => 'Konu';
+
+  @override
+  String get statsPageMessagesColumn => 'Mesajlar';
+
+  @override
+  String get statsPageTopicsColumn => 'Konular';
+
+  @override
+  String get statsPageShowAll => 'Tümünü göster';
+
+  @override
+  String get statsPageRankEmpty => 'Henüz bir şey yok';
+
+  @override
+  String get statsPageDeletedConversation => 'Silinmiş sohbet';
+
+  @override
+  String get statsPageDeletedAssistant => 'Silinmiş asistan';
+
+  @override
+  String get statsPageQuotaTitle => 'Abonelik Kotası';
+
+  @override
+  String get statsPageEmptyBody =>
+      'Kullanım bir sonraki mesajınızdan itibaren kaydedilir. Bir sohbeti silmek, onun zaten kullandığı miktarı silmez.';
+
+  @override
+  String statsPageUnpricedNotice(int count, String tokens) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count modelin fiyatı yok',
+      one: '1 modelin fiyatı yok',
+    );
+    return '$_temp0; $tokens token maliyete dahil edilmedi.';
+  }
+
+  @override
+  String statsPageOtherCurrencyNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count istek',
+      one: '1 istek',
+    );
+    return '$_temp0 başka bir para biriminde fiyatlandırılmış ve dahil edilmemiştir. Dahil etmek için bir döviz kuru ayarlayın.';
+  }
+
+  @override
+  String get statsPageFootnote =>
+      'Maliyetler, fiyatlarınız, oranlarınız ve döviz kurunuz kullanılarak yerel olarak tahmin edilir. Sağlayıcınızın faturası esas alınır.';
+
+  @override
+  String get statsPageReprice => 'Güncel fiyatlarla yeniden hesapla';
+
+  @override
+  String get statsPageRepriceBody =>
+      'Seçilen tarih aralığındaki maliyetler, günümüz model fiyatları, sağlayıcı oranları ve döviz kuru ile yeniden hesaplanacak. Modeli artık fiyatı olmayan istekler maliyetlerini korur.';
+
+  @override
+  String get statsPageCurrencyTitle => 'Görüntüleme para birimi';
+
+  @override
+  String get statsPageCurrencyRateLabel => 'Döviz kuru';
+
+  @override
+  String get statsPageCurrencyRateHint =>
+      'Diğer para biriminde listelenen fiyatları dönüştürmek için kullanılır. Dönüştürülmeden bırakmak için boş bırakın.';
+
+  @override
+  String get statsPageRequestStopped => 'Durduruldu';
+
+  @override
+  String get statsPageRequestFailed => 'Başarısız';
+
+  @override
+  String get statsPageRequestBackfilled => 'Geçmiş';
+
+  @override
+  String providerPricingTitle(String name) {
+    return 'Fiyatlandırma · $name';
+  }
+
+  @override
+  String get providerPricingEntry => 'Fiyatlandırma';
+
+  @override
+  String get providerPricingRateLabel => 'Fiyat oranı';
+
+  @override
+  String get providerPricingRateSuffix => '× liste fiyatı';
+
+  @override
+  String get providerPricingRateHint =>
+      'Bu sağlayıcının modelin liste fiyatına göre faturalandırdığı oran. 1, liste fiyatı anlamına gelir.';
+
+  @override
+  String get providerPricingTopUpLabel => 'Kredi yükleme oranı';
+
+  @override
+  String get providerPricingTopUpSuffix => '= 1 kredi';
+
+  @override
+  String get providerPricingTopUpHint =>
+      'Bu sağlayıcının bir birim kredisinin size maliyeti. Liste para birimini kullanmak için boş bırakın.';
+
+  @override
+  String get providerPricingExampleTitle =>
+      'Milyon token başına \$1.00 liste fiyatlı bir modelin maliyeti';
+
+  @override
+  String get providerPricingExampleList => 'Liste fiyatı';
+
+  @override
+  String providerPricingExampleRate(String rate) {
+    return '× fiyat oranı $rate';
+  }
+
+  @override
+  String providerPricingExampleTopUp(String rate) {
+    return '× kredi yükleme oranı $rate';
+  }
 
   @override
   String get compressionNativeImported => 'Sunucu tarafı sıkıştırma yüklendi';
@@ -17881,6 +18706,79 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get storageAttachmentRetentionInvalidDays => '1–3650 gün girin.';
+
+  @override
+  String get storageAttachmentDeleteLocalImage => 'Yerel görseli sil';
+
+  @override
+  String get storageAttachmentDeleteLocalImageConfirm =>
+      'Bu görsel bu cihazdan silinsin mi? Aşağıda listelenen sohbetler mesajlarını koruyacak, ancak görsel artık görüntülenemeyecek veya gönderilemeyecek.';
+
+  @override
+  String get storageAttachmentImageRetained =>
+      'Görsel korundu. Kullanımı değişti veya başka bir özellik tarafından hâlâ gerekli.';
+
+  @override
+  String get storageAttachmentImageDeleted => 'Görsel silindi';
+
+  @override
+  String get storageAttachmentImagesCleanupHint =>
+      'Silmek için fotoğrafları seçin. Orijinal mesajı görüntülemek için fotoğrafın altındaki sohbet adına dokunun.';
+
+  @override
+  String get storageImagesShowUsage => 'Kullanım ayrıntıları';
+
+  @override
+  String storageImagesConfirmRemoval(int count, int chats) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count yerel görsel',
+      one: '$count yerel görsel',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      chats,
+      locale: localeName,
+      other: '$chats sohbette resimlerin yerine “Görsel silindi” gösterilecek.',
+      one: '$chats sohbette resimlerin yerine “Görsel silindi” gösterilecek.',
+      zero: 'Bu görselleri kullanan sohbet yok.',
+    );
+    return '$_temp0 silinsin mi? $_temp1';
+  }
+
+  @override
+  String storageImagesKeptCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Seçili $count görsel korunacak.',
+      one: 'Seçili $count görsel korunacak.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageAttachmentImageCopiesPending =>
+      'Görsel silindi. Nova sohbet kopyalarını temizlemeyi yeniden deneyecek.';
+
+  @override
+  String get storageAttachmentImageFrozen =>
+      'Sıkıştırılmış sohbet bağlamı kaydedilmiş bir kopyayı hâlâ gönderebileceği için bu görsel korunuyor.';
+
+  @override
+  String get storageImageShowSource => 'Orijinal mesajı görüntüle';
+
+  @override
+  String get storageImageSourceNotFound =>
+      'Bu sohbetin geçerli sürümünde bu görseli kullanan bir mesaj bulunamadı.';
+
+  @override
+  String get storageImageSourceBusy =>
+      'Bir yanıt oluşturuluyor. Tamamlandığında tekrar deneyin.';
+
+  @override
+  String get storageImageSourceFailed =>
+      'Orijinal mesaj aranamadı. Tekrar deneyin.';
 
   @override
   String get storageAttachmentDetailsTitle => 'Dosya bilgisi';
@@ -18295,6 +19193,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Parola bu cihazda kaydedilemedi. Bu yedekleme devam edecek.';
 
   @override
+  String get backupEncryptionAlgorithm => 'Şifreleme algoritması';
+
+  @override
+  String get backupEncryptionAlgorithmHint =>
+      'Varsayılan olarak AES-256-GCM kullanılır. ChaCha20-Poly1305 büyük yedeklemeleri hızlandırabilir. Bu yedekleri geri yüklemek için ChaCha20-Poly1305 destekleyen bir Nova sürümü kullanın.';
+
+  @override
   String get backupEncryptionChangePassword => 'Yedek parolasını değiştir';
 
   @override
@@ -18366,4 +19271,1963 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get worldBookGroupClearSelection => 'Grup seçimini temizle';
+
+  @override
+  String get devToolsDevSearchTitle => 'DEV Search (Simulated)';
+
+  @override
+  String get devToolsDevSearchEnable => 'Enable DEV search';
+
+  @override
+  String get devToolsDevSearchRisk =>
+      'Developer diagnostics only. Reuses the native search_web declaration; the answer is simulated or comes from one controlled search, so it is not a user-facing search mode.';
+
+  @override
+  String get devToolsModelTitle => 'Answer model';
+
+  @override
+  String get devToolsModelUnselected => 'Not selected';
+
+  @override
+  String get devToolsNetworkSearch => 'Network search';
+
+  @override
+  String get devToolsNetworkSearchHint =>
+      'Off calls the model without tools and it prepares the answer; on runs one controlled search through the engines below.';
+
+  @override
+  String get devToolsEngineTitle => 'Preferred engine';
+
+  @override
+  String get devToolsEngineRandom => 'Random fallback order';
+
+  @override
+  String get devToolsSystemTemplate => 'System template';
+
+  @override
+  String get devToolsUserTemplate => 'User template';
+
+  @override
+  String get devToolsTemplateVariablesHint =>
+      'Placeholders are filled once: args, query, date, instruction, example.';
+
+  @override
+  String get devToolsRestoreDefaultTemplate => 'Restore default templates';
+
+  @override
+  String get devToolsCustomToolsTitle => 'Custom Test Tools';
+
+  @override
+  String get devToolsCustomToolsHint =>
+      'Each tool declares an argument schema and a prepared result. Enable one to offer it to the model.';
+
+  @override
+  String get devToolsNoCustomTools => 'No custom test tools yet.';
+
+  @override
+  String get devToolsAddCustomTool => 'Add tool';
+
+  @override
+  String get devToolsSimulated => 'SIM';
+
+  @override
+  String get devToolsSearchEntryTitle => 'DEV search';
+
+  @override
+  String get devToolsSearchEntrySubtitle =>
+      'Simulated source using the search_web declaration';
+
+  @override
+  String get devToolsGroupTitle => 'Virtual tools';
+
+  @override
+  String get devToolsManage => 'Manage virtual tools';
+
+  @override
+  String get devToolsCustomToolNewTitle => 'New test tool';
+
+  @override
+  String get devToolsCustomToolEditTitle => 'Edit test tool';
+
+  @override
+  String get devToolsCustomToolName => 'Function name';
+
+  @override
+  String get devToolsCustomToolNameHint =>
+      'Letters, digits, underscore or hyphen; starts with a letter or underscore.';
+
+  @override
+  String get devToolsCustomToolDescription => 'Description';
+
+  @override
+  String get devToolsCustomToolEnabled => 'Enabled';
+
+  @override
+  String get devToolsCustomToolEnabledHint =>
+      'Offered to the model while enabled and valid.';
+
+  @override
+  String get devToolsCustomToolParamsTitle => 'Arguments';
+
+  @override
+  String get devToolsCustomToolParamsEmpty =>
+      'No arguments: the model calls this tool without parameters.';
+
+  @override
+  String get devToolsCustomToolAddParam => 'Add argument';
+
+  @override
+  String get devToolsCustomToolResultTitle => 'Result';
+
+  @override
+  String get devToolsCustomToolFixedText => 'Fixed text';
+
+  @override
+  String get devToolsCustomToolFixedJson => 'Fixed JSON';
+
+  @override
+  String get devToolsResultFixedText => 'Fixed text';
+
+  @override
+  String get devToolsResultFixedJson => 'Fixed JSON';
+
+  @override
+  String get devToolsResultModelText => 'Model text';
+
+  @override
+  String get devToolsResultModelJson => 'Model JSON';
+
+  @override
+  String get devToolsParamName => 'Name';
+
+  @override
+  String get devToolsParamDescription => 'Description';
+
+  @override
+  String get devToolsParamRequired => 'Required';
+
+  @override
+  String get devToolsParamRemove => 'Remove argument';
+
+  @override
+  String get devToolsCustomToolSave => 'Save';
+
+  @override
+  String get devToolsCustomToolDelete => 'Delete tool';
+
+  @override
+  String get devToolsErrorInvalidName =>
+      'A function name may contain only letters, digits, underscores and hyphens, and must start with a letter or underscore.';
+
+  @override
+  String get devToolsErrorReservedName =>
+      'This name is taken by a built-in tool.';
+
+  @override
+  String get devToolsErrorInvalidParam =>
+      'An argument name may contain only letters, digits, underscores and hyphens, and must start with a letter or underscore.';
+
+  @override
+  String get devToolsErrorDuplicateParam => 'Two arguments share a name.';
+
+  @override
+  String get devToolsErrorInvalidJson => 'The fixed result is not valid JSON.';
+
+  @override
+  String get devToolsErrorMissingModel =>
+      'Select the model that writes the result.';
+
+  @override
+  String get devToolsErrorSameName =>
+      'Two tools share a function name; every tool, enabled or not, needs its own.';
+
+  @override
+  String get devToolsErrorSameId => 'Two tools share the same stable id.';
+
+  @override
+  String get devToolsPreview => 'Preview result';
+
+  @override
+  String get devToolsPreviewNote =>
+      'Plain read-only preview of the simulated output. Links and citations are shown as text and are never clickable.';
+
+  @override
+  String get devToolsFormatTitle => 'Output format';
+
+  @override
+  String get devToolsFormatJson => 'JSON object';
+
+  @override
+  String get devToolsFormatText => 'Natural language';
+
+  @override
+  String get sidebarSettingsTitle => 'Kenar çubuğu';
+
+  @override
+  String get sidebarCustomize => 'Kenar çubuğunu özelleştir';
+
+  @override
+  String get sidebarLayoutTitle => 'Düzen';
+
+  @override
+  String get sidebarPresetCurrent => 'Klasik';
+
+  @override
+  String get sidebarPresetNavigation => 'Gezinme listesi';
+
+  @override
+  String get sidebarPresetAssistantBottom => 'Asistan altta';
+
+  @override
+  String get sidebarPresetAllTop => 'Üst gezinme';
+
+  @override
+  String get sidebarPresetCustom => 'Özel düzen';
+
+  @override
+  String get sidebarReorderTitle => 'Kenar çubuğu sırası';
+
+  @override
+  String get sidebarReorderHint =>
+      'Bir öğeyi sohbet listesinin üstüne veya altına taşımak için tutamacı sürükleyin.';
+
+  @override
+  String get sidebarReorderHandle => 'Yeniden sırala';
+
+  @override
+  String get sidebarBlockUser => 'Kullanıcı çubuğu';
+
+  @override
+  String get sidebarBlockSearch => 'Arama çubuğu';
+
+  @override
+  String get sidebarBlockEntries => 'Girişler';
+
+  @override
+  String get sidebarBlockAssistant => 'Asistan';
+
+  @override
+  String get sidebarBlockConversations => 'Sohbet listesi';
+
+  @override
+  String get sidebarBlockTop => 'Üst';
+
+  @override
+  String get sidebarBlockBottom => 'Alt';
+
+  @override
+  String get sidebarDisplayAs => 'Kısayol stili';
+
+  @override
+  String get sidebarStyleList => 'Liste';
+
+  @override
+  String get sidebarStyleIcons => 'Simgeler';
+
+  @override
+  String get sidebarVisibilityShow => 'Göster';
+
+  @override
+  String get sidebarMore => 'Daha fazla';
+
+  @override
+  String get sidebarVisibilityHidden => 'Gizle';
+
+  @override
+  String get sidebarLocationEntries => 'Giriş listesi';
+
+  @override
+  String get sidebarLocationSearch => 'Aramanın yanında';
+
+  @override
+  String get sidebarLocationUserBar => 'Kullanıcı çubuğu simgeleri';
+
+  @override
+  String get sidebarLocationMore => 'Daha fazla içinde';
+
+  @override
+  String get sidebarLocationHidden => 'Kenar çubuğundan gizlendi';
+
+  @override
+  String get sidebarLocationRail => 'Sol simge çubuğu';
+
+  @override
+  String get sidebarMenuShow => 'Kenar çubuğunda göster';
+
+  @override
+  String get sidebarMenuMore => 'Daha fazla bölümüne taşı';
+
+  @override
+  String get sidebarMenuHide => 'Kenar çubuğundan gizle';
+
+  @override
+  String get sidebarHideCustomize => 'Daha fazla bölümünden gizle';
+
+  @override
+  String get sidebarShowCustomizeInMore =>
+      'Kenar çubuğu ayarlarını Diğer\'de göster';
+
+  @override
+  String get sidebarShowCustomizeInMoreHint =>
+      'Ayrıca Ayarlar › Tercihler › Kenar çubuğu bölümünden de erişilebilir.';
+
+  @override
+  String get sidebarCenterSearchContent => 'Simgeyi ve ipucu metnini ortala';
+
+  @override
+  String get sidebarHideSingleAssistant =>
+      'Yalnızca bir asistan olduğunda geçiş aracını gizle';
+
+  @override
+  String get sidebarRestoreDefaults => 'Varsayılanlara geri dön';
+
+  @override
+  String get sidebarOpenSettings => 'Kenar çubuğu ayarlarını aç…';
+
+  @override
+  String get creationTitle => 'Oluştur';
+
+  @override
+  String get creationTopics => 'Konular';
+
+  @override
+  String get creationNewTopic => 'Yeni konu';
+
+  @override
+  String get creationNameAfterSending => 'İlk istemden sonra adlandırılır';
+
+  @override
+  String get creationPromptTitle =>
+      'İstemcinizin başlangıcını başlık olarak kullanır';
+
+  @override
+  String get creationSearchTopics => 'Konularda ve istemlerde ara';
+
+  @override
+  String get creationTopicsEmpty =>
+      'İlk isteminizden sonra konular burada görünür';
+
+  @override
+  String get creationNaming => 'Konu adlandırılıyor…';
+
+  @override
+  String get creationRenameTopic => 'Konuyu yeniden adlandır';
+
+  @override
+  String get creationDeleteTopic => 'Konuyu sil';
+
+  @override
+  String get creationDeleteTopicBody =>
+      'Bu konu ve içindeki tüm eserler silinsin mi? Sohbetlerde ve referans listelerinde bağlantılı görseller de kullanılamaz hale gelecek.';
+
+  @override
+  String get creationImage => 'Görsel';
+
+  @override
+  String get creationVideo => 'Video';
+
+  @override
+  String get creationImagePrompt => 'Oluşturulacak görseli tanımlayın';
+
+  @override
+  String get creationVideoPrompt => 'Oluşturulacak videoyu tanımlayın';
+
+  @override
+  String get creationNewImagePrompt =>
+      'Yeni konu başlatmak için bir görsel tanımlayın';
+
+  @override
+  String get creationNewVideoPrompt =>
+      'Yeni konu başlatmak için bir video tanımlayın';
+
+  @override
+  String get creationSelectModel => 'Model seç';
+
+  @override
+  String get creationSearchModels => 'Model veya sağlayıcı ara';
+
+  @override
+  String get creationNoModelTitle => 'Henüz görsel veya video modeli yok';
+
+  @override
+  String get creationNoModelBody =>
+      'Oluşturma, Sağlayıcılar bölümünde yapılandırılmış görsel ve video modellerini kullanır. Bir abonelikle oturum açın veya fal ya da başka bir sağlayıcı için API anahtarı girin.';
+
+  @override
+  String get creationEmptyTitle => 'Bir fikirle başlayın';
+
+  @override
+  String get creationEmptyBody =>
+      'Ne oluşturmak istediğinizi açıklayın. İlk istemi göndermek, sonuç ve sonraki düzenlemeler için bir konu başlatır.';
+
+  @override
+  String get creationAddReference => 'Referans görsel ekle';
+
+  @override
+  String get creationReferenceTooLarge =>
+      'Referans görsellerin toplam boyutu 20 MB veya daha az olmalıdır.';
+
+  @override
+  String get creationImageUse => 'Görsel kullanımı';
+
+  @override
+  String creationAutoProtocol(String protocol) {
+    return 'Otomatik · $protocol';
+  }
+
+  @override
+  String creationProtocolFirstFrameOnly(String protocol) {
+    return '$protocol (yalnızca ilk kare)';
+  }
+
+  @override
+  String get creationSeedanceProtocolHint =>
+      'Adı bir Seedance modeline işaret ediyor';
+
+  @override
+  String get creationSwitchToArk => 'Ark / Seedance kullan';
+
+  @override
+  String get creationArkRelayHint =>
+      'Ark / Seedance kullanılıyor. Ağ geçidiniz Ark API\'sini desteklemelidir.';
+
+  @override
+  String get creationArkEndpointNameHint =>
+      'Bu uç noktayı tanımlamak için model adını girin, örneğin Seedance 2.5.';
+
+  @override
+  String creationArkEndpointRecognized(String model) {
+    return 'Adından $model olarak tanındı';
+  }
+
+  @override
+  String get creationVideoReferenceLimitHelp =>
+      'Bu video modeli için referans görsel modunu gizlemek üzere sıfıra ayarlayın.';
+
+  @override
+  String creationKeptImageCount(int count) {
+    return '$count görsel korundu';
+  }
+
+  @override
+  String get creationApiProtocol => 'Oluşturma API protokolü';
+
+  @override
+  String get creationApiProtocolHelp =>
+      'Otomatik, sağlayıcının API\'sini kullanır. Özel bir ağ geçidi için belgelerinde listelenen protokolü seçin.';
+
+  @override
+  String get creationAspectRatio => 'En-boy oranı';
+
+  @override
+  String get creationCountLabel => 'Görsel sayısı';
+
+  @override
+  String get creationDuration => 'Süre';
+
+  @override
+  String creationDurationSeconds(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$seconds saniye',
+      one: '$seconds saniye',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get creationResolution => 'Çözünürlük';
+
+  @override
+  String get creationFirstLastFrame => 'İlk ve son kareler';
+
+  @override
+  String get creationFirstFrame => 'İlk kare';
+
+  @override
+  String get creationLastFrame => 'Son kare';
+
+  @override
+  String get creationBothFramesRequired => 'Hem ilk hem de son kareyi seçin.';
+
+  @override
+  String get creationFirstFrameRequired =>
+      'Bir ilk kare seçin. Son kare isteğe bağlıdır.';
+
+  @override
+  String get creationFirstFrameOnly => 'Bu model bir ilk kareyi destekler.';
+
+  @override
+  String get creationImageModels => 'Görsel modelleri';
+
+  @override
+  String get creationVideoModels => 'Video modelleri';
+
+  @override
+  String get creationPlayVideo => 'Videoyu oynat';
+
+  @override
+  String get creationPauseVideo => 'Videoyu duraklat';
+
+  @override
+  String get creationMuteVideo => 'Sessize al';
+
+  @override
+  String get creationUnmuteVideo => 'Sesi aç';
+
+  @override
+  String get creationOpenVideo => 'Sistem oynatıcısında aç';
+
+  @override
+  String get creationFullScreen => 'Tam ekran';
+
+  @override
+  String get creationExitFullScreen => 'Tam ekrandan çık';
+
+  @override
+  String get creationSaveVideo => 'Videoyu kaydet';
+
+  @override
+  String get creationParameters => 'Oluşturma seçenekleri';
+
+  @override
+  String get creationAuto => 'Otomatik';
+
+  @override
+  String get creationGenerate => 'Oluştur';
+
+  @override
+  String get creationWaitingImage => 'Görsel oluşturuluyor';
+
+  @override
+  String get creationWaitingVideo => 'Video hazırlanıyor';
+
+  @override
+  String get creationDownloading => 'İndiriliyor';
+
+  @override
+  String get creationFailed => 'Oluşturma başarısız';
+
+  @override
+  String get creationInterrupted => 'Uygulama kapanırken oluşturma kesildi';
+
+  @override
+  String get creationCancelled => 'İptal edildi';
+
+  @override
+  String get creationPartial => 'Bazı sonuçlar kaydedilemedi';
+
+  @override
+  String get creationRetry => 'Tekrar dene';
+
+  @override
+  String get creationCopyPrompt => 'İstemi kopyala';
+
+  @override
+  String get creationReuseSettings => 'Girdileri yeniden kullan';
+
+  @override
+  String creationReuseSkippedReferences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count referans görseli taslağa eklenemedi.',
+      one: 'Bir referans görseli taslağa eklenemedi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get creationSaveImage => 'Görseli kaydet';
+
+  @override
+  String get creationCopyImage => 'Görseli kopyala';
+
+  @override
+  String get creationShare => 'Paylaş';
+
+  @override
+  String get creationReferenceImagesLabel => 'Referans görselleri';
+
+  @override
+  String get creationReferenceDeleted => 'Bu referans görsel silindi';
+
+  @override
+  String get creationOriginalDeleted => 'Görsel Oluşturma\'dan silindi';
+
+  @override
+  String get creationMaskLabel => 'Maske';
+
+  @override
+  String get creationDeleteItem => 'Oluşturmayı sil';
+
+  @override
+  String get creationDeleteItemBody =>
+      'Bu eser silinsin mi? Sohbetlerde ve referans listelerinde bağlantılı görseller de kullanılamaz hale gelecek.';
+
+  @override
+  String get creationActionFailed => 'İşlem tamamlanamadı';
+
+  @override
+  String get creationOptionSaved => 'Kaydedildi';
+
+  @override
+  String get creationOptionCopied => 'Kopyalandı';
+
+  @override
+  String get backupScopeCreations => 'Oluşturmalar';
+
+  @override
+  String creationQueuePosition(int count) {
+    return 'Sırada · önünde $count görev var';
+  }
+
+  @override
+  String creationImagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count görsel',
+      one: '1 görsel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String creationGenerationCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count üretim',
+      one: '1 üretim',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String creationWorksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count oluşturma',
+      one: '1 oluşturma',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String creationTopicCount(int count) {
+    return 'Konular $count';
+  }
+
+  @override
+  String get creationMoreOptions => 'Diğer seçenekler';
+
+  @override
+  String get creationImageSize => 'Görsel boyutu';
+
+  @override
+  String get creationCustomImageSize => 'Özel boyut';
+
+  @override
+  String get creationCustomImageSizeHint =>
+      'Genişlik × yükseklik, ör. 1536×864';
+
+  @override
+  String get creationInvalidImageSize =>
+      'Her kenar için 16\'nın katlarını kullanın, kenar başına en fazla 3840 px ve toplamda 8.294.400 piksel. Oran 1:3 ile 3:1 arasında olmalıdır. Sabit görseller en az 655.360 piksele ihtiyaç duyar.';
+
+  @override
+  String get creationExtraHighQuality => 'Ekstra yüksek';
+
+  @override
+  String get creationMaxQuality => 'Maksimum';
+
+  @override
+  String get creationOutputCompression => 'Çıktı sıkıştırma';
+
+  @override
+  String get creationGifFrameCount => 'GIF kare sayısı';
+
+  @override
+  String get creationGifFrameDuration => 'Kare süresi (ms)';
+
+  @override
+  String get creationImageModeration => 'Denetim düzeyi';
+
+  @override
+  String get creationGoogleSearch => 'Google Arama';
+
+  @override
+  String get creationImageResponse => 'Yanıt içeriği';
+
+  @override
+  String get creationImagesOnly => 'Yalnızca görseller';
+
+  @override
+  String get creationImagesAndText => 'Görseller ve metin';
+
+  @override
+  String get creationQuality => 'Kalite';
+
+  @override
+  String get creationLowQuality => 'Düşük';
+
+  @override
+  String get creationMediumQuality => 'Orta';
+
+  @override
+  String get creationHighQuality => 'Yüksek';
+
+  @override
+  String get creationNegativePrompt => 'Negatif istem';
+
+  @override
+  String get creationSeed => 'Tohum';
+
+  @override
+  String get creationTransparentBackground => 'Şeffaf arka plan';
+
+  @override
+  String get creationOutputFormat => 'Çıktı formatı';
+
+  @override
+  String get creationExtraJson => 'Ek parametreler (JSON)';
+
+  @override
+  String get creationExtraJsonHint =>
+      'Bu değerler her istekle birlikte gönderilir. Diğer seçenekler bölümünde geçici olarak değiştirebilirsiniz.';
+
+  @override
+  String get creationModelKnown =>
+      'Varsayılanlar Nova’nın yerleşik model verilerinden gelir. Değişiklikler yalnızca bu modeli etkiler.';
+
+  @override
+  String get creationModelUnknown =>
+      'Nova yaygın parametreleri doldurdu. Sağlayıcınızın belgelerine göre bunları düzenleyebilirsiniz.';
+
+  @override
+  String get creationMaxPerRequest => 'İstek başına en fazla';
+
+  @override
+  String get creationMaxPerRequestHelp =>
+      'Daha büyük gruplar birden çok isteğe bölünür ve tek bir grupta tutulur.';
+
+  @override
+  String get creationReferenceLimit => 'Referans görseller';
+
+  @override
+  String get creationReferenceLimitHelp =>
+      'Bu model için referans görselleri ve düzenlemeyi gizlemek üzere sıfıra ayarlayın.';
+
+  @override
+  String get creationRatioHelp =>
+      'Oluştur bölümünde kullanılabilir oranları seçin. Otomatik, modelin karar vermesini sağlar.';
+
+  @override
+  String get creationMediaOther => 'Diğer seçenekler';
+
+  @override
+  String get creationEnableOptionHelp =>
+      'Bu kontrolü Diğer seçenekler bölümünde göster.';
+
+  @override
+  String get creationImageTypeHelp =>
+      'Görsel modelleri Oluştur bölümünde ve Görsel Oluşturma aracında görünür.';
+
+  @override
+  String get creationVideoTypeHelp =>
+      'Video modelleri Oluştur bölümünde görünür.';
+
+  @override
+  String get creationFalKeyHint =>
+      'fal.ai › Dashboard › API Keys bölümünde bir anahtar oluşturun';
+
+  @override
+  String get creationFalCatalogHint =>
+      'fal’ın canlı kataloğuna göz atmak için Getir’i kullanın veya uç nokta kimliğiyle model eklemek için + simgesini kullanın.';
+
+  @override
+  String falUnsupportedInput(String field) {
+    return 'Bu model, Creation\'ın sağlayamadığı $field alanını gerektiriyor.';
+  }
+
+  @override
+  String get falUnsupportedOutput =>
+      'Bu model, Creation\'ın kaydedebileceği bir görsel veya video döndürmüyor.';
+
+  @override
+  String get falAdditionalSettings => 'Ek Ayarlar';
+
+  @override
+  String get falRefreshAdditionalSettings => 'Model ayarlarını yenile';
+
+  @override
+  String get falNoPublishedSettings => 'fal bu uç nokta için ayar yayımlamadı.';
+
+  @override
+  String get falNoAdditionalSettings => 'Bu modelin ek ayarı yok.';
+
+  @override
+  String get falCopyDraftId => 'Taslak kimliğini kopyala';
+
+  @override
+  String get falOptionalPrompt => 'İstem (isteğe bağlı)';
+
+  @override
+  String get falWatermark => 'Filigran';
+
+  @override
+  String get falSyncMode => 'Senkron Modu';
+
+  @override
+  String get falSafetyChecker => 'Güvenlik Denetleyicisini Etkinleştir';
+
+  @override
+  String get falCheckingModel => 'Model kontrol ediliyor…';
+
+  @override
+  String get falInvalidEndpointId =>
+      'Bir fal uç noktası ID\'si girin, örneğin fal-ai/flux/dev.';
+
+  @override
+  String get creationOptionalTitle => 'Bu çalışmayı adlandırın (isteğe bağlı)';
+
+  @override
+  String get falCatalogMore => 'Daha fazla model yükle';
+
+  @override
+  String get falCatalogNoMatch => 'Eşleşen görsel veya video modeli yok';
+
+  @override
+  String falCatalogLoadFailed(String error) {
+    return 'fal model verileri yüklenemedi ($error)';
+  }
+
+  @override
+  String get creationFalModelId => 'model ID';
+
+  @override
+  String get creationSelectPlatformImage => 'Görsel seç';
+
+  @override
+  String get creationPlatformOptions => 'Modele özgü seçenekler';
+
+  @override
+  String get creationParameterRequired => 'Gerekli';
+
+  @override
+  String get creationBackground => 'Arka plan';
+
+  @override
+  String get creationOpaqueBackground => 'Opak';
+
+  @override
+  String get creationTransparentOption => 'Şeffaf';
+
+  @override
+  String get creationChatModelBadge => 'Sohbet modeli';
+
+  @override
+  String get creationCommonOptions => 'Genel seçenekler';
+
+  @override
+  String get creationNoCommonOptions => 'Bu modelin genel seçeneği yok.';
+
+  @override
+  String get creationGallery => 'Tüm oluşturmalar';
+
+  @override
+  String get creationFilterAll => 'Tümü';
+
+  @override
+  String get creationFilterImages => 'Görseller';
+
+  @override
+  String get creationFilterVideos => 'Videolar';
+
+  @override
+  String get creationFilterFavorites => 'Favoriler';
+
+  @override
+  String get creationSearchGallery => 'İstem veya konu ara';
+
+  @override
+  String get creationGalleryEmpty => 'Henüz oluşturma yok';
+
+  @override
+  String get creationFavoritesEmpty => 'Henüz favori yok';
+
+  @override
+  String get creationGalleryNoResults => 'Eşleşen oluşturma yok';
+
+  @override
+  String get creationShowInTopic => 'Konuda göster';
+
+  @override
+  String get creationFavorite => 'Favorilere ekle';
+
+  @override
+  String get creationUnfavorite => 'Favorilerden çıkar';
+
+  @override
+  String get creationFavorited => 'Favorilere eklendi';
+
+  @override
+  String get creationUnfavorited => 'Favorilerden çıkarıldı';
+
+  @override
+  String get creationTopicDisplay => 'Konu görünümü';
+
+  @override
+  String get creationCoversAndTitles => 'Kapaklar ve başlıklar';
+
+  @override
+  String get creationCoversOnly => 'Yalnızca kapaklar';
+
+  @override
+  String get creationTopicList => 'Liste';
+
+  @override
+  String get creationAutoTitle => 'Konuları otomatik adlandır';
+
+  @override
+  String get creationAutoTitleHelp =>
+      'İlk istemden yola çıkarak konuyu adlandırmak için başlık özetleme modelini kullan.';
+
+  @override
+  String get creationAutoTitleOffHelp =>
+      'Başlık olarak ilk istemin başlangıcını kullan.';
+
+  @override
+  String get creationCustomCount => 'Özel';
+
+  @override
+  String get creationCustomCountMaximum => 'En fazla 16';
+
+  @override
+  String creationRequestSplit(String model, int limit, int requests) {
+    return '$model istek başına en fazla $limit görsel oluşturur. $requests istek aynı grupta birleştirilecek.';
+  }
+
+  @override
+  String get creationNoModelPlaceholder =>
+      'Önce medya oluşturabilen bir model ekleyin';
+
+  @override
+  String get creationConnectChatGPT => 'ChatGPT\'de oturum aç';
+
+  @override
+  String get creationConnectGrok => 'Grok\'ta oturum aç';
+
+  @override
+  String get creationConfigureFal => 'fal\'ı ayarla';
+
+  @override
+  String get creationOtherProviders => 'Diğer sağlayıcılar';
+
+  @override
+  String get creationChooseReferenceFile => 'Dosya seç…';
+
+  @override
+  String get creationChooseFromLibrary => 'Fotoğraflardan seç';
+
+  @override
+  String get creationTakeReferencePhoto => 'Fotoğraf çek';
+
+  @override
+  String get creationPasteReference => 'Görsel yapıştır';
+
+  @override
+  String get creationRecentImages => 'Son görseller';
+
+  @override
+  String get creationReferenceDrop =>
+      'Referans görselleri eklemek için bırakın';
+
+  @override
+  String get creationLastFrameDrop => 'Son kareyi ayarlamak için bırakın';
+
+  @override
+  String get creationFirstFrameDrop => 'İlk kare olarak ayarlamak için bırakın';
+
+  @override
+  String get creationReferenceDropHint =>
+      'Görselleri doğrudan Oluştur sayfasına da sürükleyebilirsiniz.';
+
+  @override
+  String get creationNoClipboardImage => 'Panoda görsel yok';
+
+  @override
+  String get creationReferenceAdded => 'Referanslara eklendi';
+
+  @override
+  String get creationReferenceAlreadyAdded => 'Zaten referanslarınızda';
+
+  @override
+  String creationReferenceLimitReached(int count) {
+    return 'Bu model en fazla $count referans görseli kabul eder.';
+  }
+
+  @override
+  String creationReferenceUnsupported(String model) {
+    return '$model referans görselleri desteklemiyor';
+  }
+
+  @override
+  String get creationReferenceIgnored =>
+      'Referanslarınız taslakta kalır. Bunları kabul eden bir model kullanabilir.';
+
+  @override
+  String get creationRecentChat => 'Sohbet';
+
+  @override
+  String get creationRecentCreation => 'Oluştur';
+
+  @override
+  String creationReferenceSlotsAvailable(int count) {
+    return '$count tane daha seçebilirsiniz';
+  }
+
+  @override
+  String get creationTapToSelect => 'Seçmek için bir görsele dokunun';
+
+  @override
+  String creationSelectedImages(int count) {
+    return '$count seçildi';
+  }
+
+  @override
+  String creationAddSelected(int count) {
+    return 'Ekle ($count)';
+  }
+
+  @override
+  String get creationRecentEmpty => 'Son görsel yok';
+
+  @override
+  String get creationEditImage => 'Görseli düzenle';
+
+  @override
+  String get creationUseReference => 'Referans olarak kullan';
+
+  @override
+  String get creationEditReference => 'Bu görselle düzenleniyor';
+
+  @override
+  String get creationEditPrompt => 'Ne değişmeli?';
+
+  @override
+  String get creationEditPromptExample =>
+      'Örneğin, plaj arka planı kullan ve kişiyi ve ışığı koru';
+
+  @override
+  String get creationEditOriginalRatio => 'Orijinal oran';
+
+  @override
+  String get creationEditNewGroup => 'Yeni bir grup oluştur';
+
+  @override
+  String get creationEditHelp =>
+      'Düzenleme bu konuda yeni bir grup olarak görünür.';
+
+  @override
+  String get creationEditStarted =>
+      'Düzenleme başladı. Sonuç bu konunun altında görünecek.';
+
+  @override
+  String get creationEditedResult => 'Düzenlenmiş sonuç';
+
+  @override
+  String get creationEditedFrom => 'Şuradan düzenlendi';
+
+  @override
+  String get creationRepeat => 'Tekrar oluştur';
+
+  @override
+  String get creationDeleteBatch => 'Grubu sil';
+
+  @override
+  String creationDeleteBatchBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bu grup ve içindeki $count dosya bu cihazdan silinsin mi?',
+      one: 'Bu grup ve dosyası bu cihazdan silinsin mi?',
+      zero: 'Bu oluşturma kaydı bu cihazdan silinsin mi?',
+    );
+    return '$_temp0 Sohbetlerde ve referans listelerinde bağlantılı görseller de kullanılamaz hale gelecek.';
+  }
+
+  @override
+  String get creationRequestDetails => 'İstek ayrıntıları';
+
+  @override
+  String get creationNoRequestDetails => 'İstek ayrıntısı yok.';
+
+  @override
+  String creationReferenceSummary(int count, int limit) {
+    return 'Referanslar $count / $limit';
+  }
+
+  @override
+  String get creationPrevious => 'Önceki oluşturma';
+
+  @override
+  String get creationNext => 'Sonraki oluşturma';
+
+  @override
+  String get creationWaitingSketch => 'Kompozisyon çiziliyor';
+
+  @override
+  String get creationWaitingDetails => 'Ayrıntılar işleniyor';
+
+  @override
+  String get creationWaitingFinish => 'Görsel tamamlanıyor';
+
+  @override
+  String get creationWaitingVideoMotion => 'Hareket planlanıyor';
+
+  @override
+  String get creationWaitingVideoFrames => 'Kareler oluşturuluyor';
+
+  @override
+  String get creationWaitingVideoFinish => 'Video tamamlanıyor';
+
+  @override
+  String get creationWaitingLong => 'Biraz daha uzun sürüyor';
+
+  @override
+  String get creationSuggestionPoster => 'Minimalist bir konser afişi tasarla';
+
+  @override
+  String get creationSuggestionLandscape => 'Şafakta bir dağ köyü resmet';
+
+  @override
+  String get creationSuggestionProduct =>
+      'Yumuşak gün ışığında seramik bir fincan fotoğrafla';
+
+  @override
+  String get creationSuggestionIllustration =>
+      'Yıldızlı gökyüzü altında bir tilki çiz';
+
+  @override
+  String get creationSuggestionRoom => 'Sıcak ahşaplı bir okuma köşesi çiz';
+
+  @override
+  String get creationSuggestionSticker =>
+      'Eğlenceli bitki çıkartmalarından bir set yap';
+
+  @override
+  String get creationSuggestionMotion =>
+      'Yağmurlu bir bahçeye yavaşça yaklaşan kamera';
+
+  @override
+  String get creationSuggestionOcean => 'Gün batımında sahile vuran dalgalar';
+
+  @override
+  String get creationWaitingDraft => 'İlk taslak oluşturuluyor';
+
+  @override
+  String get creationWaitingScene => 'Sahne hazırlanıyor';
+
+  @override
+  String get creationWaitingVideoRendering => 'Hareket işleniyor';
+
+  @override
+  String get creationWaitingVideoComposite => 'Video birleştiriliyor';
+
+  @override
+  String get creationWaitingNearlyDone => 'Neredeyse bitti';
+
+  @override
+  String creationUseGroupReferences(int count) {
+    return 'Tümünü ($count) referans olarak kullan';
+  }
+
+  @override
+  String get creationDownloadFailed => 'İndirme başarısız oldu';
+
+  @override
+  String get creationAutomaticRetry => 'Otomatik yeniden deneme';
+
+  @override
+  String get creationNoAutomaticRetry => 'Manuel yeniden deneme';
+
+  @override
+  String get creationRetryHistory => 'Yeniden deneme geçmişi';
+
+  @override
+  String get creationLoggedRequest => 'İstek meta verileri';
+
+  @override
+  String get creationLoggedResponse => 'Yanıt meta verileri';
+
+  @override
+  String get creationDefaultImage => 'Görsel oluşturma modeli';
+
+  @override
+  String get creationDefaultImageHelp =>
+      'Oluşturma bölümündeki görseller ve sohbetteki görsel oluşturma aracı için kullanılır.';
+
+  @override
+  String get creationDefaultVideo => 'Video oluşturma modeli';
+
+  @override
+  String get creationDefaultVideoHelp =>
+      'Oluşturma bölümündeki video modunda kullanılır.';
+
+  @override
+  String get creationDefaultEnhance => 'İstem geliştirme modeli';
+
+  @override
+  String get creationDefaultEnhanceHelp =>
+      'Oluşturma bölümündeki istemleri geliştirir. Bu model görsel girişini destekliyorsa referans görseller de gönderilir.';
+
+  @override
+  String creationEnhanceTemplateVariable(String variable) {
+    return 'Geçerli oluşturma istemi için $variable kullanın.';
+  }
+
+  @override
+  String get creationLocalToolTitle => 'Görsel oluşturma';
+
+  @override
+  String get creationLocalToolHelp =>
+      'Bu asistanın sohbette varsayılan görsel oluşturma modelini kullanarak görsel çizmesine veya düzenlemesine izin verin.';
+
+  @override
+  String creationStorageFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dosya',
+      one: '1 dosya',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get creationSelectDefaultImage => 'Varsayılan bir görsel modeli seçin';
+
+  @override
+  String get creationConfigureImageProvider =>
+      'Önce Sağlayıcılar bölümünde bir görsel modeli ekleyin veya etkinleştirin.';
+
+  @override
+  String get displayChatImagesAtToolCall =>
+      'Oluşturulan görselleri araç çağrısında göster';
+
+  @override
+  String get displayChatImageInfo => 'Oluşturulan görsel ayrıntılarını göster';
+
+  @override
+  String get displayChatImageLink => 'Oluşturma bağlantısını göster';
+
+  @override
+  String get creationLocalToolNeedsModel =>
+      'Önce Varsayılan modeller bölümünde bir görsel oluşturma modeli seçin.';
+
+  @override
+  String creationChatSource(String title) {
+    return 'Sohbet · $title';
+  }
+
+  @override
+  String get creationSendToChat => 'Sohbete gönder';
+
+  @override
+  String get creationShowInConversation => 'Sohbette göster';
+
+  @override
+  String get creationShowInCreation => 'Oluşturma bölümünde göster';
+
+  @override
+  String get creationChatCancelled => 'Görsel oluşturma iptal edildi';
+
+  @override
+  String get creationChatRegenerate => 'Yeniden oluştur';
+
+  @override
+  String get creationChatImageUnavailable => 'Görsel kullanılamıyor';
+
+  @override
+  String creationChatResultCaption(int count, String model, String ratio) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count görsel oluşturuldu',
+      one: '1 görsel oluşturuldu',
+    );
+    return '$_temp0 · $model · $ratio';
+  }
+
+  @override
+  String get creationEnhance => 'İstemi geliştir';
+
+  @override
+  String get creationEnhanceLoading => 'İstem yeniden yazılıyor…';
+
+  @override
+  String get creationEnhanceResult => 'Yeniden yazılmış istem';
+
+  @override
+  String get creationEnhanceOriginal => 'Orijinal';
+
+  @override
+  String get creationEnhanceAgain => 'Başka dene';
+
+  @override
+  String get creationEnhanceApply => 'Değiştir';
+
+  @override
+  String get creationEnhanceNeedsModel =>
+      'Varsayılan modeller bölümünden bir istem geliştirme modeli seçin.';
+
+  @override
+  String get creationStorageHint =>
+      'Oluşturma tarafından saklanan görseller, videolar, küçük resimler ve referans görselleri.';
+
+  @override
+  String get creationStorageDate =>
+      'Bu tarihe kadar olan oluşturmaları temizle';
+
+  @override
+  String creationStorageConfirm(String date) {
+    return '$date tarihine kadar tamamlanmış üretimler, görselleri, videoları ve referans kopyalarıyla birlikte silinsin mi? Bu üretimlerden gelen görseller sohbette de görüntülenemeyecek.';
+  }
+
+  @override
+  String creationStorageRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count üretim temizlendi',
+      one: '1 üretim temizlendi',
+      zero: 'Temizlenecek üretim yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get creationStorageClean => 'Tarihe göre temizle';
+
+  @override
+  String get creationDisplayAndGames => 'Görünüm ve bekleme oyunları';
+
+  @override
+  String get creationWaitGame => 'Bekleme oyunu';
+
+  @override
+  String get creationGameRandom => 'Rastgele';
+
+  @override
+  String get creationGameOff => 'Kapalı';
+
+  @override
+  String get creationGameSnake => 'Yılan';
+
+  @override
+  String get creationGameBrick => 'Tuğla Kırma';
+
+  @override
+  String get creationGameSnakeControls =>
+      'Yılan. Yön vermek için ok tuşlarını, W A S D tuşlarını veya kaydırmayı kullanın. Duraklatmak veya devam etmek için Space, çıkmak için Escape tuşuna basın.';
+
+  @override
+  String get creationGameBrickControls =>
+      'Tuğla Kırma. Raketi sürükleyin veya hareket ettirmek için Sol, Sağ, A ya da D tuşlarını basılı tutun. Duraklatmak veya devam etmek için Space, çıkmak için Escape tuşuna basın.';
+
+  @override
+  String creationGameDuringImage(String game) {
+    return 'Görsel oluşturulurken $game oyna';
+  }
+
+  @override
+  String creationGameDuringVideo(String game) {
+    return 'Video oluşturulurken $game oyna';
+  }
+
+  @override
+  String creationGameScore(int score) {
+    return 'Puan $score';
+  }
+
+  @override
+  String creationGamePaused(int score) {
+    return 'Duraklatıldı · $score';
+  }
+
+  @override
+  String creationGameEnded(int score) {
+    return 'Oyun bitti · $score';
+  }
+
+  @override
+  String creationGameCompleted(int score) {
+    return 'Oluşturma hazır · $score';
+  }
+
+  @override
+  String get creationNoSelectableModels => 'Kullanılabilir model yok';
+
+  @override
+  String get creationNoMatchingTopics => 'Eşleşen konu yok';
+
+  @override
+  String creationAllTopicCount(int count) {
+    return 'Tüm konular $count';
+  }
+
+  @override
+  String get creationNoImageModels => 'Henüz görsel oluşturma modeli yok';
+
+  @override
+  String get creationNoVideoModels => 'Henüz video oluşturma modeli yok';
+
+  @override
+  String get creationFrameSources =>
+      'Son görsellerden, dosyalardan veya panodan ekle';
+
+  @override
+  String creationFrameModelFirstOnly(String model) {
+    return '$model yalnızca ilk kareyi destekler';
+  }
+
+  @override
+  String get creationSubscriptionLogin => 'Abonelik';
+
+  @override
+  String creationModelReferenceLimit(int count) {
+    return 'En fazla $count referans';
+  }
+
+  @override
+  String get creationTextOnlyImage => 'Metinden görsel';
+
+  @override
+  String get creationTextOnlyVideo => 'Metinden video';
+
+  @override
+  String get creationCustomCountLabel => 'Özel sayı';
+
+  @override
+  String get creationPaymentHint =>
+      'Sağlayıcı bakiyesini ve bu API anahtarı için harcama limitini kontrol edin.';
+
+  @override
+  String creationFailureCategory(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'network': 'Ağ bağlantısı',
+      'rateLimited': 'İstek sınırı',
+      'server': 'Sağlayıcı hatası',
+      'rejected': 'İstek reddedildi',
+      'login': 'Oturum açmanız gerekiyor',
+      'unavailable': 'Model veya uç nokta kullanılamıyor',
+      'parameters': 'Geçersiz parametreler',
+      'referenceTooLarge': 'Referans çok büyük',
+      'download': 'İndirme başarısız',
+      'paymentRequired': 'Ödeme gerekli',
+      'invalidResponse': 'Geçersiz yanıt',
+      'other': 'Oluşturma hatası',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get creationInterruptedHelp =>
+      'Bu istek tamamlanmadan uygulama kapandı. İstem ve ayarlarınız kaydedildi.';
+
+  @override
+  String get creationCancelledHelp =>
+      'İstem ve ayarlarınız kaydedildi. İstediğiniz zaman yeniden oluşturabilirsiniz.';
+
+  @override
+  String get creationChatImageReady => 'Görsel oluşturuldu';
+
+  @override
+  String get conversationSearchHint => 'Konuları ve mesajları ara';
+
+  @override
+  String get conversationSearchCancel => 'İptal';
+
+  @override
+  String get conversationSearchScopeAll => 'Tüm asistanlar';
+
+  @override
+  String get conversationSearchRecentQueries => 'Son aramalar';
+
+  @override
+  String get conversationSearchClearRecent => 'Temizle';
+
+  @override
+  String get conversationSearchRecentTopics => 'Son konular';
+
+  @override
+  String get conversationSearchTopicsSection => 'Konular';
+
+  @override
+  String get conversationSearchMessagesSection => 'Mesajlar';
+
+  @override
+  String conversationSearchShowAllTopics(int count) {
+    return 'Tüm $count konuyu göster';
+  }
+
+  @override
+  String conversationSearchMoreMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eşleşme daha',
+      one: '1 eşleşme daha',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get conversationSearchCollapse => 'Daralt';
+
+  @override
+  String conversationSearchHiddenMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eşleşme daha gösterilmiyor',
+      one: '1 eşleşme daha gösterilmiyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get conversationSearchRoleUser => 'Sen: ';
+
+  @override
+  String get conversationSearchRoleAssistant => 'Asistan: ';
+
+  @override
+  String get conversationSearchIndexingTitle => 'Mesaj geçmişin dizinleniyor';
+
+  @override
+  String get conversationSearchIndexingBody =>
+      'Bu yalnızca bir kez yapılır. Yazmaya devam edebilir veya ayrılabilirsin; şimdiye kadar dizinlenen mesajlar aşağıda görünür.';
+
+  @override
+  String conversationSearchNoResultsTitle(String query) {
+    return '“$query” için sonuç yok';
+  }
+
+  @override
+  String conversationSearchNoResultsInAssistant(String assistant) {
+    return '$assistant asistanının hiçbir konu başlığında veya mesajında bu ifade geçmiyor.';
+  }
+
+  @override
+  String get conversationSearchNoResultsAnywhere =>
+      'Hiçbir konu başlığında veya mesajda bu ifade geçmiyor.';
+
+  @override
+  String get conversationSearchSearchAll => 'Tüm asistanlarda ara';
+
+  @override
+  String conversationSearchTruncated(int count) {
+    return 'En son eşleşen $count mesaj gösteriliyor. Aramayı daraltmak için kelime ekle.';
+  }
+
+  @override
+  String conversationSearchSummary(int topics, String messages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      topics,
+      locale: localeName,
+      other: '$topics konu',
+      one: '1 konu',
+    );
+    return '$_temp0 · $messages mesaj';
+  }
+
+  @override
+  String get conversationSearchKeySelect => 'Seç';
+
+  @override
+  String get conversationSearchKeyOpen => 'Aç';
+
+  @override
+  String get conversationSearchKeyScope => 'Kapsamı değiştir';
+
+  @override
+  String get conversationSearchKeyClose => 'Kapat';
+
+  @override
+  String get appUpdateSection => 'Yazılım güncellemesi';
+
+  @override
+  String appUpdateAboutVersion(String version, String build, String system) {
+    return 'Sürüm $version ($build) · $system';
+  }
+
+  @override
+  String get appUpdateOther => 'Diğer';
+
+  @override
+  String get appUpdateCheck => 'Güncellemeleri kontrol et';
+
+  @override
+  String get appUpdateChecking => 'Kontrol ediliyor…';
+
+  @override
+  String appUpdateLastCheck(String time) {
+    return 'Son kontrol: $time';
+  }
+
+  @override
+  String get appUpdateLatest => 'Güncel';
+
+  @override
+  String get appUpdateCheckFailed => 'Güncelleme sunucusuna ulaşılamadı';
+
+  @override
+  String appUpdateAvailable(String version) {
+    return '$version mevcut';
+  }
+
+  @override
+  String get appUpdateAuto => 'Güncellemeleri otomatik kontrol et';
+
+  @override
+  String get appUpdateAutoHint =>
+      'Başlangıçta bir kez kontrol et ve yeni sürümleri kenar çubuğunda göster';
+
+  @override
+  String appUpdateNew(String version) {
+    return 'Yeni sürüm $version';
+  }
+
+  @override
+  String appUpdateCurrent(String version) {
+    return 'Mevcut $version';
+  }
+
+  @override
+  String get appUpdateView => 'Görüntüle';
+
+  @override
+  String get appUpdateUpdate => 'Güncelle';
+
+  @override
+  String get appUpdateStoreHint => 'App Store\'dan güncelle';
+
+  @override
+  String get appUpdateReleaseHint => 'Kelivo web sitesinden güncelleyin';
+
+  @override
+  String appUpdateDownloading(String version) {
+    return '$version indiriliyor';
+  }
+
+  @override
+  String get appUpdateProgress => 'İndiriliyor';
+
+  @override
+  String appUpdateRemaining(int seconds) {
+    return 'Yaklaşık $seconds sn kaldı';
+  }
+
+  @override
+  String get appUpdateReady => 'Güncelleme hazır';
+
+  @override
+  String appUpdateRestartHint(String version) {
+    return '$version sürümüne güncellemek için yeniden başlat';
+  }
+
+  @override
+  String appUpdateInstallHint(String version) {
+    return '$version sürümüne güncellemek için yükle';
+  }
+
+  @override
+  String get appUpdateRestart => 'Yeniden başlat';
+
+  @override
+  String get appUpdateInstall => 'Yükle';
+
+  @override
+  String appUpdateManualTitle(String version) {
+    return '$version indirildi';
+  }
+
+  @override
+  String get appUpdateManualHint => 'Manuel yükleme gerekli';
+
+  @override
+  String get appUpdateInterrupted => 'İndirme kesildi';
+
+  @override
+  String appUpdatePartial(String size) {
+    return '$size indirildi · Devam edilebilir';
+  }
+
+  @override
+  String get appUpdateResume => 'Devam et';
+
+  @override
+  String get appUpdateCancelDownload => 'İndirmeyi iptal et';
+
+  @override
+  String get appUpdateSkip => 'Bu sürümü atla';
+
+  @override
+  String get appUpdateLater => 'Daha sonra';
+
+  @override
+  String get appUpdateDownload => 'Güncellemeyi indir';
+
+  @override
+  String get appUpdateDownloadInstall => 'İndir ve yükle';
+
+  @override
+  String get appUpdateStore => 'App Store\'dan güncelle';
+
+  @override
+  String get appUpdateBackground => 'Arka planda devam et';
+
+  @override
+  String get appUpdateDownloaded => 'İndirildi';
+
+  @override
+  String get appUpdateRestartInstall => 'Yeniden başlat ve güncelle';
+
+  @override
+  String appUpdateInterruptedHint(String size) {
+    return 'İndirme durdu. İndirilen $size korunacak, böylece devam edebilirsiniz.';
+  }
+
+  @override
+  String get appUpdateResumeDownload => 'İndirmeye devam et';
+
+  @override
+  String get appUpdateReleaseLink => 'Kelivo web sitesinden indirin';
+
+  @override
+  String get appUpdateManual => 'Otomatik kurulum kullanılamıyor';
+
+  @override
+  String get appUpdateManualMac =>
+      'İndirilen disk imajını açın ve Kelivo\'yu Applications klasörüne sürükleyin.';
+
+  @override
+  String get appUpdateManualDesktop =>
+      'Bu güncellemeyi kurmayı tamamlamak için indirilen paketi açın.';
+
+  @override
+  String get appUpdateOpenPackage => 'Paketi aç';
+
+  @override
+  String appUpdateInstalling(String version) {
+    return '$version yükleniyor';
+  }
+
+  @override
+  String get appUpdateReopen => 'Kelivo otomatik olarak yeniden açılacak';
+
+  @override
+  String get appUpdateAndroidHint =>
+      'Sorulursa Paket yükleyiciyi seçin. Kelivo kurulum sırasında kapanacaktır. Kurulum tamamlandıktan sonra sohbetinize dönmek için Aç\'a dokunun.';
+
+  @override
+  String get appUpdatePermission =>
+      'Kelivo\'nun güncellemeleri yüklemesine izin verin';
+
+  @override
+  String get appUpdatePermissionHint =>
+      'Android, Kelivo\'nun kendi güncellemelerini yüklemesi için “Bilinmeyen uygulamaları yükle” iznini gerektirir.';
+
+  @override
+  String get appUpdatePermissionOpen => 'Ayarları aç';
+
+  @override
+  String get appUpdatePermissionLater => 'Şimdi değil';
+
+  @override
+  String appUpdateBusy(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count yanıt oluşturuluyor',
+      one: 'Bir yanıt oluşturuluyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appUpdateBusyHint =>
+      'Şimdi yeniden başlatmak yanıtları kesintiye uğratır. Kelivo, yanıtlar bitene kadar bekleyip ardından yeniden başlatıp güncelleyebilir.';
+
+  @override
+  String get appUpdateRestartNow => 'Yine de yeniden başlat';
+
+  @override
+  String get appUpdateWait => 'Yanıtlar bitince yeniden başlat';
+
+  @override
+  String get appUpdateWaiting => 'Yanıtların bitmesi bekleniyor';
+
+  @override
+  String appUpdateInstalled(String version) {
+    return '$version sürümüne güncellendi';
+  }
+
+  @override
+  String get appUpdateWhatsNew => 'Nelerin değiştiğini görün';
+
+  @override
+  String appUpdateNotes(String version) {
+    return 'Kelivo $version sürümündeki yenilikler';
+  }
+
+  @override
+  String get appUpdateAllNotes => 'Tam sürümü GitHub\'da görün';
+
+  @override
+  String get appUpdateDone => 'Anladım';
+
+  @override
+  String appUpdateDate(String date) {
+    return '$date tarihinde yayımlandı';
+  }
+
+  @override
+  String get appUpdateOpenFailed =>
+      'Yükleyici veya bağlantı açılamadı. Lütfen tekrar deneyin.';
+
+  @override
+  String get appUpdateInvalidPackage => 'Geçersiz güncelleme paketi';
+
+  @override
+  String get appUpdateInvalidHint =>
+      'Bu paket bu güncelleme için kullanılamadı. Tekrar denemek için yeni bir kopya indirin.';
+
+  @override
+  String get appUpdateDownloadAgain => 'Yeniden indir';
+
+  @override
+  String get appUpdateManualLinux =>
+      'Klasörü açın ve yeni AppImage dosyasını Kelivo\'yu sakladığınız yazılabilir bir konuma taşıyın. Oradan başlatın.';
+
+  @override
+  String get appUpdateOpenFolder => 'Klasörü aç';
+
+  @override
+  String get appUpdateCannotRead => 'Disk görüntüsü açılamadı';
+
+  @override
+  String get appUpdateCannotReadHint =>
+      'İndirilen dosya hâlâ mevcut. Kurulumu yeniden deneyin veya yeni bir kopya indirin.';
+
+  @override
+  String get tokenUsageDisplayTitle => 'Token kullanımı gösterimi';
+
+  @override
+  String get tokenUsageDetails => 'Token kullanım ayrıntıları';
+
+  @override
+  String get tokenUsageTotal => 'Toplam';
+
+  @override
+  String get tokenUsageTotalItem => 'Toplam token';
+
+  @override
+  String get tokenUsageInputOutput => 'Girdi ve çıktı';
+
+  @override
+  String get tokenUsageCacheRate => 'Önbellek isabet oranı';
+
+  @override
+  String tokenUsageCachePercent(String percent) {
+    return 'Önbellek $percent';
+  }
+
+  @override
+  String get tokenUsageSpeed => 'Hız';
+
+  @override
+  String get tokenUsageRequests => 'İstek sayısı';
+
+  @override
+  String get tokenUsageUncached => 'Önbelleksiz';
+
+  @override
+  String get tokenUsageThinking => 'Akıl yürütme';
+
+  @override
+  String get tokenUsageAnswer => 'Yanıt';
+
+  @override
+  String get tokenUsageFirstResponse => 'İlk yanıt';
+
+  @override
+  String get tokenUsageFirstOutput => 'İlk çıktı';
+
+  @override
+  String get tokenUsageLastRequest => 'Son istek';
+
+  @override
+  String get tokenUsageWholeTurn => 'Tüm tur';
+
+  @override
+  String tokenUsageContext(String percent, String window) {
+    return 'Bağlam penceresinin $percent · $window';
+  }
+
+  @override
+  String tokenUsageCacheSavings(String amount) {
+    return 'Önbellek tasarrufu $amount';
+  }
+
+  @override
+  String get tokenUsagePosition => 'Konum';
+
+  @override
+  String get tokenUsageCorner => 'Sağ alt';
+
+  @override
+  String get tokenUsageBelow => 'İşlemlerin altında';
+
+  @override
+  String get tokenUsageCornerHint =>
+      'İşlem düğmeleriyle aynı satırda. Yer daralırsa alt satıra geçer ve sağa hizalı kalır.';
+
+  @override
+  String get tokenUsageBelowHint =>
+      'Her zaman kendi satırında, mesajın başlangıcıyla hizalı.';
+
+  @override
+  String get tokenUsageInlineMobile =>
+      'Mesajların altında göster. Diğer ayrıntılar için etikete dokunun.';
+
+  @override
+  String get tokenUsageInlineDesktop => 'Mesajların altında göster';
+
+  @override
+  String get tokenUsageHoverHint =>
+      'Diğer ayrıntılar için etiketin üzerine gelin.';
+
+  @override
+  String get tokenUsageRequestsHint =>
+      'İstek sayısı yalnızca birden fazla istek içeren yanıtlarda görünür.';
+
+  @override
+  String get tokenUsageMultiRequest => 'Birden fazla istek içeren yanıtlar';
+
+  @override
+  String get tokenUsageShowWholeTurn => 'Tüm tur toplamlarını göster';
+
+  @override
+  String get tokenUsagePreviewMobile =>
+      'Sunucu böylece yinelenenleri algılayabilir.';
+
+  @override
+  String get tokenUsagePreviewDesktop =>
+      'Döngünün dışına taşıyın; böylece üç yeniden deneme de aynı anahtarı paylaşır ve sunucu yinelenenleri algılayabilir.';
 }

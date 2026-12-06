@@ -21,6 +21,7 @@ Future<void> showContextUsagePopover(
   required String conversationId,
   required String draftText,
   ValueChanged<String>? onAttachImage,
+  QuickRefInsert? onQuickRef,
   Future<void> Function()? onOperations,
 }) async {
   final keyContext = anchorKey.currentContext;
@@ -75,6 +76,7 @@ Future<void> showContextUsagePopover(
       context,
       conversationId,
       onAttach: onAttachImage,
+      onQuickRef: onQuickRef,
     );
     return;
   }
@@ -159,8 +161,8 @@ class _ContextUsagePopoverContent extends StatelessWidget {
               const SizedBox(height: 8),
             ],
             _ActionRow(
-              icon: Lucide.Image,
-              label: l10n.imageContextTitle,
+              icon: Lucide.Layers,
+              label: l10n.recallContextTitle,
               description: l10n.imageContextEntryDescription,
               onTap: () => unawaited(onImages()),
             ),

@@ -1,0 +1,158 @@
+{
+  "contextProcessingTitle": {
+    "en": "Context handling",
+    "zh": "上下文处理",
+    "zh_Hans": "上下文处理",
+    "zh_Hant": "上下文處理"
+  },
+  "contextSavingEnable": {
+    "en": "Save context",
+    "zh": "开启上下文节省",
+    "zh_Hans": "开启上下文节省",
+    "zh_Hant": "開啟上下文節省"
+  },
+  "contextSavingEnableDesc": {
+    "en": "Images and tool results stay visible for the current turn only (or for the number of turns you keep), then become marked placeholders. Recall them on demand with Context recall in Local tools (enable it in the assistant settings).",
+    "zh": "图片和工具调用结果仅在当轮显示（或按设定留存指定轮数），随后转换为标记占位符；可通过「本地工具」中的「上下文召回」按需召回（需在助手页面启用）。",
+    "zh_Hans": "图片和工具调用结果仅在当轮显示（或按设定留存指定轮数），随后转换为标记占位符；可通过「本地工具」中的「上下文召回」按需召回（需在助手页面启用）。",
+    "zh_Hant": "圖片和工具呼叫結果僅在當輪顯示（或按設定留存指定輪數），隨後轉換為標記佔位符；可透過「本機工具」中的「上下文召回」按需召回（需在助手頁面啟用）。"
+  },
+  "contextSavingKeepTurns": {
+    "en": "Turns to keep",
+    "zh": "留存轮数",
+    "zh_Hans": "留存轮数",
+    "zh_Hant": "留存輪數"
+  },
+  "contextRecallMaxItems": {
+    "en": "Max items shown",
+    "zh": "最多显示条数",
+    "zh_Hans": "最多显示条数",
+    "zh_Hant": "最多顯示條數"
+  },
+  "contextUnitTurns": {
+    "en": "turns",
+    "zh": "轮",
+    "zh_Hans": "轮",
+    "zh_Hant": "輪"
+  },
+  "contextUnitItems": {
+    "en": "items",
+    "zh": "条",
+    "zh_Hans": "条",
+    "zh_Hant": "條"
+  },
+  "recallContextTitle": {
+    "en": "Recall context",
+    "zh": "召回上下文",
+    "zh_Hans": "召回上下文",
+    "zh_Hant": "召回上下文"
+  },
+  "recallContextDesc": {
+    "en": "Omitted images and tool results are listed here. Pin a row to keep it exposed, or quote it into the input.",
+    "zh": "被省略的图片与工具结果会在这里列出，可置顶或快速引用到输入框。",
+    "zh_Hans": "被省略的图片与工具结果会在这里列出，可置顶或快速引用到输入框。",
+    "zh_Hant": "被省略的圖片與工具結果會在這裡列出，可置頂或快速引用到輸入框。"
+  },
+  "recallContextImages": {
+    "en": "Images",
+    "zh": "图片",
+    "zh_Hans": "图片",
+    "zh_Hant": "圖片"
+  },
+  "recallContextToolResults": {
+    "en": "Tool results",
+    "zh": "工具调用结果",
+    "zh_Hans": "工具调用结果",
+    "zh_Hant": "工具呼叫結果"
+  },
+  "recallContextPin": {
+    "en": "Pin",
+    "zh": "置顶",
+    "zh_Hans": "置顶",
+    "zh_Hant": "置頂"
+  },
+  "recallContextUnpin": {
+    "en": "Unpin",
+    "zh": "取消置顶",
+    "zh_Hans": "取消置顶",
+    "zh_Hant": "取消置頂"
+  },
+  "recallContextQuickRef": {
+    "en": "Quote in input",
+    "zh": "快速引用",
+    "zh_Hans": "快速引用",
+    "zh_Hant": "快速引用"
+  },
+  "recallContextEmpty": {
+    "en": "Nothing to recall yet",
+    "zh": "暂无可召回的内容",
+    "zh_Hans": "暂无可召回的内容",
+    "zh_Hant": "暫無可召回的內容"
+  },
+  "recallContextSavingOffHint": {
+    "en": "Turn on Save context; omitted tool results show up here.",
+    "zh": "开启「上下文节省」后，被省略的工具调用结果会出现在这里。",
+    "zh_Hans": "开启「上下文节省」后，被省略的工具调用结果会出现在这里。",
+    "zh_Hant": "開啟「上下文節省」後，被省略的工具呼叫結果會出現在這裡。"
+  },
+  "recallContextGenerated": {
+    "en": "Generated",
+    "zh": "生图",
+    "zh_Hans": "生图",
+    "zh_Hant": "生圖"
+  },
+  "quickRefLimitReached": {
+    "en": "You have reached the quote limit",
+    "zh": "引用数量已达上限",
+    "zh_Hans": "引用数量已达上限",
+    "zh_Hant": "引用數量已達上限"
+  },
+  "assistantContextSummary": {
+    "en": "Image / tool result summaries",
+    "zh": "图片/工具结果摘要",
+    "zh_Hans": "图片/工具结果摘要",
+    "zh_Hant": "圖片/工具結果摘要"
+  },
+  "assistantContextSummaryDesc": {
+    "en": "When an image or tool result becomes a placeholder, the summary model set in Default model writes a short summary. Without that model, or if it fails, only metadata is kept.",
+    "zh": "图片或工具结果转为占位符时，用「默认模型」中的摘要模型生成简短摘要；未配置或失败时自动降级为元数据。",
+    "zh_Hans": "图片或工具结果转为占位符时，用「默认模型」中的摘要模型生成简短摘要；未配置或失败时自动降级为元数据。",
+    "zh_Hant": "圖片或工具結果轉為佔位符時，用「預設模型」中的摘要模型產生簡短摘要；未設定或失敗時自動降級為中繼資料。"
+  },
+  "assistantContextRecallLimit": {
+    "en": "Recall items",
+    "zh": "召回条数",
+    "zh_Hans": "召回条数",
+    "zh_Hant": "召回條數"
+  },
+  "assistantContextRecallLimitUnset": {
+    "en": "Follow global setting",
+    "zh": "跟随全局设置",
+    "zh_Hans": "跟随全局设置",
+    "zh_Hant": "跟隨全域設定"
+  },
+  "assistantContextRecallLimitInvalid": {
+    "en": "Enter a whole number from 1 to 200",
+    "zh": "请输入 1~200 的整数",
+    "zh_Hans": "请输入 1~200 的整数",
+    "zh_Hant": "請輸入 1~200 的整數"
+  },
+  "backgroundTaskBadge": {
+    "en": "Background task",
+    "zh": "后台任务",
+    "zh_Hans": "后台任务",
+    "zh_Hant": "後台任務"
+  },
+  "backgroundTaskFailedBadge": {
+    "en": "Background task failed",
+    "zh": "后台任务失败",
+    "zh_Hans": "后台任务失败",
+    "zh_Hant": "後台任務失敗"
+  },
+  "memoryLockedSkipped": {
+    "en": "Skipped {n} locked memories",
+    "zh": "已跳过 {n} 条已上锁的记忆",
+    "zh_Hans": "已跳过 {n} 条已上锁的记忆",
+    "zh_Hant": "已跳過 {n} 條已上鎖的記憶"
+  }
+}

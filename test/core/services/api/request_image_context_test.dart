@@ -7,8 +7,10 @@ import 'package:Kelivo/core/utils/multimodal_input_utils.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
 import 'package:Kelivo/core/models/message_part.dart';
 import 'package:Kelivo/core/models/image_context.dart';
+import 'package:Kelivo/core/models/context_recall_store.dart';
 import 'package:Kelivo/core/models/native_compaction.dart';
 import 'package:Kelivo/core/services/api/request_image_context.dart';
+import 'package:Kelivo/core/services/context/context_recall.dart';
 import 'package:Kelivo/core/services/api/chat_api_helpers.dart';
 import 'package:Kelivo/core/services/api/request_history_context.dart';
 import 'package:Kelivo/core/services/api/tool_result_content.dart';
@@ -433,7 +435,7 @@ void main() {
         source: ContextImageSource.user,
         label: 'image',
       );
-      final tools = [ViewImageTool.withHistory()];
+      final tools = [ViewImageTool.withRecall()];
       RequestImageContext context(List<ChatContextImage> images) =>
           RequestImageContext(
             settings: const ImageContextSettings(allowRecall: true),
@@ -1167,6 +1169,58 @@ void main() {
     },
   );
 
+  test('generated vector artwork is recalled as PNG pixels', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final root = await Directory.systemTemp.createTemp('kelivo-recall-svg-');
+    final docs = SandboxPathResolver.docsDir,
+        support = SandboxPathResolver.supportDir;
+    SandboxPathResolver.debugSetDirs(docsDir: root.path);
+    addTearDown(() async {
+      SandboxPathResolver.debugSetDirs(docsDir: docs, supportDir: support);
+      await root.delete(recursive: true);
+    });
+    final dir = await Directory(
+      '${root.path}/generations/batch',
+    ).create(recursive: true);
+    await File('${dir.path}/art.svg').writeAsString(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/></svg>',
+    );
+    const uri = 'kelivo-file:///generations/batch/art.svg';
+    final request = RequestImageContext(
+      settings: const ImageContextSettings(),
+      images: [],
+      targetMessageId: 'answer',
+      ownsCreationImage: (value) async => value == uri,
+    );
+    final handle = request.registerGeneratedImage(
+      const ImagePart(uri: uri, mime: 'image/svg+xml', generationItemId: 'art'),
+    );
+    final restored = request.readImage(handle);
+    await request.run(() async* {
+      final content = await ToolResultContent.read(
+        'view_image',
+        restored.content,
+        metadata: restored.metadata,
+        toolCallId: 'read',
+      );
+      final wire = await request.project({
+        'input': [
+          {
+            'type': 'function_call_output',
+            'call_id': 'read',
+            'output': content.responsesOutput,
+          },
+        ],
+      });
+      final parts = wire['input'][0]['output'] as List;
+      final image = parts.whereType<Map>().singleWhere(
+        (part) => part['type'] == 'input_image',
+      );
+      expect(image['image_url'], startsWith('data:image/png;base64,iVBOR'));
+      yield 0;
+    }).drain<void>();
+  });
+
   test(
     'composer paths reuse image references and leave other media untouched',
     () {
@@ -1200,25 +1254,25 @@ void main() {
       final request = RequestImageContext(
         settings: const ImageContextSettings(allowRecall: true),
         images: items,
+        maxRecallItems: 35,
       );
       request.activeHandles.addAll(items.map((im) => im.handle));
       expect(
-        (jsonDecode(request.readImage('').content)['images'] as List).length,
+        (jsonDecode(request.readImage('').content)['items'] as List).length,
         30,
       );
       expect(jsonDecode(request.readImage('').content)['next_offset'], 30);
       expect(
-        (jsonDecode(request.readImage('', offset: 30).content)['images']
-                as List)
+        (jsonDecode(request.readImage('', offset: 30).content)['items'] as List)
             .length,
         5,
       );
       expect(
         (jsonDecode(
                   request.readImage('', allowedMessages: {'m1'}).content,
-                )['images']
+                )['items']
                 as List)
-            .single['image_id'],
+            .single['item_id'],
         items[1].handle,
       );
       expect(
@@ -1236,6 +1290,19 @@ void main() {
       );
     },
   );
+
+  test('a recall cap that fits one page leaves no next_offset', () {
+    final items = [for (var i = 0; i < 35; i++) image(i)];
+    final request = RequestImageContext(
+      settings: const ImageContextSettings(allowRecall: true),
+      images: items,
+      maxRecallItems: 20,
+    );
+    request.activeHandles.addAll(items.map((im) => im.handle));
+    final listed = jsonDecode(request.readImage('').content) as Map;
+    expect((listed['items'] as List).length, 20);
+    expect(listed.containsKey('next_offset'), isFalse);
+  });
 
   test(
     'every native protocol projects the same plan without mutating source, text or signatures',
@@ -1570,4 +1637,170 @@ void main() {
       });
     },
   );
+
+  group('context recall for generated images and tool results', () {
+    ChatMessage generatedMessage({String content = '![](/tmp/one.png)'}) =>
+        ChatMessage(
+          id: 'a1',
+          role: 'assistant',
+          conversationId: 'c',
+          parts: [
+            ToolCallPart(
+              jsonEncode({
+                'id': 'call_img',
+                'name': 'image_generate',
+                'arguments': const <String, dynamic>{},
+                'content': '{"status":"ok"}\n\n$content',
+              }),
+            ),
+            const TextPart('drawn'),
+          ],
+        );
+
+    test('collect indexes generated images only when asked', () {
+      final message = generatedMessage();
+      expect(RequestImageContext.collect([message]), isEmpty);
+      final indexed = RequestImageContext.collect([
+        message,
+      ], indexGenerated: true);
+      expect(indexed, hasLength(1));
+      expect(indexed.single.generated, isTrue);
+      expect(indexed.single.uri, '/tmp/one.png');
+      expect(indexed.single.source, ContextImageSource.tool);
+    });
+
+    test(
+      'assistantRecallEnabled opens recall without the conversation switch',
+      () {
+        final context = RequestImageContext(
+          settings: const ImageContextSettings(),
+          images: [image(0)],
+          assistantRecallEnabled: true,
+        );
+        expect(context.canRecall, isTrue);
+        expect(context.readImage(image(0).handle).metadata, isNotNull);
+
+        final off = RequestImageContext(
+          settings: const ImageContextSettings(),
+          images: [image(0)],
+        );
+        expect(off.canRecall, isFalse);
+      },
+    );
+
+    test('a text-only model recalls tool results but no image bytes', () {
+      final result = ContextToolResult(
+        id: toolResultItemId('a1', 'call_1'),
+        messageId: 'a1',
+        toolCallId: 'call_1',
+        toolName: 'shell',
+        content: 'directory listing',
+        createdAtMillis: 1,
+      );
+      final context = RequestImageContext(
+        settings: const ImageContextSettings(allowRecall: true),
+        images: [image(0)],
+        toolResults: [result],
+        canImageInput: false,
+      );
+      // D5: tool-result recall needs no vision.
+      expect(context.canRecall, isTrue);
+      expect(context.hasRecallableImages, isFalse);
+
+      final items = (jsonDecode(context.readImage('').content)['items'] as List)
+          .cast<Map>();
+      expect(items.map((item) => item['item_id']), [result.id]);
+      expect(items.single['kind'], 'tool_result');
+      expect(context.readImage(result.id).content, 'directory listing');
+
+      final picture = context.readImage(image(0).handle);
+      expect(picture.metadata, isNull);
+      expect(picture.content, contains('accepts no image input'));
+    });
+
+    test('readImage lists images and tool results with one shared limit', () {
+      final results = [
+        ContextToolResult(
+          id: toolResultItemId('a1', 'call_1'),
+          messageId: 'a1',
+          toolCallId: 'call_1',
+          toolName: 'shell',
+          content: 'first output',
+          createdAtMillis: 1,
+        ),
+        ContextToolResult(
+          id: toolResultItemId('a1', 'call_2'),
+          messageId: 'a1',
+          toolCallId: 'call_2',
+          toolName: 'shell',
+          content: 'second output',
+          createdAtMillis: 2,
+        ),
+      ];
+      final store = ContextRecallStore(
+        summaries: {
+          results.first.id: const ContextRecallSummaryEntry(
+            summary: 'First.',
+            kind: ContextRecallKind.toolResult,
+            label: 'shell',
+            createdAtMillis: 1,
+          ),
+        },
+        pinnedToolResults: {results.first.id},
+      );
+      // The image is the newest item, so it keeps its place next to the pin.
+      final recentImage = ChatContextImage(
+        identity: const ContextImageIdentity('m0', 'tool:call0'),
+        uri: pixels,
+        source: ContextImageSource.tool,
+        label: 'image 0',
+        toolCallId: 'call0',
+        createdAtMillis: 3,
+      );
+      final context = RequestImageContext(
+        settings: const ImageContextSettings(allowRecall: true),
+        images: [recentImage],
+        toolResults: results,
+        recallStore: store,
+        maxRecallItems: 2,
+      );
+      final listed = jsonDecode(context.readImage('').content) as Map;
+      final items = (listed['items'] as List).cast<Map>();
+      expect(items, hasLength(2));
+      expect(items.first['item_id'], results.first.id);
+      expect(items.first['kind'], 'tool_result');
+      expect(items.first['summary'], 'First.');
+      expect(items.last['item_id'], recentImage.handle);
+      expect(items.last['kind'], 'image');
+
+      final read = context.readImage(results.last.id);
+      expect(read.content, 'second output');
+
+      // An image without a timestamp ranks as the oldest, so the limit drops it.
+      final undated = RequestImageContext(
+        settings: const ImageContextSettings(allowRecall: true),
+        images: [image(0)],
+        toolResults: results,
+        recallStore: store,
+        maxRecallItems: 2,
+      );
+      expect(
+        (jsonDecode(undated.readImage('').content)['items'] as List).map(
+          (item) => (item as Map)['item_id'],
+        ),
+        [results.first.id, results.last.id],
+      );
+    });
+
+    test('an unknown tool result reports the listing instead of a crash', () {
+      final context = RequestImageContext(
+        settings: const ImageContextSettings(allowRecall: true),
+        images: [image(0)],
+      );
+      expect(
+        context.readImage('tr_0123456789abcdefabcd').content,
+        contains('context_recall'),
+      );
+    });
+  });
 }

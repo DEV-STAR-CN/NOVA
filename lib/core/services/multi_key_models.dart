@@ -87,20 +87,25 @@ Map<String, List<String>> mergeKeyTags(
 /// models" screens: multi-key providers are queried per key and the result is
 /// saved as the provider's model grouping.
 ///
-/// For OpenRouter, the image-only models from its image API are added too.
+/// For OpenRouter, the image-only models from its image API are added too. The
+/// image request starts alongside the chat list so both overlap, and a failing
+/// chat list returns without waiting for it.
 Future<List<ModelSpec>> listModelsAndRecordKeyTags(
   SettingsProvider settings,
   String providerKey,
   ProviderConfig cfg, {
   Future<List<OpenRouterImageModel>> Function(ProviderConfig cfg)? imageModels,
 }) async {
+  final pendingImages = isOpenRouterConfig(cfg)
+      ? _startImageFetch(
+          cfg,
+          imageModels ?? OpenRouterImageCatalog.instance.fetch,
+        )
+      : null;
   final models = await _listModelsAndRecordKeyTags(settings, providerKey, cfg);
-  if (!isOpenRouterConfig(cfg)) return models;
-  return withOpenRouterImageModels(
-    cfg,
-    models,
-    imageModels ?? OpenRouterImageCatalog.instance.fetch,
-  );
+  return pendingImages == null
+      ? models
+      : await _withPendingImageModels(cfg, models, pendingImages);
 }
 
 /// [models] plus OpenRouter's image models not already in it. A failing
@@ -109,10 +114,29 @@ Future<List<ModelSpec>> withOpenRouterImageModels(
   ProviderConfig cfg,
   List<ModelSpec> models,
   Future<List<OpenRouterImageModel>> Function(ProviderConfig cfg) imageModels,
+) => _withPendingImageModels(cfg, models, _startImageFetch(cfg, imageModels));
+
+/// Starts the image list right away. Its error must not surface as unhandled
+/// when the chat list fails first and nobody awaits it.
+Future<List<OpenRouterImageModel>> _startImageFetch(
+  ProviderConfig cfg,
+  Future<List<OpenRouterImageModel>> Function(ProviderConfig cfg) imageModels,
+) {
+  final pending = Future<List<OpenRouterImageModel>>.sync(
+    () => imageModels(cfg),
+  );
+  pending.ignore();
+  return pending;
+}
+
+Future<List<ModelSpec>> _withPendingImageModels(
+  ProviderConfig cfg,
+  List<ModelSpec> models,
+  Future<List<OpenRouterImageModel>> pending,
 ) async {
   final List<OpenRouterImageModel> images;
   try {
-    images = await imageModels(cfg);
+    images = await pending;
   } catch (e) {
     debugPrint('OpenRouter image models not fetched: $e');
     return models;

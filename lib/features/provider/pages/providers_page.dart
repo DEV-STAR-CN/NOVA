@@ -8,6 +8,8 @@ import '../widgets/add_provider_sheet.dart';
 // grid reorder removed in favor of iOS-style list reordering
 import 'package:provider/provider.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/services/image_gen/image_gen_provider_config.dart'
+    show isImageServiceProviderKey;
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/model_catalog/model_catalog_service.dart';
 import '../../../l10n/app_localizations.dart';
@@ -117,6 +119,8 @@ class _ProvidersPageState extends State<ProvidersPage> {
     final baseKeys = {for (final p in base) p.keyName};
     final dynamicItems = <_Provider>[];
     cfgs.forEach((key, cfg) {
+      // Old image-service parameter configs are storage, not providers.
+      if (isImageServiceProviderKey(key)) return;
       if (!baseKeys.contains(key)) {
         dynamicItems.add(
           _Provider(
@@ -505,6 +509,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
     _p('OpenRouter', 'OpenRouter', enabled: true, models: 0),
     _p('KelivoIN', 'KelivoIN', enabled: true, models: 0),
     _p('10dian-API', '10dian-API', enabled: false, models: 0),
+    _p('Sean AI', 'Sean AI', enabled: true, models: 0),
     _p('DeepSeek', 'DeepSeek', enabled: false, models: 0),
     _p(
       l10n.providersPageSiliconFlowName,
@@ -514,6 +519,8 @@ class _ProvidersPageState extends State<ProvidersPage> {
     ),
     _p('AIhubmix', 'AIhubmix', enabled: false, models: 0),
     _p('随想AI中转站', '随想AI中转站', enabled: false, models: 0),
+    _p('Mumu API', 'Mumu API', enabled: false, models: 0),
+    _p('芯云', '芯云', enabled: false, models: 0),
     _p('MaruCode', 'MaruCode', enabled: false, models: 0),
     _p('砂糖酒馆', '砂糖酒馆', enabled: false, models: 0),
     _p('Vercel AI Gateway', 'Vercel', enabled: false, models: 0),
@@ -529,6 +536,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
     // _p(zh ? '阶跃星辰' : 'StepFun', 'StepFun', enabled: false, models: 0),
     // _p('MiniMax', 'MiniMax', enabled: true, models: 0),
     _p(l10n.providersPageByteDanceName, 'ByteDance', enabled: false, models: 0),
+    _p('fal', 'fal', enabled: false, models: 0),
     // _p(zh ? '豆包' : 'Doubao', 'Doubao', enabled: true, models: 0),
     // _p(zh ? '阿里云' : 'Alibaba Cloud', 'Alibaba Cloud', enabled: true, models: 0),
     // _p('Meta', 'Meta', enabled: false, models: 0),

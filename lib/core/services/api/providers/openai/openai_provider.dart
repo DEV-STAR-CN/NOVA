@@ -20,6 +20,7 @@ import '../../../../utils/provider_url.dart';
 import '../../../model_spec/model_spec_resolver.dart';
 import '../../../model_spec/vendor_defaults.dart';
 import '../../builtin_tools.dart';
+import '../../tool_request_policy.dart';
 import '../../chat_api_helpers.dart';
 import '../../response_speed.dart';
 import '../../native_input_attachments.dart';
@@ -130,7 +131,10 @@ Stream<StreamChunk> sendOpenAIStream(
   }
   if (config.useResponseApi != true &&
       BuiltInToolsHelper.isMoonshotProvider(config) &&
-      builtInSearchEnabled) {
+      builtInSearchEnabled &&
+      // Nova: the DEV search replaces the provider's Formula tools, so their
+      // discovery request is not sent either.
+      ToolPolicyAmbient.current.hostedSearchAllowed) {
     try {
       kimiFormulaTools = await KimiFormulaSearch.fetchTools(
         client: client,
@@ -262,7 +266,10 @@ Stream<StreamChunk> sendOpenAIStream(
   );
   request.headers.addAll(headers);
   maybeAddStreamingUsageOptions(body, stream: stream, config: config);
-  if (config.useResponseApi != true) {
+  if (config.useResponseApi != true &&
+      // Nova: a DEV-search generation replaces every hosted search path; the
+      // Kimi Formula tools are provider-side search, so they stay out.
+      ToolPolicyAmbient.current.hostedSearchAllowed) {
     formulaToolNames.addAll(
       KimiFormulaSearch.mergeTools(body, kimiFormulaTools),
     );

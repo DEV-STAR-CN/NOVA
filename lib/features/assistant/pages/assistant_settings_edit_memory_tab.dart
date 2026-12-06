@@ -328,6 +328,8 @@ class _MemoryTabState extends State<_MemoryTab> {
                       )
                     : const SizedBox.shrink(),
               ),
+              _iosDivider(context),
+              _ContextRecallSection(assistant: a),
             ],
           ),
         ),
@@ -1062,6 +1064,92 @@ class _MemoryFullInjectionTypesSection extends StatelessWidget {
       tip: l10n.assistantEditMemoryFullInjectionTypesSubtitle,
       detailText: detail,
       onTap: () => _openPicker(context),
+    );
+  }
+}
+
+/// Assistant-level summary of omitted items and the recall list size; both
+/// work without the memory switch.
+class _ContextRecallSection extends StatelessWidget {
+  const _ContextRecallSection({required this.assistant});
+
+  final Assistant assistant;
+
+  Future<void> _applyLimit(BuildContext context, int? limit) async {
+    await context.read<AssistantProvider>().updateAssistant(
+      assistant.copyWith(
+        contextRecallLimit: limit,
+        clearContextRecallLimit: limit == null,
+      ),
+    );
+  }
+
+  Future<void> _editLimit(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final input = await _showMemoryTextSheet(
+      context,
+      title: l10n.assistantContextRecallLimit,
+      label: l10n.assistantContextRecallLimit,
+      hintText: l10n.assistantContextRecallLimitUnset,
+      initialValue: assistant.contextRecallLimit?.toString() ?? '',
+      minLines: 1,
+      maxLines: 1,
+      keyboardType: TextInputType.number,
+      allowEmpty: true,
+    );
+    if (input == null || !context.mounted) return;
+    final trimmed = input.trim();
+    // Empty clears the override so the global maximum applies again.
+    if (trimmed.isEmpty) {
+      await _applyLimit(context, null);
+      return;
+    }
+    final parsed = int.tryParse(trimmed);
+    if (parsed == null ||
+        parsed < Assistant.minContextRecallLimit ||
+        parsed > Assistant.maxContextRecallLimit) {
+      if (context.mounted) {
+        showAppSnackBar(
+          context,
+          message: l10n.assistantContextRecallLimitInvalid,
+          type: NotificationType.error,
+        );
+      }
+      return;
+    }
+    await _applyLimit(context, parsed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final limit = assistant.contextRecallLimit;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _iosSwitchRow(
+          context,
+          icon: Lucide.TextSearch,
+          label: l10n.assistantContextSummary,
+          tip: l10n.assistantContextSummaryDesc,
+          value: assistant.contextSummaryEnabled,
+          onChanged: (v) async {
+            await context.read<AssistantProvider>().updateAssistant(
+              assistant.copyWith(contextSummaryEnabled: v),
+            );
+          },
+        ),
+        _iosDivider(context),
+        _iosNavRow(
+          context,
+          icon: Lucide.ListOrdered,
+          label: l10n.assistantContextRecallLimit,
+          detailText: limit == null
+              ? l10n.assistantContextRecallLimitUnset
+              : '$limit',
+          onTap: () => _editLimit(context),
+        ),
+      ],
     );
   }
 }

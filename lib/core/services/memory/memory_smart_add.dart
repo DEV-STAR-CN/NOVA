@@ -568,9 +568,14 @@ class MemorySmartAdd {
       newInfo: item.content,
     );
     final candidateIds = {for (final e in candidates) e.id};
+    // Locked entries never accept merged or replaced content; the decision
+    // degrades to NEW instead of rewriting them.
     final mergeableIds = {
       for (final e in candidates)
-        if (e.scope == item.scope && e.assistantId == item.assistantId) e.id,
+        if (e.scope == item.scope &&
+            e.assistantId == item.assistantId &&
+            !e.locked)
+          e.id,
     };
 
     SmartAddDecision decision;
@@ -765,7 +770,10 @@ class MemorySmartAdd {
       final candidateIds = {for (final e in perItemCandidates[i]) e.id};
       final mergeableIds = {
         for (final e in perItemCandidates[i])
-          if (e.scope == item.scope && e.assistantId == item.assistantId) e.id,
+          if (e.scope == item.scope &&
+              e.assistantId == item.assistantId &&
+              !e.locked)
+            e.id,
       };
       // Also allow relatedIds / targetId from the union for batched mode
       // (entriesText is the union). §12.6: relatedIds not in *candidate set*

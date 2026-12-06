@@ -14,6 +14,18 @@ import '../../../core/services/haptics.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import '../../../shared/widgets/section_card.dart';
+import '../../../shared/widgets/simulated_badge.dart';
+import '../../settings/pages/debug_page.dart';
+
+/// Row of the simulated DEV search source in this sheet.
+@visibleForTesting
+const searchSettingsDevSearchRowKey = Key('search_settings_dev_search_row');
+
+/// Switch that turns the simulated DEV search source on or off.
+@visibleForTesting
+const searchSettingsDevSearchSwitchKey = Key(
+  'search_settings_dev_search_switch',
+);
 
 /// [chatModelProviderKey]/[chatModelId] carry the model the chat actually
 /// sends with, resolved by the caller (conversation override -> assistant ->
@@ -157,6 +169,10 @@ class _SearchSettingsSheet extends StatelessWidget {
           enabled: false,
         );
       }
+      if (value) {
+        // Turning ordinary search on takes the selection back from DEV.
+        await settingsNotifier.setDevSearchSelected(false);
+      }
       await assistantNotifier.setSearchEnabledForCurrentAssistant(value);
     }
 
@@ -219,6 +235,7 @@ class _SearchSettingsSheet extends StatelessWidget {
                             enabled: v,
                           );
                           if (v) {
+                            await settingsNotifier.setDevSearchSelected(false);
                             await assistantNotifier
                                 .setSearchEnabledForCurrentAssistant(false);
                           }
@@ -261,6 +278,9 @@ class _SearchSettingsSheet extends StatelessWidget {
                                   enabled: v,
                                 );
                                 if (v) {
+                                  await settingsNotifier.setDevSearchSelected(
+                                    false,
+                                  );
                                   await assistantNotifier
                                       .setSearchEnabledForCurrentAssistant(
                                         false,
@@ -415,6 +435,113 @@ class _SearchSettingsSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
+                // DEV search: a simulated source that only exists while the
+                // debug switch is on. Turning it off revokes the entry and
+                // leaves every regular service untouched.
+                if (settings.devSearch.enabled)
+                  Builder(
+                    builder: (context) {
+                      final devSearch = settings.devSearch;
+                      final missingModel = devSearch.validate();
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: IosCardPress(
+                          key: searchSettingsDevSearchRowKey,
+                          borderRadius: BorderRadius.circular(14),
+                          baseColor: sheetTileColor(context),
+                          duration: const Duration(milliseconds: 260),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const DebugPage(),
+                            ),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Lucide.Search, size: 20, color: cs.primary),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            l10n.devToolsSearchEntryTitle,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight:
+                                                  AppFontWeights.emphasis,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        const SimulatedBadge(),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      missingModel != null
+                                          ? l10n.devToolsErrorMissingModel
+                                          : l10n.devToolsSearchEntrySubtitle,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: missingModel != null
+                                            ? cs.error
+                                            : cs.onSurface.withValues(
+                                                alpha: 0.7,
+                                              ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              IosSwitch(
+                                key: searchSettingsDevSearchSwitchKey,
+                                value: settings.devSearchSelected,
+                                onChanged: (value) async {
+                                  Haptics.light();
+                                  if (value) {
+                                    if (cfg != null &&
+                                        providerKey != null &&
+                                        (modelId ?? '').isNotEmpty) {
+                                      await _setBuiltInSearchEnabled(
+                                        settings: settingsNotifier,
+                                        providerCfg: cfg,
+                                        providerKey: providerKey,
+                                        modelId: modelId!,
+                                        enabled: false,
+                                      );
+                                    }
+                                    await assistantNotifier
+                                        .setSearchEnabledForCurrentAssistant(
+                                          false,
+                                        );
+                                    await settingsNotifier.setDevSearchSelected(
+                                      true,
+                                    );
+                                  } else {
+                                    await settingsNotifier.setDevSearchSelected(
+                                      false,
+                                    );
+                                    await setExternalSearchEnabled(true);
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 // Services list (iOS-style rows like learning mode)
                 if (services.isNotEmpty) ...[
                   ...List.generate(services.length, (i) {
@@ -433,6 +560,9 @@ class _SearchSettingsSheet extends StatelessWidget {
                           duration: const Duration(milliseconds: 260),
                           onTap: () async {
                             Haptics.light();
+                            // A normal service takes the selection back from
+                            // the simulated DEV source.
+                            await settingsNotifier.setDevSearchSelected(false);
                             await settingsNotifier.setSearchServiceSelected(i);
                             await setExternalSearchEnabled(true);
                             if (!context.mounted) return;

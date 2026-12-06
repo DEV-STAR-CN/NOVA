@@ -10,6 +10,7 @@ import 'package:Kelivo/core/services/mcp/mcp_tool_service.dart';
 import 'package:Kelivo/core/services/workspace/workspace_tools_service.dart';
 import 'package:Kelivo/core/services/logging/context_logger.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
+import 'package:Kelivo/core/models/tool_policy.dart';
 import 'package:Kelivo/features/home/widgets/conversation_system_prompt_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,10 +98,11 @@ class _Generation extends Fake implements GenerationController {
   @override
   Map<String, dynamic>? buildCustomBody(Assistant? assistant) => null;
   @override
-  McpToolRouteSnapshot captureMcpToolRoutes(
+  Future<McpToolRouteSnapshot> captureMcpToolRoutes(
     Assistant? assistant, {
     String? conversationId,
-  }) => _Routes();
+    bool discoverWorkspaceTools = false,
+  }) async => _Routes();
   @override
   List<Map<String, dynamic>> buildToolDefinitions(
     SettingsProvider settings,
@@ -111,6 +113,7 @@ class _Generation extends Fake implements GenerationController {
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
     String? conversationId,
+    ToolPolicySnapshot? toolPolicy,
   }) => [];
 }
 
@@ -260,7 +263,6 @@ void main() {
           ),
           prepared: prepared,
           userImagePaths: [],
-          allowImagesApiRouting: false,
           providerKey: 'test',
           modelId: 'model',
           assistant: assistant,

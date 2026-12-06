@@ -11,6 +11,7 @@ import 'request_timeout.dart';
 import '../auth/provider_oauth_service.dart';
 import '../auth/codex_turn_state.dart';
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:dio/dio.dart';
 import 'package:http/http.dart' as http;
@@ -19,6 +20,11 @@ import '../../providers/model_provider.dart';
 import '../network/provider_http_client.dart';
 import '../../../utils/unicode_sanitizer.dart';
 import '../../models/model_spec.dart';
+import '../../models/usage_event.dart';
+import '../../utils/model_cost.dart';
+import '../../utils/token_estimator.dart';
+import '../usage/usage_meter.dart';
+import '../usage/usage_recorder.dart';
 import '../../utils/multimodal_input_utils.dart';
 import 'generation/text_generation_result.dart';
 import 'generation/tool_loop_runner.dart';
@@ -29,6 +35,14 @@ import '../../models/auto_retry_options.dart';
 import '../../models/reasoning_request.dart';
 import '../model_override_payload_parser.dart';
 import '../model_spec/model_spec_resolver.dart';
+import '../../models/media_creation.dart' show MediaMode;
+import '../media/adapters/ark_images.dart' show ArkImagesAdapter;
+import '../media/adapters/openai_images.dart' show OpenAiImagesAdapter;
+import '../media/adapters/openrouter_media.dart' show OpenRouterMediaAdapter;
+import '../media/adapters/xai_media.dart' show XaiImageAdapter;
+import '../media/adapters/zai_media.dart' show ZaiImagesAdapter;
+import '../media/media_adapter_resolver.dart';
+import '../media/replicate_models.dart' show ReplicateMediaModel;
 import 'builtin_tools.dart';
 import 'chat_api_helpers.dart';
 import 'provider_request_headers.dart';
@@ -45,6 +59,8 @@ import '../endpoint_latency_service.dart';
 import 'tool_call_cancellation.dart';
 import 'stream/retrying_stream.dart';
 import 'stream/stream_chunk_emit.dart';
+import '../../models/tool_policy.dart';
+import 'tool_request_policy.dart';
 
 export 'chat_api_helpers.dart' show ToolCallHandler;
 export 'generation/text_generation_result.dart';
@@ -124,7 +140,11 @@ class ChatApiService {
       );
       check();
       client = ProviderOAuthService.instance.authenticatedClient(
-        providerHttpClient(config, cancelToken: token, logRequests: false),
+        providerHttpClient(
+          config,
+          cancelToken: token,
+          logMode: HttpLogMode.disabled,
+        ),
         config,
         cancelToken: token,
       );
@@ -169,16 +189,45 @@ class ChatApiService {
   static String normalizeClaudeImageMimeForTest(String mime) =>
       normalizeClaudeImageMime(mime);
 
+  /// Whether a Nova request can use the legacy Images streaming adapter.
   static bool supportsOpenAIImagesApiRouting(
     ProviderConfig config,
     String modelId,
   ) {
-    final kind = ProviderConfig.classify(
-      config.id,
-      explicitType: config.providerType,
+    if (config.kind != ProviderKind.openai ||
+        config.isOAuth ||
+        !shouldUseOpenAIImagesApi(config, modelId)) {
+      return false;
+    }
+    // Nova's explicitly configured image service owns the wire protocol.
+    if (const {
+          'openai',
+          'openrouter',
+        }.contains(config.imageProtocol?.trim().toLowerCase()) ||
+        config.extraEndpoints.any(
+          (e) => e.isImage && e.url.trim().isNotEmpty,
+        ) ||
+        isOpenRouterConfig(config)) {
+      return true;
+    }
+    final adapter = const MediaAdapterResolver().resolve(
+      config,
+      MediaMode.image,
+      modelId: modelId,
     );
-    return kind == ProviderKind.openai &&
-        shouldUseOpenAIImagesApi(config, modelId);
+    return switch (adapter) {
+      OpenAiImagesAdapter() || OpenRouterMediaAdapter() => true,
+      // These providers also accept the existing generation endpoint. Other
+      // adapters can require async polling, a different path or a different body.
+      ArkImagesAdapter(path: 'images/generations') ||
+      XaiImageAdapter() ||
+      ZaiImagesAdapter() => true,
+      // A native queue/prediction provider can have no adapter for this model.
+      null =>
+        !config.isFal &&
+            !ReplicateMediaModel.isHost(Uri.tryParse(config.baseUrl)?.host),
+      _ => false,
+    };
   }
 
   static void cancelRequest(String requestId) {
@@ -383,7 +432,6 @@ class ChatApiService {
     String? requestId,
     String? conversationId,
     String? serviceTier,
-    bool allowImagesApiRouting = true,
     bool ocrActive = false,
     BuiltInToolMode builtInToolMode = BuiltInToolMode.configured,
     bool skipImageParsing = false,
@@ -399,19 +447,14 @@ class ChatApiService {
     String? Function(String assistantText)? onNoToolCallsNudge,
     String Function()? assistantTextOf,
     FutureOr<void> Function(String text)? appendUserNudge,
+    // Nova: the tool policy of this generation (declaration, final request and
+    // execution all read the same snapshot).
+    ToolPolicySnapshot? toolPolicy,
     void Function()? onToolAttemptStart,
+    // Only explicit legacy callers can use the old Images stream.
+    bool allowImagesApiRouting = false,
+    UsageAttribution? attribution,
   }) {
-    // Nova: the endpoint/key retry chain can dispatch several requests, but the
-    // caller only needs to know the reply was actually requested, so report the
-    // first real dispatch once.
-    var dispatched = false;
-    void Function()? reportDispatch = onRequestDispatched == null
-        ? null
-        : () {
-            if (dispatched) return;
-            dispatched = true;
-            onRequestDispatched();
-          };
     bool isOutput(StreamChunk chunk) =>
         chunk is! RetryPending && chunk is! RetryAttemptStart;
     final timeout = _firstOutputTimeoutFor(
@@ -469,11 +512,13 @@ class ChatApiService {
               historyContext: historyContext,
               requestTimeout: requestTimeout,
               abortToken: abort,
-              onRequestDispatched: reportDispatch,
+              onRequestDispatched: onRequestDispatched,
               shouldStopAfterTools: shouldStopAfterTools,
               onNoToolCallsNudge: onNoToolCallsNudge,
               assistantTextOf: assistantTextOf,
               appendUserNudge: appendUserNudge,
+              attribution: attribution,
+              toolPolicy: toolPolicy,
             );
             return abort == null ? events : _cancelOnAbandon(abort, events);
           },
@@ -563,7 +608,7 @@ class ChatApiService {
     String? requestId,
     String? conversationId,
     String? serviceTier,
-    bool allowImagesApiRouting = true,
+    bool allowImagesApiRouting = false,
     bool ocrActive = false,
     BuiltInToolMode builtInToolMode = BuiltInToolMode.configured,
     bool skipImageParsing = false,
@@ -581,13 +626,29 @@ class ChatApiService {
     String? Function(String assistantText)? onNoToolCallsNudge,
     String Function()? assistantTextOf,
     FutureOr<void> Function(String text)? appendUserNudge,
+    ToolPolicySnapshot? toolPolicy,
+    // Who the statistics charge this to. Requests are recorded either way.
+    UsageAttribution? attribution,
   }) async* {
     final sessionToken = CancelToken();
     if (abortToken != null) _bridgeCancel(abortToken, sessionToken);
+    final meter = UsageRecorder.instance.isAttached
+        ? _usageMeter(
+            config,
+            modelId,
+            messages,
+            attribution,
+            tools: textOnly ? null : tools,
+            images: userImagePaths?.length ?? 0,
+          )
+        : null;
+    var usageStatus = UsageStatus.cancelled;
+    var streamFailed = false;
     final toolCancellation = ToolCallCancellation(
       isCancelled: () => sessionToken.isCancelled,
       cancelled: _whenCancelled(sessionToken),
     );
+    final policy = toolPolicy ?? ToolPolicySnapshot.chat;
     final rid = (requestId ?? '').trim();
     if (rid.isNotEmpty) {
       final prev = _activeCancelTokens.remove(rid);
@@ -638,25 +699,36 @@ class ChatApiService {
         config.id,
         explicitType: config.providerType,
       );
-      final useOpenAIImagesApi =
-          !nativeTransport &&
-          imageContext?.omitImages != true &&
-          !textOnly &&
-          kind == ProviderKind.openai &&
-          allowImagesApiRouting &&
-          shouldUseOpenAIImagesApi(config, modelId);
       final useZhipuLayoutParsing =
           !nativeTransport &&
           imageContext?.omitImages != true &&
           !textOnly &&
           shouldUseZhipuLayoutParsing(config, modelId);
+      final useOpenAIImagesApi =
+          !nativeTransport &&
+          imageContext?.omitImages != true &&
+          !textOnly &&
+          !useZhipuLayoutParsing &&
+          kind == ProviderKind.openai &&
+          !config.isOAuth &&
+          allowImagesApiRouting &&
+          shouldUseOpenAIImagesApi(config, modelId);
+      final resolvedSpec = ModelSpecResolver.instance.spec(config, modelId);
+      if (resolvedSpec.type.isMedia &&
+          !useZhipuLayoutParsing &&
+          !(useOpenAIImagesApi &&
+              supportsOpenAIImagesApiRouting(config, modelId))) {
+        throw UnsupportedError(
+          'This image model is only available in Creation.',
+        );
+      }
       final unicodeSafeMessages = _sanitizeMessages(
         historyContext == null
             ? messages
             : RequestHistoryContext.identify(messages),
       );
       final spec = _stripSpecForRequest(
-        spec: ModelSpecResolver.instance.spec(config, modelId),
+        spec: resolvedSpec,
         keepImages:
             !textOnly &&
             (skipImageParsing ||
@@ -676,12 +748,8 @@ class ChatApiService {
           : _filterUserMediaPaths(userImagePaths, spec);
       final toolHandler = textOnly ? null : onToolCall;
 
-      final imageOutput = ModelSpecResolver.instance
-          .spec(config, modelId)
-          .output
-          .contains(Modality.image);
-      final retryNetworkErrors =
-          !useOpenAIImagesApi && !useZhipuLayoutParsing && !imageOutput;
+      final imageOutput = resolvedSpec.output.contains(Modality.image);
+      final retryNetworkErrors = !useZhipuLayoutParsing && !imageOutput;
       final emitRetryUi = options.enabled && options.maxRetries > 0;
       Stream<StreamChunk> retryRound(Stream<StreamChunk> Function() sendRound) {
         return retryingStream<StreamChunk>(
@@ -726,56 +794,83 @@ class ChatApiService {
             : historyContext.run(withImages);
       }
 
-      yield* retryRound(
+      final rounds = retryRound(
         () => inImageContext(
-          () => toolCancellation.runStream(
-            () => _sendOnce(
-              config: config,
-              modelId: modelId,
-              messages: safeMessages,
-              userImagePaths: safeUserImagePaths,
-              reasoning: reasoning,
-              temperature: temperature,
-              topP: topP,
-              maxTokens: maxTokens,
-              tools: textOnly ? null : tools,
-              onToolCall: toolHandler == null
-                  ? null
-                  : (name, args, {toolCallId}) => toolCancellation.run(
-                      () => toolHandler(name, args, toolCallId: toolCallId),
-                    ),
-              extraHeaders: sessionHeaders,
-              extraBody: textOnly ? null : extraBody,
-              serviceTier: textOnly ? null : serviceTier,
-              conversationId: conversationId,
-              stream: stream,
-              builtInSearchOnly: builtInToolMode == BuiltInToolMode.searchOnly,
-              skipImageParsing:
-                  textOnly || skipImageParsing || !parseMarkdownImageLinks,
-              kind: kind,
-              useOpenAIImagesApi: useOpenAIImagesApi,
-              useZhipuLayoutParsing: useZhipuLayoutParsing,
-              sessionToken: sessionToken,
-              onRequestDispatched: onRequestDispatched,
-              codexTurnState: codexTurnState,
-              retryRound: retryRound,
-              shouldStopAfterTools: shouldStopAfterTools,
-              onNoToolCallsNudge: onNoToolCallsNudge,
-              assistantTextOf: assistantTextOf,
-              appendUserNudge: appendUserNudge,
+          () => ToolPolicyAmbient.runStream(
+            policy,
+            () => toolCancellation.runStream(
+              () => _sendOnce(
+                config: config,
+                modelId: modelId,
+                messages: safeMessages,
+                userImagePaths: safeUserImagePaths,
+                reasoning: reasoning,
+                temperature: temperature,
+                topP: topP,
+                maxTokens: maxTokens,
+                tools: textOnly ? null : tools,
+                onToolCall: toolHandler == null
+                    ? null
+                    : (name, args, {toolCallId}) => toolCancellation.run(
+                        () => toolHandler(name, args, toolCallId: toolCallId),
+                      ),
+                extraHeaders: sessionHeaders,
+                extraBody: textOnly ? null : extraBody,
+                serviceTier: textOnly ? null : serviceTier,
+                conversationId: conversationId,
+                stream: stream,
+                builtInSearchOnly: builtInToolMode == BuiltInToolMode.searchOnly,
+                skipImageParsing:
+                    textOnly || skipImageParsing || !parseMarkdownImageLinks,
+                kind: kind,
+                useOpenAIImagesApi: useOpenAIImagesApi,
+                useZhipuLayoutParsing: useZhipuLayoutParsing,
+                sessionToken: sessionToken,
+                onRequestDispatched: meter == null
+                    ? onRequestDispatched
+                    : () {
+                        meter.dispatched();
+                        onRequestDispatched?.call();
+                      },
+                codexTurnState: codexTurnState,
+                retryRound: retryRound,
+                shouldStopAfterTools: shouldStopAfterTools,
+                onNoToolCallsNudge: onNoToolCallsNudge,
+                assistantTextOf: assistantTextOf,
+                appendUserNudge: appendUserNudge,
+              ),
             ),
           ),
         ),
-      ).handleError((Object error, StackTrace stack) {
-        // Errors forwarded by yield* do not enter the surrounding catch.
-        checkRequestTimeout(sessionToken);
-        Error.throwWithStackTrace(error, stack);
-      });
+      );
+      yield* (meter == null
+              ? rounds
+              : rounds.map((chunk) {
+                  meter.add(chunk);
+                  return chunk;
+                }))
+          .handleError((Object error, StackTrace stack) {
+            streamFailed = true;
+            // Errors forwarded by yield* do not enter the surrounding catch.
+            checkRequestTimeout(sessionToken);
+            Error.throwWithStackTrace(error, stack);
+          });
       checkRequestTimeout(sessionToken);
+      if (!streamFailed) usageStatus = UsageStatus.ok;
     } catch (_) {
+      streamFailed = true;
       checkRequestTimeout(sessionToken);
       rethrow;
     } finally {
+      // A cancelled subscription lands here with neither outcome recorded.
+      meter?.finish(
+        // A deadline cancels the token too, but nobody stopped the request.
+        sessionToken.isCancelled && !isRequestTimeout(sessionToken)
+            ? UsageStatus.cancelled
+            : streamFailed
+            ? UsageStatus.error
+            : usageStatus,
+      );
       timeout?.cancel();
       if (rid.isNotEmpty) {
         final cur = _activeCancelTokens[rid];
@@ -784,6 +879,46 @@ class ChatApiService {
         }
       }
     }
+  }
+
+  static UsageMeter _usageMeter(
+    ProviderConfig config,
+    String modelId,
+    List<Map<String, dynamic>> messages,
+    UsageAttribution? attribution, {
+    required List<Map<String, dynamic>>? tools,
+    required int images,
+  }) {
+    return UsageMeter(
+      attribution: attribution ?? const UsageAttribution(UsagePurpose.other),
+      providerId: config.id,
+      modelId: modelId,
+      price: () => resolveUsagePrice(
+        ModelSpecResolver.instance.spec(config, modelId).pricing,
+        claude: config.kind == ProviderKind.claude,
+        priceRate: config.priceRate,
+        topUpRate: config.topUpRate,
+        topUpCurrency: config.topUpCurrency,
+        currency: UsageRecorder.instance.currency,
+      ),
+      estimateInput: () {
+        var tokens = images * estimateImageTokens(config.kind);
+        if (tools != null) tokens += estimateTokens(jsonEncode(tools));
+        for (final message in messages) {
+          final content = message['content'];
+          if (content is String) {
+            tokens += estimateTokens(content);
+          } else if (content is List) {
+            for (final part in content) {
+              final text = part is Map ? part['text'] : null;
+              if (text is String) tokens += estimateTokens(text);
+            }
+          }
+        }
+        return tokens;
+      },
+      emit: UsageRecorder.instance.record,
+    );
   }
 
   static Future<void> _whenCancelled(CancelToken token) async {
@@ -899,6 +1034,8 @@ class ChatApiService {
             modelId,
             messages,
             userImagePaths: userImagePaths,
+            imageContext: RequestImageContext.current,
+            skipImageParsing: skipImageParsing,
             extraHeaders: extraHeaders,
             extraBody: extraBody,
           );
@@ -1075,7 +1212,7 @@ class ChatApiService {
     Map<String, dynamic>? extraBody,
     String? requestId,
     String? conversationId,
-    bool allowImagesApiRouting = true,
+    bool allowImagesApiRouting = false,
     bool ocrActive = false,
     BuiltInToolMode builtInToolMode = BuiltInToolMode.configured,
     bool skipImageParsing = false,
@@ -1085,6 +1222,8 @@ class ChatApiService {
     void Function(RetryPending? pending)? onRetry,
     void Function(Usage update)? onUsage,
     Duration? requestTimeout,
+    ToolPolicySnapshot? toolPolicy,
+    UsageAttribution? attribution,
   }) async {
     final handler = StreamChunkHandler(
       onRetry: onRetry == null ? null : (pending) => onRetry(pending),
@@ -1105,7 +1244,6 @@ class ChatApiService {
       stream: false,
       requestId: requestId,
       conversationId: conversationId,
-      allowImagesApiRouting: allowImagesApiRouting,
       ocrActive: ocrActive,
       builtInToolMode: builtInToolMode,
       skipImageParsing: skipImageParsing,
@@ -1113,6 +1251,9 @@ class ChatApiService {
       textOnly: textOnly,
       retryOverride: retryOverride,
       requestTimeout: requestTimeout,
+      allowImagesApiRouting: allowImagesApiRouting,
+      attribution: attribution,
+      toolPolicy: toolPolicy,
     )) {
       if (chunk is RetryAttemptStart) {
         onRetry?.call(null);
@@ -1134,14 +1275,22 @@ class ChatApiService {
     Map<String, dynamic>? extraBody,
     ReasoningRequest reasoning = ReasoningRequest.auto,
     bool skipImageParsing = false,
+    UsageAttribution? attribution,
+
+    /// Local images attached to the prompt for a vision-capable utility model.
+    List<String>? imagePaths,
   }) async {
     final result = await generateMessage(
+      attribution: attribution,
       config: config,
       modelId: modelId,
       conversationId: conversationId,
       messages: [
         {'role': 'user', 'content': prompt},
       ],
+      userImagePaths: imagePaths == null || imagePaths.isEmpty
+          ? null
+          : imagePaths,
       extraHeaders: extraHeaders,
       extraBody: extraBody,
       reasoning: reasoning,
@@ -1149,7 +1298,7 @@ class ChatApiService {
       // code interpreter.
       builtInToolMode: BuiltInToolMode.searchOnly,
       skipImageParsing: skipImageParsing,
-      allowImagesApiRouting: !skipImageParsing,
+      allowImagesApiRouting: false,
     );
     return result.text;
   }

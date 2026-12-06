@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:Kelivo/core/models/image_context.dart';
+import 'package:Kelivo/core/models/message_part.dart';
+import 'package:Kelivo/core/services/api/tool_result_content.dart';
+import 'package:Kelivo/core/services/context/context_recall.dart';
 import 'package:Kelivo/core/services/api/request_image_context.dart';
 import 'package:Kelivo/core/services/tools/view_image_tool.dart';
 import 'package:Kelivo/core/services/tools/tool_schema_overrides.dart';
@@ -29,10 +32,132 @@ final _image = ChatContextImage(
 );
 
 void main() {
+  test('fresh Creation output does not open history recall', () {
+    final result = ContextToolResult(
+      id: toolResultItemId('previous', 'tool'),
+      messageId: 'previous',
+      toolCallId: 'tool',
+      toolName: 'lookup',
+      content: 'historic result',
+      createdAtMillis: 1,
+    );
+    final context = RequestImageContext(
+      settings: const ImageContextSettings(allowRecall: true),
+      images: [_image],
+      toolResults: [result],
+      targetMessageId: 'reply',
+    );
+    final handle = context.registerGeneratedImage(
+      const ImagePart(
+        uri: 'kelivo-file:///generations/batch/art.png',
+        generationItemId: 'art',
+      ),
+    );
+    final available = {'previous', _image.identity.messageId, 'reply'};
+    final listing = context.readImage(
+      '',
+      allowHistory: false,
+      allowedMessages: available,
+    );
+    expect(
+      (jsonDecode(listing.content)['items'] as List).map(
+        (item) => (item as Map)['item_id'],
+      ),
+      [handle],
+    );
+    expect(
+      context.readImage(result.id, allowHistory: false).content,
+      isNot(contains(result.content)),
+    );
+    expect(
+      context.readImage(_image.handle, allowHistory: false).metadata,
+      isNull,
+    );
+    expect(context.readImage(handle, allowHistory: false).metadata, isNotNull);
+    expect(
+      context
+          .readImage(handle, allowHistory: false, allowedMessages: {'previous'})
+          .metadata,
+      isNull,
+    );
+    expect(context.readImage(result.id).content, result.content);
+  });
+
+  test('path mode retains the workspace viewer snapshot name', () async {
+    Future<ToolResultContent> read(String tool, String status) =>
+        ToolResultContent.read(
+          ViewImageTool.name,
+          'preview',
+          metadata: {
+            'workspace': {'tool': tool, 'status': status},
+            kMcpResultMetadataKey: mcpResultMetadata([_image.uri]),
+          },
+        );
+    final context = RequestImageContext(
+      settings: const ImageContextSettings(),
+      images: [],
+    );
+    await context.runFuture(() async {
+      final success = await read(ViewImageTool.workspaceName, 'ok');
+      expect(success.imageUrls, [context.images.single.reference]);
+      expect(
+        (await read(ViewImageTool.workspaceName, 'error')).imageUrls,
+        isEmpty,
+      );
+      expect((await read('run_command', 'ok')).imageUrls, isEmpty);
+    });
+  });
+
+  test('Nova output stays off the wire until explicitly recalled', () async {
+    final context = RequestImageContext(
+      settings: const ImageContextSettings(allowRecall: true),
+      images: [],
+      targetMessageId: 'reply',
+    );
+    await context.runFuture(() async {
+      final result = await ToolResultContent.read(
+        'image_generate',
+        'receipt\n![](${_image.uri})\n![](/unmanaged/private.png)',
+        toolCallId: 'draw',
+        metadata: {
+          kMcpResultMetadataKey: mcpResultMetadata([_image.uri]),
+        },
+      );
+      final handle = const ContextImageIdentity('reply', 'tool:draw', 0).handle;
+      final other = const ContextImageIdentity('reply', 'tool:draw', 1).handle;
+      expect(result.text, contains(handle));
+      expect(result.text, isNot(contains(_image.uri)));
+      expect(result.text, isNot(contains('/unmanaged/private.png')));
+      expect(result.imageUrls, isEmpty);
+      expect(
+        await context.historyOmissions(),
+        contains(const ContextImageIdentity('reply', 'tool:draw', 0).key),
+      );
+      expect(context.readImage(other).metadata, isNull);
+      final recall = context.readImage(handle);
+      final recalled = await ToolResultContent.read(
+        ViewImageTool.name,
+        recall.content,
+        metadata: recall.metadata,
+        toolCallId: 'read',
+      );
+      final projected = await context.project({
+        'input': [
+          {
+            'type': 'function_call_output',
+            'call_id': 'read',
+            'output': recalled.responsesOutput,
+          },
+        ],
+      });
+      expect(jsonEncode(projected), contains(_image.uri));
+    });
+  });
+
   test(
     'current images need no recall tool; missing history can still be read',
     () async {
-      final viewer = ViewImageTool.withHistory();
+      final viewer = ViewImageTool.withRecall();
       final context = RequestImageContext(
         settings: const ImageContextSettings(allowRecall: true),
         images: [_image],
@@ -76,7 +201,7 @@ void main() {
         contains(_image.handle),
       );
       final listed = jsonDecode(context.readImage('').content) as Map;
-      expect(listed['images'][0]['image_id'], _image.handle);
+      expect(listed['items'][0]['item_id'], _image.handle);
       expect(context.readImage('img_1').metadata, isNull);
       final read = context.readImage(_image.handle);
       final references = context.toolReferences(
@@ -104,11 +229,11 @@ void main() {
       final fileViewer = WorkspaceToolsService.definitions().singleWhere(
         (tool) => tool['function']['name'] == 'view_image',
       );
-      final combined = ViewImageTool.withHistory(fileViewer);
+      final combined = ViewImageTool.withRecall(fileViewer);
       final candidates = ToolSchemaOverrides.apply(
         [combined],
         {
-          'view_image': const ToolSchemaOverride(
+          ViewImageTool.name: const ToolSchemaOverride(
             description: 'Custom image viewer',
           ),
         },
@@ -122,12 +247,12 @@ void main() {
         'tools': candidates,
         'tool_choice': {
           'type': 'function',
-          'function': {'name': 'view_image'},
+          'function': {'name': ViewImageTool.name},
         },
       });
       final viewer = (projected['tools'] as List).single as Map;
       expect(ViewImageTool.supportsFiles(viewer), isTrue);
-      expect(ViewImageTool.supportsHistory(viewer), isFalse);
+      expect(ViewImageTool.supportsRecall(viewer), isFalse);
       expect(viewer['function']['parameters']['required'], ['path']);
       expect(viewer['function']['description'], 'Custom image viewer');
       expect(projected, contains('tool_choice'));
@@ -324,17 +449,17 @@ void main() {
             allowRecall,
           );
           expect(
-            context.readImage('').content.contains('image_id'),
+            context.readImage('').content.contains('item_id'),
             allowRecall,
           );
           expect(
-            context.omittedText(_image.handle).contains('view_image'),
+            context.omittedText(_image.handle).contains('context_recall'),
             allowRecall,
           );
           if (!allowRecall) {
             expect(
               context.readImage('unknown').content,
-              isNot(contains('view_image')),
+              isNot(contains('context_recall')),
             );
           }
         }
@@ -367,7 +492,7 @@ void main() {
         expect(context.readImage(_image.handle).metadata, isNull);
         expect(
           context.omittedText(_image.handle),
-          isNot(contains('view_image')),
+          isNot(contains('context_recall')),
         );
       }
     },

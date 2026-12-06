@@ -4,11 +4,18 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image_lib;
+import 'package:provider/provider.dart';
 
 import 'package:Kelivo/core/models/chat_message.dart';
 import 'package:Kelivo/core/models/message_part.dart';
+import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/features/chat/widgets/message_export_sheet.dart';
+import 'package:Kelivo/features/home/services/background_execution.dart';
+import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/utils/mcp_structured_image.dart';
+
+import '../../../support/business_test_harness.dart';
+import '../../../support/markdown_render_helpers.dart';
 
 Uint8List _solidPng({
   required int width,
@@ -1047,6 +1054,40 @@ void main() {
     );
   });
 
+  test(
+    'Markdown and plain text export each deleted photo as localized text in order',
+    () async {
+      final msg = ChatMessage(
+        role: 'user',
+        conversationId: 'c',
+        parts: const [
+          TextPart('Before'),
+          ImagePart.deleted,
+          ImagePart(uri: 'keep.png'),
+          ImagePart(uri: 'imported-missing.png', unavailable: true),
+          ImagePart.deleted,
+          TextPart('After'),
+        ],
+      );
+      for (final markdown in [false, true]) {
+        final exported = await exportMessageBlocksForTesting(
+          msg,
+          showThinkingAndToolCards: false,
+          markdown: markdown,
+          locale: const Locale('zh'),
+        );
+        expect(exported.trim().split('\n\n'), [
+          'Before',
+          '图片已删除',
+          '![image](keep.png)',
+          '![image](imported-missing.png)',
+          '图片已删除',
+          'After',
+        ]);
+      }
+    },
+  );
+
   test('tool export uses Markdown, never the JSON envelope', () async {
     final envelope = encodeLegacyMcpToolResultEnvelope(
       text: 'caption',
@@ -1070,5 +1111,47 @@ void main() {
     expect(exported, contains('[shot]'));
     expect(exported, contains('caption'));
     expect(exported, contains('![]('));
+  });
+
+  testWidgets('exported background notice keeps only the short label', (
+    tester,
+  ) async {
+    final notice = BackgroundExecutionPolicy.noticeMessage(
+      toolName: 'web_fetch',
+      isError: false,
+      content: 'the whole fetched page',
+      recallId: 'tr_abc',
+    );
+    final message = ChatMessage(
+      id: 'notice-export',
+      role: 'user',
+      conversationId: 'c1',
+      content: notice,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) =>
+            AssistantProvider(preferences: createBusinessTestPreferences()),
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: buildExportedMessageCardForTesting(
+              message,
+              conversationBubble: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Background task complete · web_fetch'), findsOneWidget);
+    expect(renderedParagraphsWith('Status: success'), isEmpty);
+    expect(renderedParagraphsWith('Preview: the whole fetched page'), isEmpty);
+    expect(renderedParagraphsWith('Recall: call context_recall'), isEmpty);
+    expect(find.text('—'), findsNothing);
   });
 }

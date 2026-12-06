@@ -17,21 +17,31 @@ extension ChatImageContextRepository on ChatDatabaseRepository {
       operations.where((op) => !op.isCompression).toList(),
     ).where((m) => allowed.contains(m.id)).toList();
     final byId = <String, List<MessagePart>>{};
+    final timestamps = <String, DateTime>{};
     for (var start = 0; start < selected.length; start += 400) {
       final ids = selected.skip(start).take(400).map((m) => m.id).toList();
       final placeholders = List.filled(ids.length, '?').join(',');
       final rows = await _db
           .customSelect(
-            "SELECT revision_id,ordinal,kind,payload FROM message_part_rows WHERE revision_id IN ($placeholders) "
+            "SELECT revision_id,ordinal,kind,payload,m.timestamp "
+            "FROM message_part_rows p JOIN message_rows m ON m.id=p.revision_id WHERE revision_id IN ($placeholders) "
             "AND (kind IN ('image','file') OR (kind='text' AND revision_id IN ("
             "SELECT revision_id FROM message_part_rows WHERE revision_id IN ($placeholders) AND kind='text' AND instr(payload,'![')>0)) "
             "OR (kind='tool_call' AND CASE WHEN json_valid(payload) THEN "
-            r"json_array_length(json_extract(payload,'$.metadata.mcpResult.imageUris')) ELSE 0 END > 0)) ORDER BY ordinal",
+            r"json_array_length(json_extract(payload,'$.metadata.mcpResult.imageUris')) ELSE 0 END > 0) "
+            "OR (kind='tool_call' AND CASE WHEN json_valid(payload) THEN "
+            r"json_extract(payload,'$.name')='image_generate' ELSE 0 END)) ORDER BY ordinal",
             variables: [...ids, ...ids].map(Variable<String>.new).toList(),
           )
           .get();
       for (final row in rows) {
         final revision = row.read<String>('revision_id');
+        timestamps.putIfAbsent(
+          revision,
+          () => const MicrosecondDateTimeConverter().fromSql(
+            row.read<int>('timestamp'),
+          ),
+        );
         final ordinal = row.read<int>('ordinal');
         final parts = byId.putIfAbsent(revision, () => []);
         while (parts.length <= ordinal) {
@@ -52,6 +62,7 @@ extension ChatImageContextRepository on ChatDatabaseRepository {
           groupId: message.groupId,
           role: message.role,
           conversationId: id,
+          timestamp: timestamps[message.id],
           parts: byId[message.id] ?? [],
         ),
     ];
@@ -128,6 +139,43 @@ extension ChatImageContextRepository on ChatDatabaseRepository {
     return settings.remap(messages, retainedOrigins: retainedOrigins).toJson();
   }
 
+  Future<ContextRecallStore> readContextRecallStore(String id) async {
+    final row =
+        await (_db.select(_db.extensionEntityRows)..where(
+              (r) =>
+                  r.kind.equals(ContextRecallStore.entityKind) &
+                  r.id.equals(id),
+            ))
+            .getSingleOrNull();
+    return row == null
+        ? const ContextRecallStore()
+        : ContextRecallStore.fromJson(
+            jsonDecode(row.payload) as Map<String, dynamic>,
+          );
+  }
+
+  Future<void> saveContextRecallStore(String id, ContextRecallStore store) =>
+      _db.transaction(() async {
+        if (await (_db.select(
+              _db.conversationRows,
+            )..where((r) => r.id.equals(id))).getSingleOrNull() ==
+            null) {
+          return;
+        }
+        await _db
+            .into(_db.extensionEntityRows)
+            .insertOnConflictUpdate(
+              ExtensionEntityRowsCompanion.insert(
+                kind: ContextRecallStore.entityKind,
+                id: id,
+                ownerId: Value(id),
+                sortOrder: 0,
+                payload: jsonEncode(store.toJson()),
+                updatedAt: DateTime.now(),
+              ),
+            );
+      });
+
   Future<void> _copyImageContext(
     String source,
     String target,
@@ -144,6 +192,9 @@ extension ChatImageContextRepository on ChatDatabaseRepository {
       target,
       settings.remap(messages, retainedOrigins: retainedOrigins),
     );
+    // Summaries travel with the copy; item ids are hashes, so a fork may not
+    // match them and simply starts without the affected entries.
+    await saveContextRecallStore(target, await readContextRecallStore(source));
   }
 
   Future<Set<String>> _remapChatImageSources(

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/memory/memory_prompts.dart';
 import 'package:Kelivo/core/services/search/search_tool_service.dart';
+import 'package:Kelivo/core/services/tools/view_image_tool.dart';
 import 'package:Kelivo/core/services/tools/built_in_tool_catalog.dart';
 import 'package:Kelivo/features/home/services/local_tools_service.dart';
 import 'package:Kelivo/features/settings/pages/tool_schema_settings_page.dart';
@@ -120,7 +121,7 @@ void main() {
     await tester.pump();
 
     expect(find.text(SearchToolService.toolName), findsOneWidget);
-    expect(find.text('view_image'), findsOneWidget);
+    expect(find.text(ViewImageTool.name), findsOneWidget);
     expect(find.byType(IosCardPress), findsWidgets);
     expect(find.byType(Divider), findsNothing);
     expect(find.byType(ListTile), findsNothing);

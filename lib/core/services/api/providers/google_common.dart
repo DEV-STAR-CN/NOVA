@@ -382,12 +382,21 @@ Stream<StreamChunk> sendGoogleStream(
       effective.reasoning.replay != ReasoningReplayPolicy.none;
   final wantsImageOutput = effective.output.contains(Modality.image);
   final lastUserIndex = lastUserInputIndex(messages);
-  // Nova: ratio / resolution picked in the image panel.
+  // Nova: ratio / resolution picked in the image panel, plus the enabled
+  // user-defined parameters (sent as generationConfig siblings, as typed).
+  final imageValues = wantsImageOutput
+      ? ImageGenParams.requestValues(config, modelId)
+      : const <String, Object>{};
   final imageConfig = wantsImageOutput
-      ? ImageGenParams.geminiImageConfig(
-          ImageGenParams.valuesFor(config, modelId),
-        )
+      ? ImageGenParams.geminiImageConfig(imageValues)
       : null;
+  final imageExtraConfig = wantsImageOutput
+      ? ImageGenParams.geminiExtraConfig(imageValues)
+      : const <String, Object>{};
+  // A request carrying the user's own value is never re-sent on a malformed
+  // round: the retry could hide the refusal the user needs to see.
+  final imageUserDefined =
+      wantsImageOutput && ImageGenParams.hasUserDefinedValues(config, modelId);
   // Non-streaming path: use generateContent
   if (!stream) {
     final isVertex = config.vertexAI == true;
@@ -648,6 +657,7 @@ Stream<StreamChunk> sendGoogleStream(
       if (topP != null) 'topP': topP,
       if (wantsImageOutput) 'responseModalities': ['TEXT', 'IMAGE'],
       'imageConfig': ?imageConfig,
+      ...imageExtraConfig,
     };
 
     Map<String, dynamic> baseBody = {
@@ -1185,6 +1195,7 @@ Stream<StreamChunk> sendGoogleStream(
           'maxOutputTokens': resolvedMaxTokens,
         if (wantsImageOutput) 'responseModalities': ['TEXT', 'IMAGE'],
         'imageConfig': ?imageConfig,
+        ...imageExtraConfig,
       };
       final body = <String, dynamic>{
         'contents': convo,
@@ -1376,7 +1387,9 @@ Stream<StreamChunk> sendGoogleStream(
       if (retryMalformedResponse) {
         // This is a transient model-generation failure, so retry the unchanged
         // round once without adding the malformed candidate to conversation.
-        if (malformedResponseRetryCount == 0) {
+        // A user-defined image value is the exception: retrying would hide
+        // what the provider said about it.
+        if (!imageUserDefined && malformedResponseRetryCount == 0) {
           malformedResponseRetryCount++;
           retryMalformed = true;
           return;

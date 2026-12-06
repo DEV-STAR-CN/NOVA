@@ -1,6 +1,8 @@
 import 'request_image_context.dart';
+import '../tools/view_image_tool.dart';
 import '../../../utils/mcp_structured_image.dart';
 import '../mcp/mcp_image_snapshot.dart';
+import '../../utils/tool_result_images.dart';
 
 import 'chat_api_helpers.dart';
 
@@ -20,12 +22,15 @@ class ToolResultContent {
     String? toolCallId,
   }) async {
     final imageContext = RequestImageContext.current;
+    if (isGeneratedImageTool(name)) {
+      return ToolResultContent(
+        imageContext?.novaGenerationReceipt(content, toolCallId) ??
+            stripStandaloneImages(content),
+      );
+    }
     final workspace = metadata?['workspace'];
     if (workspace != null &&
-        (name != 'view_image' ||
-            workspace is! Map ||
-            workspace['tool'] != name ||
-            workspace['status'] != 'ok')) {
+        !ViewImageTool.isWorkspaceSnapshot(name, workspace)) {
       return ToolResultContent(content);
     }
     final imageUris = mcpResultImageUris(readMcpResultMetadata(metadata));

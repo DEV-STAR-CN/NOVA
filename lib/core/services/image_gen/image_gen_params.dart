@@ -3,19 +3,30 @@
 // Which parameters a model takes comes from OpenRouter's image model list
 // (see openrouter_image_catalog.dart) or, elsewhere, from a small built-in
 // table. The values the user picked are stored per provider and model in
-// ProviderConfig.modelOverrides[modelId][overrideKey], so they travel with
-// backups, and every request path (chat now, the image studio later) reads
-// them from the config it is given. Only picked values are sent; the
-// model's custom body rows are applied afterwards and win over them.
+// ProviderConfig.modelOverrides[modelId], so they travel with backups, and
+// every request path (chat now, the image studio later) reads them from the
+// config it is given. Only picked values are sent; the model's custom body
+// rows are applied afterwards and win over them.
+//
+// Next to the picked values a model may carry user-defined parameters
+// (imageCustomParams, sent when enabled) and resolution presets
+// (resolutionPresets, offered in the panel and sent as the protocol's own
+// field, unchanged). Both are shared with Settings → Image services through
+// ImageGenModelConfig, so the chat panel and the image tool behave the same.
 import 'dart:math' as math;
 
+import '../../models/image_param_definition.dart';
+import '../../models/image_param_keys.dart';
 import '../../models/model_spec.dart';
+import '../../models/provider_endpoint.dart';
 import '../../providers/settings_provider.dart';
 import '../api/chat_api_helpers.dart' show apiModelId;
 import '../endpoint_latency_service.dart' show isOpenRouterConfig;
 import '../model_catalog/openrouter_image_catalog.dart';
 import '../model_override_payload_parser.dart';
 import '../model_spec/model_spec_resolver.dart';
+import 'image_gen_provider_config.dart';
+import 'image_gen_service_config.dart';
 
 /// How ratio and resolution are sent to an OpenAI-style relay.
 enum ImageSizeFormat {
@@ -42,13 +53,53 @@ class ImageGenParams {
   ImageGenParams._();
 
   /// Override key holding the picked values (`{name: value}`).
-  static const String overrideKey = 'imageParams';
+  static const String overrideKey = ImageParamKeys.params;
 
   /// Override key holding the [ImageSizeFormat] a relay accepted.
-  static const String sizeFormatKey = 'imageSizeFormat';
+  static const String sizeFormatKey = ImageParamKeys.sizeFormat;
 
   /// Parameters that limit the request rather than being picked.
-  static const String referencesKey = 'input_references';
+  static const String referencesKey = ImageParamKeys.references;
+
+  /// Override key holding the user-defined parameters.
+  static const String customParamsKey = ImageParamKeys.customParams;
+
+  /// Override key holding the resolution presets.
+  static const String resolutionPresetsKey = ImageParamKeys.presets;
+
+  /// Override key holding the raw custom body rows.
+  static const String bodyKey = ImageParamKeys.body;
+
+  /// Field names the request builders generate themselves. A user-defined
+  /// parameter may not use them: it would collide with a generated value.
+  static const Set<String> reservedCustomKeys = {
+    // OpenAI Images / OpenRouter body.
+    'model',
+    'prompt',
+    'size',
+    'aspect_ratio',
+    'resolution',
+    'quality',
+    'background',
+    'n',
+    'output_compression',
+    'output_format',
+    'images',
+    'input_references',
+    // Gemini generateContent body and generationConfig.
+    'contents',
+    'systemInstruction',
+    'tools',
+    'toolConfig',
+    'generationConfig',
+    'responseModalities',
+    'imageConfig',
+    'aspectRatio',
+    'imageSize',
+    'maxOutputTokens',
+    'temperature',
+    'topP',
+  };
 
   /// Saves a learned [ImageSizeFormat]. Set by SettingsProvider at startup;
   /// without it the choice is only kept until the app closes.
@@ -91,8 +142,8 @@ class ImageGenParams {
     return builtInSpecs(apiModelId(cfg, modelId), gemini: target.isGemini);
   }
 
-  /// The parameters the user can pick for [modelId] (the panel's controls).
-  static Map<String, ImageParamSpec> specsFor(
+  /// The model's own controls, without the resolution presets.
+  static Map<String, ImageParamSpec> controlSpecsFor(
     ProviderConfig cfg,
     String modelId,
   ) => {
@@ -100,6 +151,41 @@ class ImageGenParams {
       if (e.key != referencesKey && _controlTypes.contains(e.value.type))
         e.key: e.value,
   };
+
+  /// The parameters the user can pick for [modelId] (the panel's controls).
+  /// Resolution presets add their values to the resolution control, and give
+  /// the control itself to models whose parameters are otherwise unknown.
+  static Map<String, ImageParamSpec> specsFor(
+    ProviderConfig cfg,
+    String modelId,
+  ) {
+    final out = Map<String, ImageParamSpec>.of(controlSpecsFor(cfg, modelId));
+    final presets = resolutionPresetsFor(cfg, modelId);
+    final values = <String>[...?out['resolution']?.values];
+    for (final preset in presets) {
+      if (!values.contains(preset)) values.add(preset);
+    }
+    if (out['resolution'] == null) {
+      // A resolution stored before the model's parameters were known still
+      // applies: it is read back, not guessed.
+      final stored = ModelOverridePayloadParser.modelOverride(
+        cfg.modelOverrides,
+        modelId,
+      )[overrideKey];
+      final resolution = stored is Map
+          ? stored['resolution']?.toString()
+          : null;
+      if (resolution != null &&
+          resolution.trim().isNotEmpty &&
+          !values.contains(resolution)) {
+        values.add(resolution);
+      }
+    }
+    if (values.isNotEmpty) {
+      out['resolution'] = ImageParamSpec(type: 'enum', values: values);
+    }
+    return out;
+  }
 
   /// Most reference images [modelId] accepts, or null when unknown.
   static int? maxReferences(ProviderConfig cfg, String modelId) =>
@@ -119,6 +205,90 @@ class ImageGenParams {
         if (specs[e.key.toString()] case final spec?)
           if (validValue(spec, e.value) case final v?) e.key.toString(): v,
     };
+  }
+
+  /// The user-defined parameters stored for [modelId], enabled or not.
+  static List<ImageCustomParam> customParamsFor(
+    ProviderConfig cfg,
+    String modelId,
+  ) => ImageCustomParam.listFromJson(
+    ModelOverridePayloadParser.modelOverride(
+      cfg.modelOverrides,
+      modelId,
+    )[customParamsKey],
+  );
+
+  /// The resolution values the user added for [modelId], in order.
+  static List<String> resolutionPresetsFor(ProviderConfig cfg, String modelId) {
+    final raw = ModelOverridePayloadParser.modelOverride(
+      cfg.modelOverrides,
+      modelId,
+    )[resolutionPresetsKey];
+    if (raw is! List) return const [];
+    return cleanResolutionPresets([
+      for (final entry in raw)
+        if (entry is String) entry,
+    ]);
+  }
+
+  /// The raw custom body rows stored for [modelId].
+  static List<Map<String, String>> bodyRowsFor(
+    ProviderConfig cfg,
+    String modelId,
+  ) {
+    final raw = ModelOverridePayloadParser.modelOverride(
+      cfg.modelOverrides,
+      modelId,
+    )[bodyKey];
+    if (raw is! List) return const [];
+    return [
+      for (final row in raw)
+        if (row is Map)
+          {
+            'key': '${row['key'] ?? row['name'] ?? ''}',
+            'value': '${row['value'] ?? ''}',
+          },
+    ];
+  }
+
+  /// Everything the panel shows for [modelId].
+  static ImageParamsDraft draftFor(ProviderConfig cfg, String modelId) =>
+      ImageParamsDraft(
+        values: valuesFor(cfg, modelId),
+        customParams: customParamsFor(cfg, modelId),
+        presets: resolutionPresetsFor(cfg, modelId),
+      );
+
+  /// [values] plus the enabled user-defined parameters: what a request sends.
+  static Map<String, Object> requestValues(ProviderConfig cfg, String modelId) {
+    final out = Map<String, Object>.of(valuesFor(cfg, modelId));
+    for (final param in customParamsFor(cfg, modelId)) {
+      final key = param.key.trim();
+      final value = param.sendValue;
+      if (key.isEmpty || value == null) continue;
+      if (reservedCustomKeys.contains(key)) continue;
+      out[key] = value;
+    }
+    return out;
+  }
+
+  /// True when [modelId]'s request carries a value the user typed themselves
+  /// (an enabled custom parameter, or a resolution outside the model's own
+  /// values). Such a refusal must be reported, never silently retried.
+  static bool hasUserDefinedValues(ProviderConfig cfg, String modelId) {
+    if (customParamsFor(
+      cfg,
+      modelId,
+    ).any((p) => p.enabled && p.key.trim().isNotEmpty && p.value != null)) {
+      return true;
+    }
+    final resolution = valuesFor(cfg, modelId)['resolution']?.toString();
+    if (resolution == null) return false;
+    // A preset, or a value read back from older storage, is the user's own:
+    // the model's native list does not contain it.
+    if (resolutionPresetsFor(cfg, modelId).contains(resolution)) return true;
+    final native = controlSpecsFor(cfg, modelId)['resolution'];
+    return native == null || !native.values.contains(resolution);
   }
 
   /// [value] in the form [spec] takes, or null when it does not fit.
@@ -145,15 +315,53 @@ class ImageGenParams {
     ProviderConfig cfg,
     String modelId,
     Map<String, Object> values,
+  ) => _withOverride(cfg, modelId, overrideKey, values.isEmpty ? null : values);
+
+  /// [cfg] with the panel's whole draft stored for [modelId]; the other
+  /// override keys (custom body, type, ...) are kept.
+  static ProviderConfig applyDraft(
+    ProviderConfig cfg,
+    String modelId,
+    ImageParamsDraft draft,
+  ) => _withOverrides(cfg, modelId, {
+    overrideKey: draft.values.isEmpty ? null : draft.values,
+    customParamsKey: draft.customParams.isEmpty
+        ? null
+        : ImageCustomParam.listToJson(draft.customParams),
+    resolutionPresetsKey: draft.presets.isEmpty
+        ? null
+        : cleanResolutionPresets(draft.presets),
+  });
+
+  /// [cfg] with [rows] as the model's raw custom body (empty clears them).
+  static ProviderConfig withBodyRows(
+    ProviderConfig cfg,
+    String modelId,
+    List<Map<String, String>> rows,
+  ) => _withOverride(cfg, modelId, bodyKey, rows.isEmpty ? null : rows);
+
+  static ProviderConfig _withOverride(
+    ProviderConfig cfg,
+    String modelId,
+    String key,
+    Object? value,
+  ) => _withOverrides(cfg, modelId, {key: value});
+
+  static ProviderConfig _withOverrides(
+    ProviderConfig cfg,
+    String modelId,
+    Map<String, Object?> changes,
   ) {
     final overrides = Map<String, dynamic>.from(cfg.modelOverrides);
     final ov = Map<String, dynamic>.from(
       ModelOverridePayloadParser.modelOverride(overrides, modelId),
     );
-    if (values.isEmpty) {
-      ov.remove(overrideKey);
-    } else {
-      ov[overrideKey] = Map<String, Object>.from(values);
+    for (final entry in changes.entries) {
+      if (entry.value == null) {
+        ov.remove(entry.key);
+      } else {
+        ov[entry.key] = entry.value;
+      }
     }
     if (ov.isEmpty) {
       overrides.remove(modelId);
@@ -192,23 +400,12 @@ class ImageGenParams {
     ProviderConfig cfg,
     String modelId,
     ImageSizeFormat format,
-  ) {
-    final overrides = Map<String, dynamic>.from(cfg.modelOverrides);
-    final ov = Map<String, dynamic>.from(
-      ModelOverridePayloadParser.modelOverride(overrides, modelId),
-    );
-    if (format == ImageSizeFormat.size) {
-      ov.remove(sizeFormatKey);
-    } else {
-      ov[sizeFormatKey] = format.name;
-    }
-    if (ov.isEmpty) {
-      overrides.remove(modelId);
-    } else {
-      overrides[modelId] = ov;
-    }
-    return cfg.copyWith(modelOverrides: overrides);
-  }
+  ) => _withOverride(
+    cfg,
+    modelId,
+    sizeFormatKey,
+    format == ImageSizeFormat.size ? null : format.name,
+  );
 
   static String _learnKey(String providerKey, String modelId) =>
       '$providerKey::$modelId';
@@ -216,22 +413,34 @@ class ImageGenParams {
   // ---------------------------------------------------------------------
   // Request fields
 
-  /// Fields for an OpenAI-style images body. With [ImageSizeFormat.size],
-  /// `aspect_ratio` and `resolution` become one `size`; everything else is
-  /// sent under its own name.
+  /// Fields for an OpenAI-style images body. The field depends on the format
+  /// the relay actually takes, never on the value's shape: with
+  /// [ImageSizeFormat.size] a built-in tier becomes `WxH` through [sizeFor],
+  /// and a value the user typed themselves is sent as `size` exactly as
+  /// typed. [resolutionIsPreset] marks a selected preset: it stays raw even
+  /// when its text happens to equal a built-in tier. With
+  /// [ImageSizeFormat.raw] everything is sent under its own name.
   static Map<String, Object> openAIImagesFields(
     Map<String, Object> values,
-    ImageSizeFormat format,
-  ) {
+    ImageSizeFormat format, {
+    bool resolutionIsPreset = false,
+  }) {
     if (format == ImageSizeFormat.raw) return Map.of(values);
     final out = Map<String, Object>.of(values)
       ..remove('aspect_ratio')
       ..remove('resolution');
-    final size = sizeFor(
-      values['aspect_ratio']?.toString(),
-      values['resolution']?.toString(),
-    );
-    if (size != null) out['size'] = size;
+    final ratio = values['aspect_ratio']?.toString();
+    final resolution = values['resolution']?.toString();
+    final String? size;
+    if (resolution == null) {
+      size = sizeFor(ratio, null);
+    } else if (resolutionIsPreset || !_isKnownTier(resolution)) {
+      // The user's own value: sent as typed, never converted.
+      size = resolution;
+    } else {
+      size = sizeFor(ratio, resolution);
+    }
+    if (size != null && size.trim().isNotEmpty) out['size'] = size;
     return out;
   }
 
@@ -251,6 +460,17 @@ class ImageGenParams {
     };
     return config.isEmpty ? null : config;
   }
+
+  /// The user-defined parameters of a Gemini request: `generationConfig`
+  /// siblings, sent as typed. Ratio and resolution are mapped to
+  /// `imageConfig` instead, and generated keys never reach here.
+  static Map<String, Object> geminiExtraConfig(Map<String, Object> values) => {
+    for (final entry in values.entries)
+      if (entry.key != 'aspect_ratio' &&
+          entry.key != 'resolution' &&
+          !reservedCustomKeys.contains(entry.key))
+        entry.key: entry.value,
+  };
 
   /// `WxH` for a ratio and a resolution tier, both optional; null when
   /// neither is given. "auto" stays "auto". Without a tier the short edge is
@@ -275,6 +495,9 @@ class ImageGenParams {
     return '${_round16(width)}x${_round16(height)}';
   }
 
+  static bool _isKnownTier(String resolution) =>
+      _tierPx.containsKey(resolution);
+
   static (double, double)? _ratio(String? ratio) {
     final parts = ratio?.split(':');
     if (parts == null || parts.length != 2) return null;
@@ -298,6 +521,52 @@ class ImageGenParams {
   static const Set<String> _controlTypes = {'enum', 'range', 'boolean'};
 
   // ---------------------------------------------------------------------
+  // Image services
+
+  /// A provider config that sends [service]'s requests, built from the
+  /// model's own parameters. [extraValues] (an agent's call parameters) win
+  /// over the stored ones.
+  static ProviderConfig configForService(
+    ImageGenServiceConfig service, {
+    Map<String, Object> extraValues = const {},
+  }) {
+    final split = service.splitUrl;
+    final model = service.model.trim();
+    final overrides = service.toOverrides();
+    if (extraValues.isNotEmpty) {
+      final stored = overrides[overrideKey];
+      overrides[overrideKey] = <String, Object>{
+        if (stored is Map)
+          for (final entry in stored.entries) entry.key.toString(): entry.value,
+        ...extraValues,
+      };
+    }
+    return ProviderConfig(
+      id: imageServiceProviderKey(service.id),
+      enabled: true,
+      name: service.providerName,
+      apiKey: service.apiKey,
+      baseUrl: split.base,
+      providerType: ProviderKind.openai,
+      extraEndpoints: [
+        ProviderEndpoint(
+          id: 'image',
+          url: split.base,
+          isImage: true,
+          imagePath: split.imagePath,
+        ),
+      ],
+      // Its provider picked the request shape; auto keeps the address guess.
+      imageProtocol: switch (service.protocol) {
+        ImageGenProtocol.auto => null,
+        ImageGenProtocol.openai => 'openai',
+        ImageGenProtocol.openRouter => 'openRouter',
+      },
+      modelOverrides: {model: overrides},
+    );
+  }
+
+  // ---------------------------------------------------------------------
   // Built-in table (models OpenRouter does not describe for us)
 
   /// Parameters of models we know by name. [modelId] is the upstream id;
@@ -313,7 +582,9 @@ class ImageGenParams {
     if (id.startsWith('gpt-image-2')) return _gptImage2;
     if (id.contains('nano-banana')) return _nanoBanana;
     if (id.contains('mai-image')) return _maiImage;
-    if (gemini) return id.contains('2.5') ? _gemini25Image : _nanoBanana;
+    // Gemini image models we do not know by name get the classic ratios, but
+    // no resolution tiers: the values a model takes are not ours to guess.
+    if (gemini) return id.contains('2.5') ? _gemini25Image : _geminiImageRatios;
     return const {};
   }
 
@@ -356,27 +627,26 @@ class ImageGenParams {
     referencesKey: ImageParamSpec(type: 'range', min: 0, max: 16),
   };
 
+  static const _ratiosGemini = [
+    '1:1',
+    '1:4',
+    '1:8',
+    '2:3',
+    '3:2',
+    '3:4',
+    '4:1',
+    '4:3',
+    '4:5',
+    '5:4',
+    '8:1',
+    '9:16',
+    '16:9',
+    '21:9',
+  ];
+
   static const Map<String, ImageParamSpec> _nanoBanana = {
     'resolution': ImageParamSpec(type: 'enum', values: ['1K', '2K', '4K']),
-    'aspect_ratio': ImageParamSpec(
-      type: 'enum',
-      values: [
-        '1:1',
-        '1:4',
-        '1:8',
-        '2:3',
-        '3:2',
-        '3:4',
-        '4:1',
-        '4:3',
-        '4:5',
-        '5:4',
-        '8:1',
-        '9:16',
-        '16:9',
-        '21:9',
-      ],
-    ),
+    'aspect_ratio': ImageParamSpec(type: 'enum', values: _ratiosGemini),
     referencesKey: ImageParamSpec(type: 'range', min: 0, max: 14),
   };
 
@@ -399,6 +669,11 @@ class ImageGenParams {
     ),
   };
 
+  // Gemini image models we do not know: ratios only, no resolution tiers.
+  static const Map<String, ImageParamSpec> _geminiImageRatios = {
+    'aspect_ratio': ImageParamSpec(type: 'enum', values: _ratiosGemini),
+  };
+
   static const Map<String, ImageParamSpec> _maiImage = {
     'aspect_ratio': ImageParamSpec(
       type: 'enum',
@@ -410,4 +685,24 @@ class ImageGenParams {
 
 extension on ImageParamTarget {
   bool get isGemini => this == ImageParamTarget.gemini;
+}
+
+/// The model overrides an image service's model sends.
+extension ImageGenServiceOverrides on ImageGenServiceConfig {
+  Map<String, dynamic> toOverrides() => {
+    'type': 'image',
+    'input': const ['text', 'image'],
+    'output': const ['image'],
+    if (params.isNotEmpty)
+      ImageParamKeys.params: Map<String, Object>.of(params),
+    if (customParams.isNotEmpty)
+      ImageParamKeys.customParams: ImageCustomParam.listToJson(customParams),
+    if (resolutionPresets.isNotEmpty)
+      ImageParamKeys.presets: cleanResolutionPresets(resolutionPresets),
+    if (body.isNotEmpty)
+      ImageParamKeys.body: [
+        for (final row in body) Map<String, String>.of(row),
+      ],
+    if (sizeFormat != null) ImageParamKeys.sizeFormat: sizeFormat,
+  };
 }

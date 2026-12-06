@@ -2,13 +2,17 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:Kelivo/core/models/context_recall_store.dart';
 import 'package:Kelivo/core/models/image_context.dart';
+import 'package:Kelivo/core/models/quote_ref.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/instruction_injection_provider.dart';
 import 'package:Kelivo/core/providers/world_book_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/services/api/request_image_context.dart';
+import 'package:Kelivo/core/services/context/context_recall.dart';
+import 'package:Kelivo/features/chat/controllers/quote_editing_controller.dart';
 import 'package:Kelivo/features/home/services/context_usage_service.dart';
 import 'package:Kelivo/features/chat/widgets/image_context_panel.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
@@ -33,6 +37,8 @@ class _Usage extends ContextUsageService {
   }) : super(chatService: chat);
   final ChatService chat;
   List<ChatContextImage> images;
+  List<ContextToolResult> toolResults = const [];
+  bool savingEnabled = false;
   @override
   Future<RequestImageContext?> imageContextPreview(
     String conversationId,
@@ -40,6 +46,22 @@ class _Usage extends ContextUsageService {
     settings: await chat.imageContextSettings(conversationId),
     images: images,
   )..activeHandles.addAll(images.map((image) => image.handle));
+  @override
+  Future<
+    ({
+      bool savingEnabled,
+      List<ContextToolResult> toolResults,
+      ContextRecallStore store,
+    })
+  >
+  recallToolResults(String conversationId) async {
+    return (
+      savingEnabled: savingEnabled,
+      toolResults: toolResults,
+      store: await chat.contextRecallStore(conversationId),
+    );
+  }
+
   @override
   Future<void> refresh(
     String conversationId, {
@@ -109,6 +131,7 @@ void main() {
   Future<void> openPanel(
     WidgetTester tester, {
     ValueChanged<String>? onAttach,
+    QuickRefInsert? onQuickRef,
   }) async {
     await tester.pumpWidget(
       MultiProvider(
@@ -122,8 +145,12 @@ void main() {
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
-                onPressed: () =>
-                    showImageContextPanel(context, 'chat', onAttach: onAttach),
+                onPressed: () => showImageContextPanel(
+                  context,
+                  'chat',
+                  onAttach: onAttach,
+                  onQuickRef: onQuickRef,
+                ),
                 child: const Text('Open'),
               ),
             ),
@@ -311,7 +338,7 @@ void main() {
   ) async {
     usage.images = [];
     await openPanel(tester);
-    expect(find.text('No images yet'), findsOneWidget);
+    expect(find.text('Nothing to recall yet'), findsOneWidget);
     final recall = imageSwitch('Allow the model to recall images');
     final automatic = imageSwitch('Manage history images automatically');
     expect(tester.widget<IosSwitch>(recall).value, isFalse);
@@ -319,10 +346,143 @@ void main() {
     await settlePanel(tester);
     expect((await chat.imageContextSettings('chat')).allowRecall, isTrue);
     expect(tester.widget<IosSwitch>(automatic).value, isTrue);
-    expect(find.text('No images yet'), findsOneWidget);
+    expect(find.text('Nothing to recall yet'), findsOneWidget);
     await tester.tap(automatic);
     await settlePanel(tester);
     expect((await chat.imageContextSettings('chat')).automatic, isFalse);
     expect(tester.widget<IosSwitch>(recall).value, isTrue);
+  });
+
+  testWidgets('omitted tool results show the saving hint when saving is off', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    usage.images = [];
+    usage.toolResults = [
+      ContextToolResult(
+        id: 'tr_0123456789abcdef0123',
+        messageId: 'm1',
+        toolCallId: 'call-1',
+        toolName: 'web_search',
+        content: 'result body',
+        createdAtMillis: 2000,
+      ),
+    ];
+    await openPanel(tester);
+    expect(find.text('Tool results'), findsOneWidget);
+    expect(
+      find.text('Turn on Save context; omitted tool results show up here.'),
+      findsOneWidget,
+    );
+    expect(find.text('web_search'), findsNothing);
+  });
+
+  testWidgets('a tool result with no images still lists and pins', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const itemId = 'tr_0123456789abcdef0123';
+    usage.images = [];
+    usage.savingEnabled = true;
+    usage.toolResults = [
+      ContextToolResult(
+        id: itemId,
+        messageId: 'plain',
+        toolCallId: 'call-plain',
+        toolName: 'shell',
+        content: 'plain output',
+        createdAtMillis: 1,
+      ),
+    ];
+    await openPanel(tester);
+    expect(find.text('Tool results'), findsOneWidget);
+    expect(find.byKey(const ValueKey(itemId)), findsOneWidget);
+    expect(find.text('shell'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(
+      find.text('Turn on Save context; omitted tool results show up here.'),
+      findsNothing,
+    );
+
+    await tester.scrollUntilVisible(
+      find.byTooltip('Pin').hitTestable(),
+      150,
+      scrollable: find.descendant(
+        of: find.byType(ImageContextPanel),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Pin'));
+    await settlePanel(tester);
+    expect(
+      (await chat.contextRecallStore('chat')).pinnedToolResults,
+      contains(itemId),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tool results can be pinned and quoted into the composer', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const itemId = 'tr_0123456789abcdef0123';
+    usage.images = [];
+    usage.savingEnabled = true;
+    usage.toolResults = [
+      ContextToolResult(
+        id: itemId,
+        messageId: 'm1',
+        toolCallId: 'call-1',
+        toolName: 'web_search',
+        content: 'result body',
+        createdAtMillis: 2000,
+      ),
+    ];
+    final controller = QuoteEditingController(nativeInputEnabled: false);
+    addTearDown(controller.dispose);
+    QuoteRef? quoted;
+    await openPanel(
+      tester,
+      onQuickRef: (quote) async {
+        quoted = quote;
+        return controller.insertQuote(quote);
+      },
+    );
+    expect(find.text('web_search'), findsOneWidget);
+    expect(
+      find.text('Turn on Save context; omitted tool results show up here.'),
+      findsNothing,
+    );
+
+    await tester.scrollUntilVisible(
+      find.byTooltip('Pin').hitTestable(),
+      150,
+      scrollable: find.descendant(
+        of: find.byType(ImageContextPanel),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Pin'));
+    await settlePanel(tester);
+    expect(
+      (await chat.contextRecallStore('chat')).pinnedToolResults,
+      contains(itemId),
+    );
+    expect(find.byTooltip('Unpin'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Quote in input'));
+    await settlePanel(tester);
+    // The panel closes so the quote chip is visible in the composer.
+    expect(find.byType(ImageContextPanel), findsNothing);
+    expect(quoted?.messageId, 'm1');
+    expect(quoted?.hasSourceRange, isFalse);
+    expect(quoted?.text, '[Tool results · web_search]');
+    expect(controller.quotes.single.messageId, 'm1');
+    expect(controller.text.contains(quotePlaceholder), isTrue);
   });
 }

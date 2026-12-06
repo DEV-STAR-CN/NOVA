@@ -56,13 +56,61 @@ extension ChatImageContext on ChatService {
     }
   }
 
+  /// Conversation-scoped recall state: generated summaries and pinned tool
+  /// results. Temporary conversations keep it in memory only.
+  Future<ContextRecallStore> contextRecallStore(String id) async {
+    if (_discardedTemporaryConversationIds.contains(id)) {
+      return const ContextRecallStore();
+    }
+    if ((!_initialized && _existingRepository == null) ||
+        isTemporaryConversation(id) ||
+        _draftConversations.containsKey(id)) {
+      return _temporaryRecallStore[id] ?? const ContextRecallStore();
+    }
+    return _repo.readContextRecallStore(id);
+  }
+
+  /// Applies [update] to the recall store, serialized per conversation.
+  ///
+  /// Each update is a read-modify-write, so a summary write landing between a
+  /// user's pin read and write would otherwise drop the pin.
+  Future<void> updateContextRecallStore(
+    String id,
+    ContextRecallStore Function(ContextRecallStore) update,
+  ) {
+    final previous = _recallStoreChains[id] ?? Future<void>.value();
+    final next = previous.then((_) async {
+      if (_discardedTemporaryConversationIds.contains(id)) return;
+      // An uninitialized service has no repository yet: keep the state in RAM.
+      if ((!_initialized && _existingRepository == null) ||
+          isTemporaryConversation(id) ||
+          _draftConversations.containsKey(id)) {
+        _temporaryRecallStore[id] = update(
+          _temporaryRecallStore[id] ?? const ContextRecallStore(),
+        );
+        return;
+      }
+      final store = update(await _repo.readContextRecallStore(id));
+      await _repo.saveContextRecallStore(id, store);
+    });
+    _recallStoreChains[id] = next;
+    return next.whenComplete(() {
+      if (identical(_recallStoreChains[id], next)) {
+        _recallStoreChains.remove(id);
+      }
+    });
+  }
+
   /// Original selected branch, bounded by clear and regeneration, but not by
   /// the sliding message window or compression. This ordering drives eviction.
   Future<List<ChatMessage>> imageContextHistory(
     String id, {
     String? throughMessageId,
   }) async {
-    if (!_initialized && _existingRepository == null) return [];
+    if ((!_initialized && _existingRepository == null) ||
+        _discardedTemporaryConversationIds.contains(id)) {
+      return [];
+    }
     if (!isTemporaryConversation(id) && !_draftConversations.containsKey(id)) {
       return _repo.readImageContextHistory(
         id,

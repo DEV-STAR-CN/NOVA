@@ -102,6 +102,7 @@ class CatalogMatch {
     required this.model,
     required this.kind,
     this.inferred = false,
+    this.metadataOnly = false,
     this.contextWindowHint,
   });
 
@@ -109,6 +110,9 @@ class CatalogMatch {
   final CatalogModel model;
   final CatalogMatchKind kind;
   final bool inferred;
+
+  /// A newly recovered path may supply parameters but not route or price.
+  final bool metadataOnly;
   final int? contextWindowHint;
 }
 
@@ -278,7 +282,12 @@ class ModelCatalogService extends ChangeNotifier {
     return List<CatalogModel>.of(provider.models.values);
   }
 
-  CatalogMatch? lookup(ProviderConfig cfg, String modelId) {
+  /// Set [includeMetadataFallback] to false for established routing behavior.
+  CatalogMatch? lookup(
+    ProviderConfig cfg,
+    String modelId, {
+    bool includeMetadataFallback = true,
+  }) {
     if (_data == null) {
       unawaited(ensureLoaded());
       return null;
@@ -292,7 +301,7 @@ class ModelCatalogService extends ChangeNotifier {
     final index = _ensureIndex();
     final candidates = catalogProviderIdsFor(cfg);
     return _lookupProvider(index, candidates, trimmed) ??
-        _lookupCleaned(index, candidates, trimmed);
+        _lookupCleaned(index, candidates, trimmed, includeMetadataFallback);
   }
 
   CatalogMatch? _lookupProvider(
@@ -344,13 +353,54 @@ class ModelCatalogService extends ChangeNotifier {
     _CatalogIndex index,
     List<String> candidates,
     String raw,
+    bool includeMetadataFallback,
   ) {
-    final slash = raw.indexOf('/');
-    final mapped = slash > 0
-        ? kCatalogVendorPrefixToProviderId[raw
-              .substring(0, slash)
-              .toLowerCase()]
-        : null;
+    final legacyProvider = _legacyCatalogPathProvider(raw);
+    if (!includeMetadataFallback) {
+      return _lookupBare(index, candidates, raw, legacyProvider);
+    }
+
+    var fullPath = raw;
+    // Keep the namespace when retrying the selected provider's catalog.
+    for (final step in _undecoratedCatalogPaths(raw)) {
+      fullPath = step.id;
+      final bare = _bareCatalogModelId(fullPath);
+      if (!fullPath.contains('/') ||
+          bare.isEmpty ||
+          _catalogRouteNames.contains(_foldCatalogModelId(bare)) ||
+          _catalogPathScope(fullPath).conflicting) {
+        continue;
+      }
+      final match = _lookupProvider(index, candidates, fullPath);
+      if (match != null) {
+        return CatalogMatch(
+          provider: match.provider,
+          model: match.model,
+          kind: match.kind,
+          metadataOnly: true,
+          contextWindowHint: step.contextWindowHint,
+        );
+      }
+    }
+
+    final scope = _catalogPathScope(fullPath);
+    if (scope.conflicting) return null;
+    return _lookupBare(
+      index,
+      candidates,
+      raw,
+      scope.providerId ?? legacyProvider,
+      metadataOnly: scope.providerId != null && legacyProvider == null,
+    );
+  }
+
+  CatalogMatch? _lookupBare(
+    _CatalogIndex index,
+    List<String> candidates,
+    String raw,
+    String? mapped, {
+    bool metadataOnly = false,
+  }) {
     final providers = mapped == null ? candidates : [mapped];
     var id = _bareCatalogModelId(raw);
     if (id.isEmpty) return null;
@@ -360,11 +410,16 @@ class ModelCatalogService extends ChangeNotifier {
       provider: match.provider,
       model: match.model,
       kind: CatalogMatchKind.global,
-      inferred: mapped == null,
+      inferred: mapped == null || metadataOnly,
+      metadataOnly: metadataOnly,
       contextWindowHint: contextWindowHint,
     );
 
     while (true) {
+      if (metadataOnly &&
+          _catalogRouteNames.contains(_foldCatalogModelId(id))) {
+        return null;
+      }
       final match =
           _lookupProvider(index, providers, id) ??
           (mapped == null
@@ -405,6 +460,46 @@ class ModelCatalogService extends ChangeNotifier {
       index.globalByNormalized,
       normalizeCatalogModelId(raw),
     );
+  }
+
+  CatalogModel? listPrice(String modelId) {
+    if (_data == null) {
+      unawaited(ensureLoaded());
+      return null;
+    }
+    final raw = modelId.trim();
+    var fullPath = raw;
+    for (final step in _undecoratedCatalogPaths(raw)) {
+      fullPath = step.id;
+    }
+    final scope = _catalogPathScope(fullPath);
+    final index = _ensureIndex();
+    // A scope that supplied metadata must not also supply an estimate. If
+    // the scoped model is absent, the independent public price index still applies.
+    if (scope.conflicting ||
+        (scope.providerId != null &&
+            _legacyCatalogPathProvider(raw) == null &&
+            _lookupBare(
+                  index,
+                  const [],
+                  raw,
+                  scope.providerId,
+                  metadataOnly: true,
+                ) !=
+                null)) {
+      return null;
+    }
+    final prices = index.listPrices;
+    var id = _bareCatalogModelId(modelId);
+    while (id.isNotEmpty) {
+      final folded = _foldCatalogModelId(id);
+      if (_catalogRouteNames.contains(folded)) return null;
+      final model =
+          prices[folded] ?? prices[folded.replaceFirst(_requestVariant, '')];
+      if (model != null) return model;
+      id = _windowMarker(id)?.id ?? _stripChannelTag(id) ?? '';
+    }
+    return null;
   }
 
   @visibleForTesting
@@ -629,6 +724,85 @@ class _CatalogIndex {
       normalizedByProvider[provider.id] = normalized;
       foldedByProvider[provider.id] = folded;
     }
+    _indexListPrices();
+  }
+
+  void _indexListPrices() {
+    final labs = <(int, CatalogProvider)>[];
+    for (final provider in providers.values) {
+      final own = provider.models.values.where(
+        (model) => sellsOwnModel(provider.id, model.canonical),
+      );
+      if (own.isEmpty) continue;
+      final prefix = '${provider.id.toLowerCase()}/';
+      final regional = own.every(
+        (model) => !model.canonical!.toLowerCase().startsWith(prefix),
+      );
+      labs.add((regional ? 1 : 0, provider));
+    }
+    labs.sort((a, b) {
+      final byRegion = a.$1.compareTo(b.$1);
+      return byRegion != 0 ? byRegion : a.$2.id.compareTo(b.$2.id);
+    });
+
+    final renamed = <String, CatalogModel>{};
+    for (final (_, provider) in labs) {
+      final aliases = <String, CatalogModel?>{};
+      for (final model in provider.models.values) {
+        if (!_hasPrice(model)) continue;
+        final canonical = model.canonical;
+        if (canonical != null && !sellsOwnModel(provider.id, canonical)) {
+          continue;
+        }
+        listPrices.putIfAbsent(
+          _foldCatalogModelId(_bareCatalogModelId(model.id)),
+          () => model,
+        );
+        if (canonical == null) continue;
+        final name = _foldCatalogModelId(_bareCatalogModelId(canonical));
+        for (final alias in {name, name.replaceFirst(_releaseDate, '')}) {
+          if (!aliases.containsKey(alias)) {
+            aliases[alias] = model;
+          } else if (aliases[alias] case final seen?
+              when !_samePrice(seen, model)) {
+            aliases[alias] = null;
+          }
+        }
+      }
+      for (final entry in aliases.entries) {
+        if (entry.value case final model?) {
+          renamed.putIfAbsent(entry.key, () => model);
+        }
+      }
+    }
+    for (final entry in renamed.entries) {
+      listPrices.putIfAbsent(entry.key, () => entry.value);
+    }
+
+    final offers = <String, Map<(double?, double?), (int, CatalogModel)>>{};
+    for (final provider in foldedByProvider.entries) {
+      if (provider.key.contains('-plan')) continue;
+      for (final entry in provider.value.entries) {
+        final model = entry.value;
+        if (listPrices.containsKey(entry.key) || !_hasPrice(model)) continue;
+        offers
+            .putIfAbsent(entry.key, () => {})
+            .update(
+              (model.costInput, model.costOutput),
+              (offer) => (offer.$1 + 1, offer.$2),
+              ifAbsent: () => (1, model),
+            );
+      }
+    }
+    for (final entry in offers.entries) {
+      var total = 0;
+      var top = entry.value.values.first;
+      for (final offer in entry.value.values) {
+        total += offer.$1;
+        if (offer.$1 > top.$1) top = offer;
+      }
+      if (top.$1 >= 3 && top.$1 * 2 > total) listPrices[entry.key] = top.$2;
+    }
   }
 
   final int version;
@@ -646,7 +820,17 @@ class _CatalogIndex {
       <String, List<_IndexedModel>>{};
   final Map<String, List<_IndexedModel>> globalByFolded =
       <String, List<_IndexedModel>>{};
+  final Map<String, CatalogModel> listPrices = <String, CatalogModel>{};
 }
+
+bool _hasPrice(CatalogModel model) =>
+    (model.costInput ?? 0) > 0 || (model.costOutput ?? 0) > 0;
+
+bool _samePrice(CatalogModel a, CatalogModel b) =>
+    a.costInput == b.costInput &&
+    a.costOutput == b.costOutput &&
+    a.costCacheRead == b.costCacheRead &&
+    a.costCacheWrite == b.costCacheWrite;
 
 class _RemoteCatalogResult {
   const _RemoteCatalogResult({required this.json, required this.data});
@@ -705,6 +889,55 @@ bool _isProviderPrefixMatch(_IndexedModel entry) {
 
 const _catalogRouteNames = {'auto', 'default', 'free'};
 
+String? _legacyCatalogPathProvider(String raw) {
+  final slash = raw.indexOf('/');
+  return slash > 0
+      ? kCatalogVendorPrefixToProviderId[raw.substring(0, slash).toLowerCase()]
+      : null;
+}
+
+({String? providerId, bool conflicting}) _catalogPathScope(String path) {
+  final segments = path.split('/');
+  final last = segments.lastIndexWhere((segment) => segment.trim().isNotEmpty);
+  String? providerId;
+  for (var i = 0; i < last; i++) {
+    final prefix = segments[i].trim().toLowerCase();
+    final mapped =
+        kCatalogVendorPrefixToProviderId[prefix] ??
+        (kCatalogVendorPrefixToProviderId.containsValue(prefix) ||
+                prefix == 'zhipuai'
+            ? prefix
+            : null);
+    if (mapped == null) continue;
+    if (providerId != null && providerId != mapped) {
+      return (providerId: null, conflicting: true);
+    }
+    providerId = mapped;
+  }
+  return (providerId: providerId, conflicting: false);
+}
+
+Iterable<({String id, int? contextWindowHint})> _undecoratedCatalogPaths(
+  String id,
+) sync* {
+  if (!id.contains('/')) return;
+  // Keep the path's spelling for exact catalog lookups.
+  int? contextWindowHint;
+  while (id.contains('/')) {
+    final marker = _windowMarker(id);
+    if (marker != null) {
+      if (contextWindowHint != null) break;
+      contextWindowHint = marker.tokens;
+      id = marker.id;
+    } else {
+      final untagged = _stripChannelTag(id);
+      if (untagged == null) break;
+      id = untagged;
+    }
+    yield (id: id, contextWindowHint: contextWindowHint);
+  }
+}
+
 String _bareCatalogModelId(String id) {
   final path = id.split('/');
   // When a slash is present, the first segment identifies the relay/vendor.
@@ -731,7 +964,7 @@ String? _stripChannelTag(String id) {
     if (id.endsWith(close)) {
       final start = id.lastIndexOf(open);
       if (start > 0 && (open != '[' || id[start - 1].trim().isEmpty)) {
-        final tag = id.substring(start + 1, id.length - 1).trim();
+        final tag = id.substring(start + 1, id.length - 1).trim().toLowerCase();
         if ((open != '(' && open != '（') ||
             !_parenthesizedVariants.contains(tag)) {
           final base = id.substring(0, start).replaceAll(_tagEdges, '');
@@ -742,7 +975,7 @@ String? _stripChannelTag(String id) {
     if (id.startsWith(open)) {
       final end = id.indexOf(close);
       if (end > 0 && end < id.length - 1) {
-        final tag = id.substring(1, end).trim();
+        final tag = id.substring(1, end).trim().toLowerCase();
         if ((open != '(' && open != '（') ||
             !_parenthesizedVariants.contains(tag)) {
           final base = id.substring(end + 1).replaceAll(_tagEdges, '');
@@ -754,7 +987,10 @@ String? _stripChannelTag(String id) {
   return null;
 }
 
-final _windowSuffix = RegExp(r'\[(\d+(?:\.\d*)?|\.\d+)([km])\]$');
+final _windowSuffix = RegExp(
+  r'\[(\d+(?:\.\d*)?|\.\d+)([km])\]$',
+  caseSensitive: false,
+);
 
 ({String id, int tokens})? _windowMarker(String id) {
   final match = _windowSuffix.firstMatch(id);
@@ -764,7 +1000,7 @@ final _windowSuffix = RegExp(r'\[(\d+(?:\.\d*)?|\.\d+)([km])\]$');
     return null;
   }
   final parts = match[1]!.split('.');
-  final precision = match[2] == 'm' ? 6 : 3;
+  final precision = match[2]!.toLowerCase() == 'm' ? 6 : 3;
   final fraction = parts.length > 1 ? parts[1] : '';
   final scaled = fraction.padRight(precision, '0').substring(0, precision);
   final tokens = int.tryParse('${parts[0]}$scaled');
@@ -776,6 +1012,11 @@ final _edgeDashes = RegExp(r'^-+|-+$');
 final _versionSeparator = RegExp(r'(?<=\d)[.p](?=\d)');
 final _snapshotSuffix = RegExp(
   r'[-@](?:20\d{6}|(?:2[3-9]|3\d)(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))$',
+);
+
+final _releaseDate = RegExp(r'-(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$');
+final _requestVariant = RegExp(
+  r'-(?:thinking|nothinking|minimal|low|medium|high|xhigh|latest)$',
 );
 
 String _foldCatalogModelId(String bareId) => normalizeCatalogModelId(bareId)
@@ -873,6 +1114,6 @@ Future<Directory> _defaultCacheDirectory() async {
 http.Client _defaultClientFactory() {
   return DioHttpClient(
     timeout: kModelCatalogRefreshTimeout,
-    logRequests: false,
+    logMode: HttpLogMode.disabled,
   );
 }

@@ -50,6 +50,7 @@ void main() {
   late SettingsProvider settings;
   late AssistantProvider assistantProvider;
   var generateTextRequestCount = 0;
+  String? requestedSummaryModel;
 
   Future<void> handleApiRequest(HttpRequest request) async {
     final body =
@@ -57,6 +58,7 @@ void main() {
             as Map<String, dynamic>;
     if (body['stream'] != true) {
       generateTextRequestCount++;
+      requestedSummaryModel = body['model'] as String?;
     }
     request.response.statusCode = HttpStatus.ok;
     request.response.headers.contentType = ContentType.json;
@@ -84,6 +86,7 @@ void main() {
     chatService = ChatService(existingRepository: repository);
     await chatService.init();
     generateTextRequestCount = 0;
+    requestedSummaryModel = null;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen(handleApiRequest);
   });
@@ -233,6 +236,37 @@ void main() {
     });
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'summary inherits a text model when the old assistant default is media',
+    (tester) async {
+      final controller = await pumpHarness(tester);
+      await tester.runAsync(() async {
+        await settings.resetSummaryModel();
+        await assistantProvider.updateAssistant(
+          assistantProvider.currentAssistant!.copyWith(
+            chatModelProvider: 'SiliconFlow',
+            chatModelId: 'gpt-image-2',
+          ),
+        );
+        final convo = await chatService.createConversation(
+          title: 'Old Assistant',
+          assistantId: assistantProvider.currentAssistantId,
+        );
+        await seedTwoTurnConversation(convo.id);
+        await controller.debugViewModel.debugMaybeGenerateSummaryFor(convo.id);
+
+        expect(generateTextRequestCount, 1);
+        expect(requestedSummaryModel, 'test-model');
+        expect(
+          chatService.getConversation(convo.id)!.summary,
+          'User prefers dark mode.',
+        );
+        expect(assistantProvider.currentAssistant!.chatModelId, 'gpt-image-2');
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test(
     'summary reads only new user revisions up to the original character budget',

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../utils/utf16_safe_cut.dart';
 import 'assistant_regex.dart';
 import 'health_data_type.dart';
 import 'memory_entry.dart';
@@ -21,6 +22,8 @@ class Assistant {
   static const int defaultMemoryOrganizeEveryNTurns = 1;
   static const int minMemoryOrganizeEveryNTurns = 1;
   static const int maxMemoryOrganizeEveryNTurns = 20;
+  static const int minContextRecallLimit = 1;
+  static const int maxContextRecallLimit = 200;
   static const double defaultTemperature = 1.0;
   static const double defaultGradientBackgroundPhase = 7.0;
   static const int minContextMessageSize = 1;
@@ -46,10 +49,27 @@ class Assistant {
   final double? topP; // null to disable; else 0.0 - 1.0
   final int contextMessageSize; // number of previous messages to include
   final bool limitContextMessages; // whether to enforce contextMessageSize
+
+  /// Rolling window lower water mark; null keeps the fixed [contextMessageSize].
+  final int? contextWindowTarget;
+
+  /// Rolling window upper water mark; null keeps the fixed [contextMessageSize].
+  final int? contextWindowLimit;
   final bool streamOutput; // streaming responses
   final ReasoningRequest? reasoning; // null = no assistant default
   final int? maxTokens; // null = unlimited
   final String systemPrompt;
+
+  /// In-process revision carried by settings dialogs that edit a snapshot.
+  /// It has no meaning across app launches and is not serialized.
+  final int systemPromptRevision;
+
+  /// Short excerpts used by the assistant cards and the settings outline.
+  String get systemPromptPreview {
+    final preview = truncateHeadUtf16Safe(systemPrompt, 256).trim();
+    return systemPrompt.length > 256 ? '$preview…' : preview;
+  }
+
   final bool allowConversationSystemPrompt;
   final bool allowConversationPromptInjection;
   final String messageTemplate; // e.g. "{{ message }}"
@@ -96,6 +116,16 @@ class Assistant {
   recentChatsSummaryMessageCount; // refresh summary after N new messages
   final bool appendCurrentTimeToUserMessage;
   final bool useIso8601TimeFormat;
+
+  /// Whether this assistant may call `context_recall` to read images and tool
+  /// results that were replaced by placeholders to save context.
+  final bool enableContextRecall;
+
+  /// Summarize omitted images and tool results with the summary model.
+  final bool contextSummaryEnabled;
+
+  /// Recallable item count for this assistant; null uses the global limit.
+  final int? contextRecallLimit;
   // Preset conversation messages (ordered)
   final List<PresetMessage> presetMessages;
   // Regex replacement rules
@@ -113,10 +143,13 @@ class Assistant {
     this.topP,
     this.contextMessageSize = 64,
     this.limitContextMessages = false,
+    this.contextWindowTarget,
+    this.contextWindowLimit,
     this.streamOutput = true,
     this.reasoning,
     this.maxTokens,
     this.systemPrompt = '',
+    this.systemPromptRevision = 0,
     this.allowConversationSystemPrompt = false,
     this.allowConversationPromptInjection = false,
     this.messageTemplate = '{{ message }}',
@@ -148,6 +181,9 @@ class Assistant {
     this.recentChatsSummaryMessageCount = defaultRecentChatsSummaryMessageCount,
     this.appendCurrentTimeToUserMessage = false,
     this.useIso8601TimeFormat = false,
+    this.enableContextRecall = false,
+    this.contextSummaryEnabled = false,
+    this.contextRecallLimit,
     this.presetMessages = const <PresetMessage>[],
     this.regexRules = const <AssistantRegex>[],
   });
@@ -164,10 +200,13 @@ class Assistant {
     double? topP,
     int? contextMessageSize,
     bool? limitContextMessages,
+    int? contextWindowTarget,
+    int? contextWindowLimit,
     bool? streamOutput,
     ReasoningRequest? reasoning,
     int? maxTokens,
     String? systemPrompt,
+    int? systemPromptRevision,
     bool? allowConversationSystemPrompt,
     bool? allowConversationPromptInjection,
     String? messageTemplate,
@@ -198,6 +237,9 @@ class Assistant {
     int? recentChatsSummaryMessageCount,
     bool? appendCurrentTimeToUserMessage,
     bool? useIso8601TimeFormat,
+    bool? enableContextRecall,
+    bool? contextSummaryEnabled,
+    int? contextRecallLimit,
     List<PresetMessage>? presetMessages,
     List<AssistantRegex>? regexRules,
     bool clearChatModel = false,
@@ -209,6 +251,8 @@ class Assistant {
     bool clearReasoning = false,
     bool clearMaxTokens = false,
     bool clearBackground = false,
+    bool clearContextRecallLimit = false,
+    bool clearContextWindow = false,
   }) {
     return Assistant(
       id: id ?? this.id,
@@ -224,10 +268,17 @@ class Assistant {
       topP: clearTopP ? null : (topP ?? this.topP),
       contextMessageSize: contextMessageSize ?? this.contextMessageSize,
       limitContextMessages: limitContextMessages ?? this.limitContextMessages,
+      contextWindowTarget: clearContextWindow
+          ? null
+          : (contextWindowTarget ?? this.contextWindowTarget),
+      contextWindowLimit: clearContextWindow
+          ? null
+          : (contextWindowLimit ?? this.contextWindowLimit),
       streamOutput: streamOutput ?? this.streamOutput,
       reasoning: clearReasoning ? null : (reasoning ?? this.reasoning),
       maxTokens: clearMaxTokens ? null : (maxTokens ?? this.maxTokens),
       systemPrompt: systemPrompt ?? this.systemPrompt,
+      systemPromptRevision: systemPromptRevision ?? this.systemPromptRevision,
       allowConversationSystemPrompt:
           allowConversationSystemPrompt ?? this.allowConversationSystemPrompt,
       allowConversationPromptInjection:
@@ -285,6 +336,12 @@ class Assistant {
       appendCurrentTimeToUserMessage:
           appendCurrentTimeToUserMessage ?? this.appendCurrentTimeToUserMessage,
       useIso8601TimeFormat: useIso8601TimeFormat ?? this.useIso8601TimeFormat,
+      enableContextRecall: enableContextRecall ?? this.enableContextRecall,
+      contextSummaryEnabled:
+          contextSummaryEnabled ?? this.contextSummaryEnabled,
+      contextRecallLimit: clearContextRecallLimit
+          ? null
+          : (contextRecallLimit ?? this.contextRecallLimit),
       presetMessages: presetMessages ?? this.presetMessages,
       regexRules: regexRules ?? this.regexRules,
     );
@@ -302,6 +359,8 @@ class Assistant {
     'topP': topP,
     'contextMessageSize': contextMessageSize,
     'limitContextMessages': limitContextMessages,
+    'contextWindowTarget': contextWindowTarget,
+    'contextWindowLimit': contextWindowLimit,
     'streamOutput': streamOutput,
     'reasoning': reasoning?.toJson(),
     'maxTokens': maxTokens,
@@ -339,6 +398,9 @@ class Assistant {
     'recentChatsSummaryMessageCount': recentChatsSummaryMessageCount,
     'appendCurrentTimeToUserMessage': appendCurrentTimeToUserMessage,
     'useIso8601TimeFormat': useIso8601TimeFormat,
+    'enableContextRecall': enableContextRecall,
+    'contextSummaryEnabled': contextSummaryEnabled,
+    if (contextRecallLimit != null) 'contextRecallLimit': contextRecallLimit,
     'presetMessages': PresetMessage.encodeList(presetMessages),
     'regexRules': regexRules.map((e) => e.toJson()).toList(),
   };
@@ -365,6 +427,8 @@ class Assistant {
     topP: (json['topP'] as num?)?.toDouble(),
     contextMessageSize: (json['contextMessageSize'] as num?)?.toInt() ?? 64,
     limitContextMessages: json['limitContextMessages'] as bool? ?? false,
+    contextWindowTarget: contextWindowBounds(json).$1,
+    contextWindowLimit: contextWindowBounds(json).$2,
     streamOutput: json['streamOutput'] as bool? ?? true,
     reasoning: _readReasoning(json['reasoning']),
     maxTokens: (json['maxTokens'] as num?)?.toInt(),
@@ -484,6 +548,13 @@ class Assistant {
     appendCurrentTimeToUserMessage:
         json['appendCurrentTimeToUserMessage'] as bool? ?? false,
     useIso8601TimeFormat: json['useIso8601TimeFormat'] as bool? ?? false,
+    enableContextRecall: json['enableContextRecall'] as bool? ?? false,
+    contextSummaryEnabled: json['contextSummaryEnabled'] as bool? ?? false,
+    contextRecallLimit: (() {
+      final raw = (json['contextRecallLimit'] as num?)?.toInt();
+      if (raw == null) return null;
+      return raw.clamp(minContextRecallLimit, maxContextRecallLimit);
+    })(),
     presetMessages: (() {
       try {
         return PresetMessage.decodeList(json['presetMessages']);
@@ -502,6 +573,31 @@ class Assistant {
       return const <AssistantRegex>[];
     })(),
   );
+
+  /// Normalized rolling-window bounds. Both null means the legacy fixed count,
+  /// including equal, out-of-range, absent, or wrongly typed stored values.
+  static (int?, int?) contextWindowBounds(Map<String, dynamic> json) {
+    int? read(String key) {
+      final value = json[key];
+      if (value is int) return value;
+      if (value is num && value.isFinite) return value.toInt();
+      return null;
+    }
+
+    final target = read('contextWindowTarget');
+    final limit = read('contextWindowLimit');
+    if (target == null || limit == null) return (null, null);
+    final clampedTarget = target.clamp(
+      minContextMessageSize,
+      maxContextMessageSize,
+    );
+    final clampedLimit = limit.clamp(
+      minContextMessageSize,
+      maxContextMessageSize,
+    );
+    if (clampedTarget > clampedLimit) return (null, null);
+    return (clampedTarget, clampedLimit);
+  }
 
   static String memorySmartAddModeToString(MemorySmartAddMode mode) {
     switch (mode) {

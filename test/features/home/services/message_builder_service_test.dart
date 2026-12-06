@@ -1,14 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart' hide Table;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:Kelivo/core/models/assistant.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
+import 'package:Kelivo/core/models/image_context.dart';
 import 'package:Kelivo/core/models/message_part.dart';
 import 'package:Kelivo/core/models/native_compaction.dart';
+import 'package:Kelivo/core/models/quote_ref.dart';
+import 'package:Kelivo/core/services/context/context_recall.dart';
 import 'package:Kelivo/core/models/conversation.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/api/providers/claude/claude_container.dart';
@@ -17,6 +20,7 @@ import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/services/api/providers/google/gemini_thought_signature.dart';
 import 'package:Kelivo/core/utils/multimodal_input_utils.dart';
 import 'package:Kelivo/features/home/services/message_builder_service.dart';
+import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/features/home/services/ocr_service.dart';
 import 'package:Kelivo/utils/mcp_structured_image.dart';
 
@@ -1918,5 +1922,289 @@ void main() {
         ]);
       },
     );
+  });
+
+  group('context saving', () {
+    MessageBuilderService builder(ChatService chat) => MessageBuilderService(
+      chatService: chat,
+      contextProvider: _FakeBuildContext(),
+    );
+
+    Matcher placeholderFor(String id) =>
+        contains('[Tool result $id omitted to save context');
+
+    test('disabled saving leaves every byte of the request unchanged', () {
+      final events = <String, List<Map<String, dynamic>>>{
+        'a1': [
+          {
+            'id': 'call_1',
+            'name': 'get_weather',
+            'arguments': {'location': 'Hangzhou'},
+            'content': 'Cloudy 7~13C',
+          },
+        ],
+      };
+      final messages = [
+        ChatMessage(
+          id: 'u1',
+          role: 'user',
+          conversationId: 'conversation-1',
+          parts: const [
+            TextPart('look'),
+            ImagePart(uri: '/tmp/a.png', mime: 'image/png'),
+          ],
+        ),
+        _message(id: 'a1', role: 'assistant', content: 'Done.'),
+        _message(id: 'u2', role: 'user', content: 'again'),
+      ];
+      List<Map<String, dynamic>> build(ContextSavingPolicy? policy) =>
+          builder(_FakeChatService(events)).buildApiMessages(
+            messages: messages,
+            versionSelections: const {},
+            currentConversation: Conversation(title: 't'),
+            includeToolMessages: true,
+            contextSaving: policy,
+          );
+      final baseline = build(null);
+      final disabled = build(const ContextSavingPolicy(enabled: false));
+      expect(jsonEncode(disabled), jsonEncode(baseline));
+    });
+
+    test('K=1 replaces the previous turn result and keeps call pairing', () {
+      final events = <String, List<Map<String, dynamic>>>{
+        'a1': [
+          {
+            'id': 'call_1',
+            'name': 'get_weather',
+            'arguments': {'location': 'Hangzhou'},
+            'content': 'Cloudy 7~13C',
+          },
+        ],
+      };
+      final messages = [
+        _message(id: 'u1', role: 'user', content: 'weather?'),
+        _message(id: 'a1', role: 'assistant', content: ''),
+        _message(id: 'u2', role: 'user', content: 'thanks'),
+      ];
+      final service = builder(_FakeChatService(events));
+      final apiMessages = service.buildApiMessages(
+        messages: messages,
+        versionSelections: const {},
+        currentConversation: Conversation(title: 't'),
+        includeToolMessages: true,
+        contextSaving: const ContextSavingPolicy(
+          enabled: true,
+          keepTurns: 1,
+          maxItems: 20,
+        ),
+      );
+      final toolMessage = apiMessages.lastWhere((m) => m['role'] == 'tool');
+      expect(toolMessage['tool_call_id'], 'call_1');
+      final id = toolResultItemId('a1', 'call_1');
+      expect(toolMessage['content'], placeholderFor(id));
+      expect(toolMessage['content'], contains('context_recall'));
+
+      final current = service.buildApiMessages(
+        messages: messages,
+        versionSelections: const {},
+        currentConversation: Conversation(title: 't'),
+        includeToolMessages: true,
+        contextSaving: const ContextSavingPolicy(
+          enabled: true,
+          keepTurns: 2,
+          maxItems: 20,
+        ),
+      );
+      expect(
+        current.lastWhere((m) => m['role'] == 'tool')['content'],
+        'Cloudy 7~13C',
+      );
+    });
+
+    testWidgets('a quoted message keeps its images and results in full', (
+      tester,
+    ) async {
+      // Quoted content needs the real localization scope for its quote marker.
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: const SizedBox.shrink(),
+        ),
+      );
+      final events = <String, List<Map<String, dynamic>>>{
+        'a1': [
+          {
+            'id': 'call_1',
+            'name': 'get_weather',
+            'arguments': const <String, dynamic>{},
+            'content': 'Cloudy 7~13C',
+          },
+        ],
+      };
+      final messages = [
+        ChatMessage(
+          id: 'u1',
+          role: 'user',
+          conversationId: 'conversation-1',
+          parts: const [
+            TextPart('look'),
+            ImagePart(uri: '/tmp/a.png', mime: 'image/png'),
+          ],
+        ),
+        _message(id: 'a1', role: 'assistant', content: 'Done.'),
+        ChatMessage(
+          id: 'u2',
+          role: 'user',
+          conversationId: 'conversation-1',
+          // One placeholder per quote, in list order.
+          content: '$quotePlaceholder$quotePlaceholder as quoted',
+          quotes: [
+            QuoteRef(
+              id: 'q1',
+              messageId: 'a1',
+              start: 0,
+              end: 4,
+              text: 'Done',
+              model: null,
+              createdAt: DateTime.utc(2026, 1, 1),
+            ),
+            QuoteRef(
+              id: 'q2',
+              messageId: 'u1',
+              start: 0,
+              end: 4,
+              text: 'look',
+              model: null,
+              createdAt: DateTime.utc(2026, 1, 1),
+            ),
+          ],
+        ),
+      ];
+      final service = MessageBuilderService(
+        chatService: _FakeChatService(events),
+        contextProvider: tester.element(find.byType(SizedBox)),
+      );
+      final apiMessages = service.buildApiMessages(
+        messages: messages,
+        versionSelections: const {},
+        currentConversation: Conversation(title: 't'),
+        includeToolMessages: true,
+        contextSaving: const ContextSavingPolicy(enabled: true, keepTurns: 1),
+      );
+      final toolMessage = apiMessages.lastWhere((m) => m['role'] == 'tool');
+      expect(toolMessage['content'], 'Cloudy 7~13C');
+      final firstUser = apiMessages.first;
+      expect(
+        (firstUser[MessageBuilderService.internalMediaPathsKey] as List),
+        hasLength(1),
+      );
+      expect(firstUser['content'], isNot(contains('omitted')));
+      // The quoting message still expands its quotes and keeps its own text.
+      expect(apiMessages.last['content'], contains('> [Quote 1] Done'));
+      expect(apiMessages.last['content'], contains('> [Quote 2] look'));
+      expect(apiMessages.last['content'], contains('as quoted'));
+      expect(apiMessages.last['content'], isNot(contains('omitted')));
+    });
+
+    test('K=1 drops an old image ref and appends an image placeholder', () {
+      final messages = [
+        ChatMessage(
+          id: 'u1',
+          role: 'user',
+          conversationId: 'conversation-1',
+          parts: const [
+            TextPart('look'),
+            ImagePart(uri: '/tmp/a.png', mime: 'image/png'),
+          ],
+        ),
+        _message(id: 'a1', role: 'assistant', content: 'Shown.'),
+        _message(id: 'u2', role: 'user', content: 'again'),
+      ];
+      final apiMessages = builder(_FakeChatService({})).buildApiMessages(
+        messages: messages,
+        versionSelections: const {},
+        currentConversation: Conversation(title: 't'),
+        contextSaving: const ContextSavingPolicy(enabled: true, keepTurns: 1),
+      );
+      final firstUser = apiMessages.first;
+      expect(
+        firstUser.containsKey(MessageBuilderService.internalMediaPathsKey),
+        isFalse,
+      );
+      final handle = ContextImageIdentity('u1', 'part:1').handle;
+      expect(firstUser['content'], startsWith('look'));
+      expect(
+        firstUser['content'],
+        contains('Image $handle omitted to save context'),
+      );
+      expect(firstUser['content'], contains('context_recall'));
+    });
+
+    test('image_generate output loses its Markdown lines', () {
+      final events = <String, List<Map<String, dynamic>>>{
+        'a1': [
+          {
+            'id': 'call_img',
+            'name': 'image_generate',
+            'arguments': const <String, dynamic>{},
+            'content':
+                '{"status":"ok"}\n\n![](kelivo-file:///images/img_1234.png)',
+          },
+        ],
+      };
+      final messages = [
+        _message(id: 'u1', role: 'user', content: 'draw'),
+        _message(id: 'a1', role: 'assistant', content: ''),
+        _message(id: 'u2', role: 'user', content: 'thanks'),
+      ];
+      List<Map<String, dynamic>> build(ContextSavingPolicy policy) =>
+          builder(_FakeChatService(events)).buildApiMessages(
+            messages: messages,
+            versionSelections: const {},
+            currentConversation: Conversation(title: 't'),
+            includeToolMessages: true,
+            contextSaving: policy,
+          );
+      final gated = build(
+        const ContextSavingPolicy(
+          enabled: true,
+          keepTurns: 1,
+          recallEnabled: true,
+        ),
+      ).lastWhere((m) => m['role'] == 'tool');
+      final id = ContextImageIdentity('a1', 'tool:call_img').handle;
+      expect(gated['content'], isNot(contains('![]')));
+      expect(gated['content'], contains('Generated image 1 saved'));
+      expect(gated['content'], contains(id));
+
+      final ungated = build(
+        const ContextSavingPolicy(enabled: true, keepTurns: 1),
+      ).lastWhere((m) => m['role'] == 'tool');
+      expect(ungated['content'], isNot(contains('![]')));
+      expect(ungated['content'], isNot(contains(id)));
+      expect(
+        ungated['content'],
+        contains('saved to local storage (not visible to the model)'),
+      );
+
+      // Context saving off (the default) still hides the image files.
+      final savingOff = build(
+        const ContextSavingPolicy(),
+      ).lastWhere((m) => m['role'] == 'tool');
+      expect(savingOff['content'], isNot(contains('![](')));
+      expect(
+        savingOff['content'],
+        contains('saved to local storage (not visible to the model)'),
+      );
+
+      // Saving off but recall enabled: the receipt carries the item id.
+      final savingOffWithRecall = build(
+        const ContextSavingPolicy(recallEnabled: true),
+      ).lastWhere((m) => m['role'] == 'tool');
+      expect(savingOffWithRecall['content'], isNot(contains('![](')));
+      expect(savingOffWithRecall['content'], contains('image_id: $id'));
+    });
   });
 }

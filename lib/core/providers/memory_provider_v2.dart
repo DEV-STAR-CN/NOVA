@@ -163,14 +163,30 @@ class MemoryProviderV2 extends ChangeNotifier {
     return entry;
   }
 
-  Future<MemoryEntry?> updateContent(String id, String content) async {
-    final entry = await repository.updateContent(id, content);
+  Future<MemoryEntry?> updateContent(
+    String id,
+    String content, {
+    bool overrideLock = false,
+  }) async {
+    final entry = await repository.updateContent(
+      id,
+      content,
+      overrideLock: overrideLock,
+    );
     await _refreshAfterWrite();
     return entry;
   }
 
-  Future<MemoryEntry?> updateType(String id, MemoryType type) async {
-    final entry = await repository.updateType(id, type);
+  Future<MemoryEntry?> updateType(
+    String id,
+    MemoryType type, {
+    bool overrideLock = false,
+  }) async {
+    final entry = await repository.updateType(
+      id,
+      type,
+      overrideLock: overrideLock,
+    );
     await _refreshAfterWrite();
     return entry;
   }
@@ -179,18 +195,27 @@ class MemoryProviderV2 extends ChangeNotifier {
     String id, {
     required MemoryScope scope,
     String? assistantId,
+    bool overrideLock = false,
   }) async {
     final entry = await repository.updateScope(
       id,
       scope: scope,
       assistantId: assistantId,
+      overrideLock: overrideLock,
     );
     await _refreshAfterWrite();
     return entry;
   }
 
-  Future<bool> archive(String id) async {
-    final ok = await repository.archive(id);
+  /// Toggles the lock that blocks tool and automation writes on one entry.
+  Future<MemoryEntry?> setLocked(String id, bool locked) async {
+    final entry = await repository.setLocked(id, locked);
+    await _refreshAfterWrite();
+    return entry;
+  }
+
+  Future<bool> archive(String id, {bool overrideLock = false}) async {
+    final ok = await repository.archive(id, overrideLock: overrideLock);
     await _refreshAfterWrite();
     return ok;
   }
@@ -201,8 +226,8 @@ class MemoryProviderV2 extends ChangeNotifier {
     return ok;
   }
 
-  Future<bool> hardDelete(String id) async {
-    final ok = await repository.hardDelete(id);
+  Future<bool> hardDelete(String id, {bool overrideLock = false}) async {
+    final ok = await repository.hardDelete(id, overrideLock: overrideLock);
     await _refreshAfterWrite();
     return ok;
   }

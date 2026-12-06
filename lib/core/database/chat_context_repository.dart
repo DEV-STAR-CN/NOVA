@@ -1,5 +1,11 @@
 part of 'chat_database_repository.dart';
 
+typedef TimelineContext = ({
+  List<ContextOperation> operations,
+  int boundary,
+  bool pendingConversion,
+});
+
 extension ChatContextRepository on ChatDatabaseRepository {
   Future<ContextMutationState> readContextMutationState(String id) =>
       _db.transaction(() async {
@@ -274,35 +280,27 @@ WHERE e.kind=? AND e.id=? AND json_extract(j.value,'$.id')=? LIMIT 1''',
   Future<int> contextBoundaryIndex(
     String id,
     List<ContextOperation> operations,
-  ) => _db.transaction(() async {
+  ) async {
     final boundary = operations
         .where((op) => !op.revoked && (op.isClear || op.isFixedStart))
         .lastOrNull;
     if (boundary == null) return -1;
-    await _timelineIndex.ensureConversation(id);
-    final anchor = await _db
+    final source = await _timelineIndex.readSource(id);
+    final row = await _db
         .customSelect(
-          'SELECT anchor_order FROM timeline_group_rows WHERE conversation_id=? AND group_id=?',
+          '${source}SELECT (SELECT COUNT(*) FROM timeline_group_rows g '
+          'WHERE g.conversation_id=a.conversation_id '
+          'AND (g.anchor_order,g.group_id)<=(a.anchor_order,a.group_id)) AS n '
+          'FROM timeline_group_rows a WHERE a.conversation_id=?1 AND a.group_id=?',
           variables: [
             Variable<String>(id),
             Variable<String>(boundary.anchorGroupId),
           ],
         )
         .getSingleOrNull();
-    if (anchor == null) throw StateError('context_boundary_missing');
-    final count = await _db
-        .customSelect(
-          'SELECT COUNT(*) AS n FROM timeline_group_rows WHERE conversation_id=? '
-          'AND (anchor_order,group_id)<=(?,?)',
-          variables: [
-            Variable<String>(id),
-            Variable<int>(anchor.read<int>('anchor_order')),
-            Variable<String>(boundary.anchorGroupId),
-          ],
-        )
-        .getSingle();
-    return count.read<int>('n') - (boundary.isFixedStart ? 1 : 0);
-  });
+    if (row == null) throw StateError('context_boundary_missing');
+    return row.read<int>('n') - (boundary.isFixedStart ? 1 : 0);
+  }
 
   Future<void> saveCompressionTask(
     String conversationId,
@@ -367,6 +365,7 @@ WHERE e.kind=? AND e.id=? AND json_extract(j.value,'$.id')=? LIMIT 1''',
       if (operations.isNotEmpty) throw StateError('context_boundary_conflict');
       operations.add(
         _legacyClearOperation(
+          id,
           legacyTruncateIndex,
           groups.keys.toList(),
           legacyUpdatedAt,
@@ -401,6 +400,7 @@ WHERE e.kind=? AND e.id=? AND json_extract(j.value,'$.id')=? LIMIT 1''',
   }
 
   ContextOperation _legacyClearOperation(
+    String conversationId,
     int boundary,
     List<String> groups,
     DateTime createdAt,
@@ -409,7 +409,11 @@ WHERE e.kind=? AND e.id=? AND json_extract(j.value,'$.id')=? LIMIT 1''',
       throw StateError('context_boundary_missing');
     }
     return ContextOperation(
-      id: const Uuid().v4(),
+      // A displayed legacy clear keeps its identity when a later write saves it.
+      id: const Uuid().v5(
+        Namespace.url.value,
+        'kelivo:legacy-clear:$conversationId',
+      ),
       kind: ContextOperationKind.clear,
       anchorGroupId: groups[boundary - 1],
       appliedAfterGroupId: groups[boundary - 1],
@@ -417,6 +421,70 @@ WHERE e.kind=? AND e.id=? AND json_extract(j.value,'$.id')=? LIMIT 1''',
       dependencies: const [],
       createdAt: createdAt,
       convertedFromLegacyClear: true,
+    );
+  }
+
+  /// A read-only projection leaves the legacy cutoff in place until the
+  /// ordinary context writer can save the operation and clear it atomically.
+  Future<TimelineContext> readTimelineContext(
+    String id, {
+    bool refresh = false,
+  }) async {
+    if (_readOnly || !refresh) {
+      final saved = await _readSnapshot(() => _readSavedTimelineContext(id));
+      if (saved != null) return saved;
+    }
+    return _db.transaction(() async {
+      final operations = await readContextOperations(id);
+      return (
+        operations: operations,
+        boundary: await contextBoundaryIndex(id, operations),
+        pendingConversion: false,
+      );
+    });
+  }
+
+  Future<TimelineContext?> _readSavedTimelineContext(String id) async {
+    final row = await _db
+        .customSelect(
+          'SELECT c.truncate_index,c.updated_at,e.payload FROM conversation_rows c '
+          'LEFT JOIN extension_entity_rows e ON e.kind=? AND e.id=c.id WHERE c.id=?',
+          variables: [
+            Variable<String>(ContextOperation.entityKind),
+            Variable<String>(id),
+          ],
+        )
+        .getSingleOrNull();
+    final index = row?.read<int>('truncate_index') ?? -1;
+    if (index >= 0 && !_readOnly) return null;
+    final payload = row?.readNullable<String>('payload');
+    final operations = payload == null
+        ? <ContextOperation>[]
+        : await _decodeContextOperations(payload);
+    if (index > 0) {
+      if (operations.isNotEmpty) throw StateError('context_boundary_conflict');
+      final groups = await _db
+          .customSelect(
+            'SELECT COALESCE(group_id,id) AS gid FROM message_rows WHERE conversation_id=? '
+            'GROUP BY COALESCE(group_id,id) ORDER BY MIN(message_order),gid LIMIT ?',
+            variables: [Variable<String>(id), Variable<int>(index)],
+          )
+          .get();
+      operations.add(
+        _legacyClearOperation(
+          id,
+          index,
+          groups.map((g) => g.read<String>('gid')).toList(),
+          const MicrosecondDateTimeConverter().fromSql(
+            row!.read<int>('updated_at'),
+          ),
+        ),
+      );
+    }
+    return (
+      operations: List<ContextOperation>.unmodifiable(operations),
+      boundary: await contextBoundaryIndex(id, operations),
+      pendingConversion: index >= 0,
     );
   }
 
@@ -454,6 +522,7 @@ WHERE e.kind=? AND e.id=? AND json_extract(j.value,'$.id')=? LIMIT 1''',
             final selected = await _contextMetadata(conversationId);
             operations.add(
               _legacyClearOperation(
+                conversationId,
                 index,
                 selected.map((m) => m.groupId).toList(),
                 conversation.updatedAt,
@@ -824,6 +893,366 @@ WHERE e.kind=? AND e.id=? AND json_extract(j.value,'$.id')=? LIMIT 1''',
           .toList(),
     );
   }
+
+  /// Rolling-window decision computed from selected group metadata only.
+  ///
+  /// [startGroupId] is the persisted anchor. Missing or null resolves to the
+  /// newest [target] messages. Bodies are never hydrated here: the metadata
+  /// query is bounded to [limit] + 2 groups starting at the anchor.
+  Future<ContextWindowDecision> decideContextWindow(
+    String id, {
+    required String? startGroupId,
+    required int target,
+    required int limit,
+  }) => _db.transaction(() async {
+    final cap = limit + 2;
+    final operations = await readContextOperations(id);
+    final anchors = <String>{
+      if (startGroupId != null) startGroupId,
+      for (final op in operations)
+        if (!op.revoked) ...[
+          op.anchorGroupId,
+          op.appliedAfterGroupId,
+          if (op.isCompression) ...op.sourceGroups,
+        ],
+    };
+    final orders = await _groupAnchorOrders(id, anchors);
+    final startOrder = startGroupId == null ? null : orders[startGroupId];
+    final anchorMissing = startGroupId != null && startOrder == null;
+    final window = await _contextMetadataWindow(
+      id,
+      startOrder: startOrder,
+      startGroupId: startOrder == null ? null : startGroupId,
+      cap: cap,
+    );
+    final metadata = window.metadata;
+    final omitted = _windowOmittedOperations(
+      operations,
+      orders,
+      window.floorOrder,
+    );
+    final projected = operations.every((op) => op.revoked)
+        ? metadata
+        : [
+            // Summaries of history before the window still describe context
+            // the request needs; keep them without hydrating their sources.
+            ..._windowSummaryMetadata(operations, orders, window.floorOrder),
+            ...ContextHistory.project(
+              metadata,
+              operations,
+              omitOperations: omitted,
+            ),
+          ];
+    // Count exactly what a request counts: real, non-empty messages. An empty
+    // assistant placeholder or a bodyless attachment never enters the body.
+    var count = 0;
+    for (final message in projected) {
+      if (message.isSummary || isCarriedMessageId(message.id)) continue;
+      if (!message.hasContent) continue;
+      count++;
+    }
+    // Three distinct states: no anchor yet (first enable), a physically lost
+    // anchor, and a live anchor crossing the upper water mark.
+    String? nextStart;
+    if (startGroupId == null) {
+      // Fresh window: a conversation already at or above the limit is bounded
+      // right away, while a shorter one keeps everything until it reaches M.
+      nextStart = count >= limit
+          ? _contextWindowStart(projected, target)
+          : _firstMessageGroup(projected);
+    } else if (startOrder == null) {
+      nextStart = count > target
+          ? _contextWindowStart(projected, target)
+          : _firstMessageGroup(projected);
+    } else if (count >= limit) {
+      nextStart = _contextWindowStart(projected, target);
+    }
+    return (
+      count: count,
+      nextStartGroupId: nextStart,
+      anchorMissing: anchorMissing,
+    );
+  });
+
+  /// Oldest message group a request keeps for the rolling window: the
+  /// [target]-th real message from the tail, walked backwards to a user turn so
+  /// no assistant or tool part is ever separated from its prompt. Returns null
+  /// when no such boundary exists inside the read window.
+  String? _contextWindowStart(
+    List<ContextMessageMetadata> projected,
+    int target,
+  ) {
+    // Keep exactly [target] messages. When the newest eligible message is an
+    // assistant reply or a tool result the walk still moves back to its user
+    // turn, so a target of 1 is not widened to a whole extra turn.
+    final floor = target;
+    var kept = 0;
+    for (var i = projected.length - 1; i >= 0; i--) {
+      final message = projected[i];
+      if (message.isSummary || isCarriedMessageId(message.id)) continue;
+      if (!message.hasContent) continue;
+      kept++;
+      if (kept < floor) continue;
+      if (message.role == 'user') return message.groupId;
+      // A long tool run cannot push the boundary back forever.
+      if (kept > floor + 64) return null;
+    }
+    // No user boundary inside the loaded rows: keep the current anchor instead
+    // of advancing to a position that could drop the current prompt.
+    return null;
+  }
+
+  /// First real (non-summary) group in a projected window.
+  String? _firstMessageGroup(List<ContextMessageMetadata> projected) {
+    for (final message in projected) {
+      if (message.isSummary || isCarriedMessageId(message.id)) continue;
+      return message.groupId;
+    }
+    return null;
+  }
+
+  /// Compressions that ended before the window floor. Their summaries stay part
+  /// of the request, so they are re-inserted as metadata instead of letting
+  /// project() drop them (which would resurrect the raw history they replaced).
+  List<ContextMessageMetadata> _windowSummaryMetadata(
+    List<ContextOperation> operations,
+    Map<String, int> orders,
+    int? floorOrder,
+  ) {
+    if (floorOrder == null) return const [];
+    // A later active clear can hide a summary even when the summary's own
+    // anchor is before the window, so reuse the projection's own statuses.
+    final statuses = ContextHistory.operationStatuses(operations);
+    final summaries = <ContextMessageMetadata>[];
+    for (var index = 0; index < operations.length; index++) {
+      final op = operations[index];
+      if (op.revoked || !op.isCompression) continue;
+      if (statuses[op.id]?.hidden ?? false) continue;
+      final anchorOrder = orders[op.anchorGroupId];
+      if (anchorOrder == null) continue;
+      // Only clears created after this compression may retire its summary:
+      // project() applies operations in creation order, so an earlier clear
+      // cannot reach a summary created later.
+      if (_hiddenByLaterClear(operations, orders, index, anchorOrder)) {
+        continue;
+      }
+      final anchor = orders[op.anchorGroupId];
+      if (anchor == null || anchor >= floorOrder) continue;
+      // A newer compression replaced this summary; project() would have dropped
+      // it, so re-adding it would duplicate replaced history.
+      if (operations.any(
+        (other) => !other.revoked && other.dependencies.contains(op.id),
+      )) {
+        continue;
+      }
+      summaries.add(
+        ContextMessageMetadata(
+          id: op.summaryMessageId,
+          groupId: op.summaryMessageId,
+          role: 'user',
+          contentLength: op.isNative ? 0 : op.contextText.length,
+          native: op.isNative,
+        ),
+      );
+    }
+    return summaries;
+  }
+
+  /// Whether an active clear **created after** [index] covers [anchorOrder].
+  ///
+  /// Normal projection drops everything at or before a clear's anchor, whether
+  /// or not the clear listed that group in sourceGroups. Operation order is the
+  /// creation order, so only the suffix matters while a prefix clear must not
+  /// retire a summary that was created later.
+  bool _hiddenByLaterClear(
+    List<ContextOperation> operations,
+    Map<String, int> orders,
+    int index,
+    int anchorOrder,
+  ) {
+    for (var i = index + 1; i < operations.length; i++) {
+      final later = operations[i];
+      if (later.revoked || !later.isClear) continue;
+      final order = orders[later.anchorGroupId];
+      if (order != null && order >= anchorOrder) return true;
+    }
+    return false;
+  }
+
+  Set<String> _windowOmittedOperations(
+    List<ContextOperation> operations,
+    Map<String, int> orders,
+    int? floorOrder,
+  ) {
+    // Nothing inside the read window: project() would fail closed on every
+    // reference, so the caller's range has no node to replay.
+    if (floorOrder == null) {
+      return {
+        for (final op in operations)
+          if (!op.revoked) op.id,
+      };
+    }
+    final omitted = <String>{};
+    for (final op in operations) {
+      if (op.revoked) continue;
+      final anchor = orders[op.anchorGroupId];
+      final appliedAfter = orders[op.appliedAfterGroupId];
+      // Missing references inside the window stay fail-closed in project().
+      // Only an operation whose own anchor falls before the window is dropped:
+      // a compression that starts before the window but reaches into it must
+      // stay applied, otherwise its raw sources would be sent instead.
+      if (anchor == null || appliedAfter == null || anchor < floorOrder) {
+        omitted.add(op.id);
+      }
+    }
+    return omitted;
+  }
+
+  Future<Map<String, int>> _groupAnchorOrders(
+    String id,
+    Set<String> groupIds,
+  ) async {
+    if (groupIds.isEmpty) return const {};
+    await _timelineIndex.ensureConversation(id);
+    final ids = groupIds.toList();
+    final placeholders = List.filled(ids.length, '?').join(',');
+    final rows = await _db
+        .customSelect(
+          'SELECT group_id,anchor_order FROM timeline_group_rows '
+          'WHERE conversation_id=? AND group_id IN ($placeholders)',
+          variables: [
+            Variable<String>(id),
+            for (final group in ids) Variable<String>(group),
+          ],
+        )
+        .get();
+    return {
+      for (final row in rows)
+        row.read<String>('group_id'): row.read<int>('anchor_order'),
+    };
+  }
+
+  /// Selected group metadata bounded to [cap] groups at or after [startOrder].
+  /// A missing anchor (or null start) reads the newest [cap] groups instead.
+  /// [floorOrder] is the oldest order actually read; callers omit operations
+  /// that fall before it instead of letting project() fail closed.
+  Future<({List<ContextMessageMetadata> metadata, int? floorOrder})>
+  _contextMetadataWindow(
+    String id, {
+    required int? startOrder,
+    required String? startGroupId,
+    required int cap,
+  }) async {
+    await _timelineIndex.ensureConversation(id);
+    final rows = await _db
+        .customSelect(
+          // The bounded CTE picks at most [cap] groups using the timeline index,
+          // so the parts join never scans an old backlog.
+          'WITH win AS ('
+          'SELECT g.group_id,g.anchor_order,'
+          '${MessageTimelineIndex.selectedRevision('g')} AS revision_id '
+          'FROM timeline_group_rows g '
+          'LEFT JOIN timeline_selection_rows s ON s.conversation_id=g.conversation_id AND s.group_id=g.group_id '
+          'WHERE g.conversation_id=? '
+          '${startOrder == null ? '' : 'AND (g.anchor_order,g.group_id)>=(?,?) '}'
+          'ORDER BY g.anchor_order DESC,g.group_id DESC LIMIT ?'
+          ') '
+          'SELECT w.group_id,w.anchor_order,m.id,m.role,'
+          "COALESCE(MAX(CASE WHEN p.kind IN ('text','image','file') "
+          'THEN kelivo_has_context_content(p.kind,p.payload) ELSE 0 END),0) '
+          'AS has_content '
+          'FROM win w '
+          'JOIN message_rows m ON m.id=w.revision_id '
+          'LEFT JOIN message_part_rows p ON p.revision_id=m.id '
+          'GROUP BY w.group_id,w.anchor_order,m.id,m.role '
+          'ORDER BY w.anchor_order DESC,w.group_id DESC',
+          variables: [
+            Variable<String>(id),
+            if (startOrder != null) Variable<int>(startOrder),
+            if (startOrder != null && startGroupId != null)
+              Variable<String>(startGroupId),
+            Variable<int>(cap),
+          ],
+        )
+        .get();
+    final ordered = rows.reversed.toList();
+    return (
+      metadata: [
+        for (final row in ordered)
+          ContextMessageMetadata(
+            id: row.read<String>('id'),
+            groupId: row.read<String>('group_id'),
+            role: row.read<String>('role'),
+            // Body eligibility, not just a metadata row: empty placeholders and
+            // attachments with no readable body never reach the request body.
+            hasContent: row.read<int>('has_content') != 0,
+          ),
+      ],
+      floorOrder: ordered.isEmpty
+          ? null
+          : ordered.first.read<int>('anchor_order'),
+    );
+  }
+
+  /// Bounded request read for a rolling window: hydration is limited to the
+  /// projected groups, and operations entirely before the anchor are omitted
+  /// instead of failing closed.
+  Future<List<ChatMessage>> getWindowedContextMessages(
+    String id, {
+    required String startGroupId,
+    required int limit,
+  }) => _db.transaction(() async {
+    final operations = await readContextOperations(id);
+    final orders = await _groupAnchorOrders(id, {
+      startGroupId,
+      for (final op in operations)
+        if (!op.revoked) ...[
+          op.anchorGroupId,
+          op.appliedAfterGroupId,
+          if (op.isCompression) ...op.sourceGroups,
+        ],
+    });
+    final startOrder = orders[startGroupId];
+    final window = await _contextMetadataWindow(
+      id,
+      startOrder: startOrder,
+      startGroupId: startOrder == null ? null : startGroupId,
+      cap: limit + 2,
+    );
+    final metadata = window.metadata;
+    final omitted = _windowOmittedOperations(
+      operations,
+      orders,
+      window.floorOrder,
+    );
+    final projected = operations.every((op) => op.revoked)
+        ? metadata
+        : [
+            ..._windowSummaryMetadata(operations, orders, window.floorOrder),
+            // No second projection limit: the SQL window already bounds the
+            // range, and a last-N trim here would cut inside a tool turn.
+            ...ContextHistory.project(
+              metadata,
+              operations,
+              omitOperations: omitted,
+            ),
+          ];
+    final hydrated = await getMessagesByIds([
+      for (final m in projected)
+        if (!m.isSummary && !isCarriedMessageId(m.id)) m.id,
+      for (final op in operations.where(
+        (op) => projected.any((m) => m.id == op.summaryMessageId),
+      ))
+        for (final item in op.carried?.items ?? <CarriedOriginal>[])
+          item.sourceMessageId,
+    ]);
+    return ContextHistory.materialize(
+      hydrated,
+      operations,
+      projected,
+      conversationId: id,
+    );
+  });
 }
 
 Future<ContextOperation> _decodeContextOperation(String payload) => Isolate.run(
@@ -863,4 +1292,13 @@ Future<ContextMessageCounts> _contextMessageCounts(
         .length,
     summaries: summaries,
   );
+});
+
+/// Rolling-window outcome. [count] is the effective message count from the
+/// stored anchor to the tail; [nextStartGroupId] is the anchor a request should
+/// use, or null when the window does not move.
+typedef ContextWindowDecision = ({
+  int count,
+  String? nextStartGroupId,
+  bool anchorMissing,
 });

@@ -8,7 +8,7 @@ import 'package:Kelivo/core/database/business_preferences.dart';
 import 'package:Kelivo/core/database/extension_entity_store.dart';
 import 'package:Kelivo/core/models/assistant.dart';
 import 'package:Kelivo/core/models/conversation.dart';
-import 'package:Kelivo/core/models/image_context.dart';
+import 'package:Kelivo/core/models/media_creation.dart';
 import 'package:Kelivo/core/models/workspace_binding.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/environment_provider.dart';
@@ -19,6 +19,7 @@ import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/services/sandbox/environment_manager.dart';
 import 'package:Kelivo/core/services/workspace/workspace_runtime.dart';
 import 'package:Kelivo/features/chat/widgets/chat_tools_sheet.dart';
+import 'package:Kelivo/features/provider/pages/providers_page.dart';
 import 'package:Kelivo/desktop/tools_popover.dart';
 import 'package:Kelivo/features/home/services/local_tool_labels.dart';
 import 'package:Kelivo/features/home/services/local_tools_service.dart';
@@ -37,6 +38,26 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
+
+Finder _toolsScrollable({required bool desktop}) => find.descendant(
+  of: desktop
+      ? find.byType(ListView)
+      : find.descendant(
+          of: find.byType(ChatToolsSheet),
+          matching: find.byType(CustomScrollView),
+        ),
+  matching: find.byType(Scrollable),
+);
+
+Finder _localToolCount(int enabled) => find.descendant(
+  of: find.byKey(ChatToolsSheet.localGroupKey),
+  // The assistant's Context Recall row is counted alongside the platform tools.
+  matching: find.text('$enabled/${availableLocalToolIds().length + 1}'),
+);
+
+ValueKey<String> _contextRecallKey({required bool desktop}) => ValueKey(
+  desktop ? 'desktop-tools-context-recall' : 'chat-tools-context-recall',
+);
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -98,17 +119,19 @@ class _FakeChatService extends ChatService {
   }
 }
 
-class _TemporaryImageChat extends _FakeChatService {
-  _TemporaryImageChat(super.conversation);
-
-  @override
-  bool isTemporaryConversation(String? id) => true;
-}
-
 class _FakeMcpProvider extends McpProvider {
   _FakeMcpProvider({required super.preferences});
 
   List<McpServerConfig> fakeServers = const <McpServerConfig>[];
+  final workspaceCatalogs = <McpWorkspaceScope, List<McpToolConfig>>{};
+  @override
+  List<McpToolConfig> cachedWorkspaceTools(McpWorkspaceScope scope) =>
+      workspaceCatalogs[scope] ?? const [];
+  @override
+  McpStatus statusForScope(McpWorkspaceScope scope) =>
+      workspaceCatalogs.containsKey(scope)
+      ? McpStatus.connected
+      : McpStatus.onDemand;
 
   @override
   List<McpServerConfig> get servers => fakeServers;
@@ -198,7 +221,6 @@ void main() {
     WidgetTester tester, {
     List<McpServerConfig> servers = const [],
     Conversation? conversation,
-    _FakeChatService? chat,
     bool desktop = false,
   }) async {
     mcp.fakeServers = servers;
@@ -212,8 +234,8 @@ void main() {
         providers: [
           ChangeNotifierProvider<SettingsProvider>.value(value: settings),
           ChangeNotifierProvider<WorkspaceProvider>.value(value: workspaces),
-          ChangeNotifierProvider<ChatService>.value(
-            value: chat ?? _FakeChatService(conversation),
+          ChangeNotifierProvider<ChatService>(
+            create: (_) => _FakeChatService(conversation),
           ),
           ChangeNotifierProvider<WorkspaceRuntimeProvider>(
             create: (_) => WorkspaceRuntimeProvider(),
@@ -266,36 +288,77 @@ void main() {
 
   for (final desktop in [false, true]) {
     testWidgets(
-      'image viewer stays in the local tool group and syncs, desktop=$desktop',
+      'the conversation shows its own MCP tool count and on-demand state, desktop=$desktop',
       (tester) async {
-        final conversation = Conversation(id: 'images', title: 'Images');
-        final chat = _TemporaryImageChat(conversation);
-        addTearDown(chat.dispose);
-        final l10n = await pumpSheet(
-          tester,
-          conversation: conversation,
-          chat: chat,
-          desktop: desktop,
-        );
-        await tester.pumpAndSettle();
-        final row = find.byKey(
-          ValueKey(
-            desktop ? 'desktop-tools-view-image' : 'chat-tools-view-image',
+        await tester.runAsync(
+          () => uiPreferences.setStringList(
+            'display_chat_tools_expanded_groups_v1',
+            ['mcp'],
           ),
         );
+        final shared = _server('shared', 'Workspace service').copyWith(
+          transport: McpTransportType.stdio,
+          followConversationWorkspace: true,
+        );
+        mcp.workspaceCatalogs[(serverId: shared.id, workspaceId: 'A')] = [
+          shared.tools.first,
+        ];
+        final conversation = Conversation(
+          title: 'Target',
+          assistantId: assistantId,
+          extras: const WorkspaceBinding(workspaceId: 'A').applyTo({}),
+        );
+        final l10n = await pumpSheet(
+          tester,
+          desktop: desktop,
+          conversation: conversation,
+          servers: [shared],
+        );
+        final row = find.byKey(
+          desktop
+              ? const ValueKey('desktop-tools-mcp-shared')
+              : ChatToolsSheet.mcpServerKey('shared'),
+        );
+        if (desktop) await tester.scrollUntilVisible(row, 250);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: row, matching: find.text('1/1')),
+          findsOneWidget,
+        );
+        final chat = tester.element(find.byType(Scaffold)).read<ChatService>();
+        await chat.updateConversationExtras(
+          conversation.id,
+          const WorkspaceBinding(workspaceId: 'B').applyTo,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: row, matching: find.text(l10n.mcpStatusOnDemand)),
+          findsOneWidget,
+        );
+      },
+    );
+    testWidgets(
+      'context recall row sits in the local tool group and syncs the assistant, '
+      'desktop=$desktop',
+      (tester) async {
+        final l10n = await pumpSheet(tester, desktop: desktop);
+        await tester.pumpAndSettle();
+        final row = find.byKey(_contextRecallKey(desktop: desktop));
         if (!desktop) {
           expect(
             row,
             findsNothing,
-            reason: 'image viewing must follow the existing folded local tools',
+            reason: 'the recall switch follows the folded local tools',
           );
           await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
           await tester.pumpAndSettle();
-          await tester.scrollUntilVisible(
-            row,
-            250,
-            scrollable: find.byType(Scrollable).first,
-          );
+        }
+        await tester.scrollUntilVisible(
+          row,
+          250,
+          scrollable: _toolsScrollable(desktop: desktop),
+        );
+        if (!desktop) {
           expect(
             find.ancestor(
               of: row,
@@ -303,29 +366,56 @@ void main() {
             ),
             findsOneWidget,
           );
-        } else {
-          await tester.scrollUntilVisible(
-            row,
-            250,
-            scrollable: find.byType(Scrollable).first,
-          );
         }
         expect(row, findsOneWidget);
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.text(l10n.assistantContextRecall),
+          ),
+          findsOneWidget,
+        );
+        expect(assistants.getById(assistantId)!.enableContextRecall, isFalse);
+
         await tester.tap(row);
         await tester.pumpAndSettle();
-        expect((await chat.imageContextSettings('images')).allowRecall, isTrue);
-        await chat.setImageContextSettings(
-          'images',
-          const ImageContextSettings(automatic: false, pinned: {'pinned'}),
+        expect(assistants.getById(assistantId)!.enableContextRecall, isTrue);
+
+        // AssistantProvider notifies only after persisting, which needs real
+        // async time the fake clock does not advance.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
         await tester.pumpAndSettle();
+
         await tester.tap(row);
         await tester.pumpAndSettle();
-        expect((await chat.imageContextSettings('images')).allowRecall, isTrue);
-        expect((await chat.imageContextSettings('images')).automatic, isFalse);
-        expect((await chat.imageContextSettings('images')).pinned, {'pinned'});
+        expect(assistants.getById(assistantId)!.enableContextRecall, isFalse);
+        expect(tester.takeException(), isNull);
       },
     );
+    testWidgets('local tools omit the image recall switch, desktop=$desktop', (
+      tester,
+    ) async {
+      final l10n = await pumpSheet(
+        tester,
+        conversation: Conversation(id: 'images', title: 'Images'),
+        desktop: desktop,
+      );
+      if (!desktop) {
+        await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
+      }
+      await tester.pumpAndSettle();
+      // The assistant-level Context Recall row ends the local tools section.
+      // Its key is unique even when different tools have the same title.
+      await tester.scrollUntilVisible(
+        find.byKey(_contextRecallKey(desktop: desktop)),
+        250,
+        scrollable: _toolsScrollable(desktop: desktop),
+      );
+      expect(find.text(l10n.workspaceToolTitleViewImage), findsNothing);
+      expect(find.text(l10n.imageContextAllowRecall), findsNothing);
+    });
 
     testWidgets(
       desktop
@@ -433,6 +523,141 @@ void main() {
     );
   }
 
+  for (final desktop in [false, true]) {
+    testWidgets(
+      'image tool requires choosing a default before enabling, desktop=$desktop',
+      (tester) async {
+        const hapticChannel = MethodChannel('haptic_feedback');
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(hapticChannel, (_) async => null);
+        addTearDown(
+          () => messenger.setMockMethodCallHandler(hapticChannel, null),
+        );
+        const model = 'gpt-image-2';
+        final provider = ProviderConfig(
+          id: 'images-test',
+          name: 'Test image provider',
+          enabled: true,
+          apiKey: 'fixture',
+          baseUrl: 'https://images.example.test/v1',
+          models: const [model],
+        );
+        await tester.runAsync(() async {
+          await settings.setProviderConfig(provider.id, provider);
+          final assistant = assistants.getById(assistantId)!;
+          await assistants.updateAssistant(
+            assistant.copyWith(localToolIds: [LocalToolNames.imageGenerate]),
+          );
+        });
+        final l10n = await pumpSheet(tester, desktop: desktop);
+        if (!desktop) {
+          await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
+        }
+        await tester.pumpAndSettle();
+        final setupLabel = find.text(l10n.creationSelectDefaultImage);
+        final toolList = desktop
+            ? find.ancestor(of: setupLabel, matching: find.byType(ListView))
+            : find.byKey(ChatToolsSheet.localGroupKey);
+        expect(
+          find.descendant(
+            of: toolList,
+            matching: find.text(l10n.creationLocalToolTitle),
+          ),
+          findsOneWidget,
+        );
+        if (!desktop) {
+          expect(
+            find.byKey(
+              ChatToolsSheet.localToolKey(LocalToolNames.imageGenerate),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.byKey(
+              ChatToolsSheet.localToolKey(LocalToolNames.generateImage),
+            ),
+            findsOneWidget,
+          );
+        }
+        expect(assistants.getById(assistantId)!.localToolIds, [
+          LocalToolNames.imageGenerate,
+        ]);
+        final configure = find.text(l10n.creationSelectDefaultImage);
+        expect(configure, findsOneWidget);
+        await tester.tap(configure);
+        await tester.pumpAndSettle();
+        expect(find.text(model), findsOneWidget);
+        expect(
+          assistants.getById(assistantId)!.localToolIds,
+          isNot(contains(LocalToolNames.generateImage)),
+        );
+        Navigator.of(tester.element(find.text(model))).pop();
+        await tester.pumpAndSettle();
+        expect(settings.creationModel(CreationModelSlot.image), isNull);
+        expect(
+          assistants.getById(assistantId)!.localToolIds,
+          isNot(contains(LocalToolNames.generateImage)),
+        );
+        if (desktop) {
+          await tester.tap(find.text('Open tools'));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(configure);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(model));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+        expect(settings.creationModel(CreationModelSlot.image), (
+          providerKey: provider.id,
+          modelId: model,
+        ));
+        expect(
+          assistants.getById(assistantId)!.localToolIds,
+          contains(LocalToolNames.generateImage),
+        );
+      },
+      variant: TargetPlatformVariant.only(
+        desktop ? TargetPlatform.macOS : TargetPlatform.iOS,
+      ),
+    );
+  }
+
+  testWidgets(
+    'a previously enabled image tool shows setup instead of an active switch when its model is missing',
+    (tester) async {
+      final assistant = assistants.getById(assistantId)!;
+      await tester.runAsync(
+        () => assistants.updateAssistant(
+          assistant.copyWith(localToolIds: [LocalToolNames.generateImage]),
+        ),
+      );
+      final l10n = await pumpSheet(tester);
+      await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
+      await tester.pumpAndSettle();
+      final row = find.byKey(
+        ChatToolsSheet.localToolKey(LocalToolNames.generateImage),
+      );
+      expect(
+        tester
+            .widget<IosSwitch>(
+              find.descendant(of: row, matching: find.byType(IosSwitch)),
+            )
+            .value,
+        isFalse,
+      );
+      expect(find.text(l10n.creationSelectDefaultImage), findsOneWidget);
+      await tester.tap(find.text(l10n.creationSelectDefaultImage));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProvidersPage), findsOneWidget);
+      expect(settings.creationModel(CreationModelSlot.image), isNull);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+    },
+  );
+
   testWidgets('tool sheet has no standalone browser entry', (tester) async {
     await pumpSheet(tester);
     expect(find.byKey(const ValueKey('chat-tools-open-browser')), findsNothing);
@@ -445,7 +670,7 @@ void main() {
 
     expect(find.byKey(ChatToolsSheet.localGroupKey), findsOneWidget);
     expect(
-      find.text('0/${availableLocalToolIds().length + 1}'),
+      _localToolCount(0),
       findsOneWidget,
       reason: 'the folded header still reports how many tools are on',
     );
@@ -461,14 +686,14 @@ void main() {
     tester,
   ) async {
     final l10n = await pumpSheet(tester);
-    final count = '0/${availableLocalToolIds().length + 1}';
-    expect(find.text(count), findsOneWidget);
+    final count = _localToolCount(0);
+    expect(count, findsOneWidget);
 
     await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
     await tester.pumpAndSettle();
 
     expect(
-      find.text(count),
+      count,
       findsOneWidget,
       reason: 'the enabled count stays visible while choosing tools',
     );
@@ -532,16 +757,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final enabledCount = '1/${availableLocalToolIds().length + 1}';
+    final enabledCount = _localToolCount(1);
     expect(
-      find.text(enabledCount),
+      enabledCount,
       findsOneWidget,
       reason: 'the count updates while the local tools remain expanded',
     );
 
     await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
     await tester.pumpAndSettle();
-    expect(find.text(enabledCount), findsOneWidget);
+    expect(enabledCount, findsOneWidget);
   });
 
   testWidgets('hides the MCP group when nothing is connected', (tester) async {

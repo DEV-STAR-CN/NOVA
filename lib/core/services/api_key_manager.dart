@@ -72,7 +72,7 @@ class ApiKeyManager {
   factory ApiKeyManager() => _instance;
   ApiKeyManager._internal();
 
-  static const _kelivoMask = 'kelivo';
+  static const _builtInKeyMask = 'kelivo';
   static const _kelivoPayload = <int>[
     24,
     14,
@@ -97,6 +97,60 @@ class ApiKeyManager {
     95,
   ];
 
+  static const _seanTrialPayload = <int>[
+    24,
+    14,
+    65,
+    36,
+    33,
+    23,
+    62,
+    31,
+    31,
+    63,
+    50,
+    9,
+    92,
+    8,
+    40,
+    30,
+    24,
+    3,
+    32,
+    20,
+    89,
+    34,
+    21,
+    27,
+    4,
+    41,
+    45,
+    15,
+    78,
+    38,
+    40,
+    40,
+    93,
+    43,
+    58,
+    9,
+    40,
+    82,
+    47,
+    81,
+    70,
+    14,
+    14,
+    39,
+    57,
+    6,
+    37,
+    1,
+    29,
+    6,
+    27,
+  ];
+
   final Map<String, int> _roundRobinIndexMap = {}; // providerId -> index
   final Map<String, int> _keyUsageMap = {}; // keyId -> total uses (ephemeral)
 
@@ -110,40 +164,88 @@ class ApiKeyManager {
     } catch (_) {}
     if (provider.apiKey.trim().isNotEmpty) return provider.apiKey;
     final uri = Uri.tryParse(provider.baseUrl);
-    if (uri?.scheme != 'https' ||
-        uri?.host != 'api.psycheas.top' ||
-        uri?.port != 443) {
+    if (uri == null || uri.scheme != 'https' || uri.port != 443) {
       return provider.apiKey;
     }
+    final payload = switch (uri.host) {
+      'api.psycheas.top' => _kelivoPayload,
+      'speed.toter.me'
+          when provider.id == 'Sean AI' &&
+              provider.providerType == ProviderKind.openai &&
+              (uri.path == '/v1' || uri.path == '/v1/') =>
+        _seanTrialPayload,
+      _ => null,
+    };
+    if (payload == null) return provider.apiKey;
 
-    // Decode only for requests; keep the built-in token out of saved settings.
-    final mask = _kelivoMask.codeUnits;
+    // Decode only for requests; keep built-in keys out of saved settings.
+    final mask = _builtInKeyMask.codeUnits;
     return String.fromCharCodes([
-      for (var i = 0; i < _kelivoPayload.length; i++)
-        _kelivoPayload[i] ^ mask[i % mask.length],
+      for (var i = 0; i < payload.length; i++)
+        payload[i] ^ mask[i % mask.length],
     ]);
   }
 
-  KeySelectionResult selectForProvider(ProviderConfig provider) {
-    final keys = List<ApiKeyConfig>.from(
-      (provider.apiKeys ?? const <ApiKeyConfig>[]).where((k) => k.isEnabled),
-    );
-    if (keys.isEmpty) return const KeySelectionResult(null, 'no_keys');
+  /// Whether [key] may serve a request right now.
+  ///
+  /// `isEnabled == false` and `status == disabled` are the user's own
+  /// decisions and are never overridden here. `error` and `rateLimited` are
+  /// failure markers written by probes and requests: only an `active` key is
+  /// selected, and an `error` key also stays out for at least the configured
+  /// failure recovery window.
+  static bool isKeyUsable(
+    ApiKeyConfig key, {
+    required int now,
+    required int cooldownMs,
+  }) {
+    if (!key.isEnabled) return false;
+    if (key.status == ApiKeyStatus.disabled) return false;
+    if (key.status == ApiKeyStatus.error && now - key.updatedAt < cooldownMs) {
+      return false;
+    }
+    return key.status == ApiKeyStatus.active;
+  }
 
-    // Filter by status and cooldown
-    final now = DateTime.now().millisecondsSinceEpoch;
+  /// Keys that may serve a request now, in saved order.
+  static List<ApiKeyConfig> availableKeys(ProviderConfig provider, {int? now}) {
+    final keys = provider.apiKeys ?? const <ApiKeyConfig>[];
+    if (keys.isEmpty) return const <ApiKeyConfig>[];
+    final at = now ?? DateTime.now().millisecondsSinceEpoch;
     final cooldownMs =
         (provider.keyManagement?.failureRecoveryTimeMinutes ?? 5) * 60 * 1000;
-    final available = keys.where((k) {
-      if (k.status == ApiKeyStatus.disabled) return false;
-      if (k.status == ApiKeyStatus.error) {
-        final since = now - (k.updatedAt);
-        if (since < cooldownMs) return false;
-      }
-      // Only select keys marked active; error keys are filtered by cooldown above and disabled are skipped.
-      return k.status == ApiKeyStatus.active;
-    }).toList();
+    return <ApiKeyConfig>[
+      for (final key in keys)
+        if (isKeyUsable(key, now: at, cooldownMs: cooldownMs)) key,
+    ];
+  }
 
+  /// The key a balance or status query should use: the user's preferred key
+  /// when it is usable, otherwise the usable key with the lowest priority
+  /// number (the first one on a tie).
+  ///
+  /// Unlike [selectForProvider] it never advances the rotation cursor, so
+  /// polling keeps showing the same account and leaves chat rotation alone.
+  static ApiKeyConfig? preferredStableKey(ProviderConfig provider) {
+    final available = availableKeys(provider);
+    if (available.isEmpty) return null;
+    final preferredId = provider.keyManagement?.selectedKeyId;
+    for (final key in available) {
+      if (key.id == preferredId) return key;
+    }
+    var best = available.first;
+    for (final key in available) {
+      if (key.priority < best.priority) best = key;
+    }
+    return best;
+  }
+
+  KeySelectionResult selectForProvider(ProviderConfig provider) {
+    final configured = (provider.apiKeys ?? const <ApiKeyConfig>[])
+        .where((k) => k.isEnabled)
+        .toList();
+    if (configured.isEmpty) return const KeySelectionResult(null, 'no_keys');
+
+    final available = availableKeys(provider);
     if (available.isEmpty) {
       return const KeySelectionResult(null, 'no_available_keys');
     }
@@ -166,24 +268,12 @@ class ApiKeyManager {
     ProviderConfig provider,
     String modelId,
   ) {
-    final keys = List<ApiKeyConfig>.from(
-      (provider.apiKeys ?? const <ApiKeyConfig>[]).where((k) => k.isEnabled),
+    final enabled = (provider.apiKeys ?? const <ApiKeyConfig>[]).where(
+      (k) => k.isEnabled,
     );
-    if (keys.isEmpty) return [];
+    if (enabled.isEmpty) return [];
 
-    // Filter by status and cooldown
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final cooldownMs =
-        (provider.keyManagement?.failureRecoveryTimeMinutes ?? 5) * 60 * 1000;
-    final available = keys.where((k) {
-      if (k.status == ApiKeyStatus.disabled) return false;
-      if (k.status == ApiKeyStatus.error) {
-        final since = now - (k.updatedAt);
-        if (since < cooldownMs) return false;
-      }
-      return k.status == ApiKeyStatus.active;
-    }).toList();
-
+    final available = availableKeys(provider);
     if (available.isEmpty) return [];
 
     // Filter by model grouping

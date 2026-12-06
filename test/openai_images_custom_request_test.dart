@@ -64,6 +64,7 @@ void main() {
       ],
       extraHeaders: const {'X-Level': 'assistant'},
       extraBody: const {'quality': 'assistant'},
+      allowImagesApiRouting: true,
       stream: false,
     ).toList();
 

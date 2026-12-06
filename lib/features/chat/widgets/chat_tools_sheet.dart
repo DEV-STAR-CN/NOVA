@@ -9,11 +9,16 @@ import 'package:Kelivo/core/models/conversation.dart';
 import 'package:Kelivo/core/models/conversation_mcp_settings.dart';
 import '../utils/ensure_conversation.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
+import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/providers/mcp_provider.dart';
 import 'package:Kelivo/core/providers/workspace_provider.dart';
 import 'package:Kelivo/core/models/workspace_binding.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/services/haptics.dart';
+import 'package:Kelivo/core/services/tools/virtual_tools/custom_test_tool.dart';
+import 'package:Kelivo/core/services/tools/virtual_tools/dev_search_config.dart';
+import 'package:Kelivo/shared/widgets/simulated_badge.dart';
+import 'package:Kelivo/features/settings/pages/debug_page.dart';
 import 'package:Kelivo/features/home/services/local_tool_labels.dart';
 import 'package:Kelivo/features/home/services/local_tool_toggle.dart';
 import 'package:Kelivo/features/home/services/local_tools_service.dart';
@@ -27,14 +32,11 @@ import 'package:Kelivo/theme/app_font_weights.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 
 import 'tools_sheet_row.dart';
-import 'image_recall_control.dart';
 import '../../mcp/widgets/mcp_server_avatar.dart';
 import '../../mcp/widgets/mcp_tool_connection_status.dart';
 import '../../mcp/utils/mcp_tool_groups.dart';
 
-/// Everything the model can call in this chat: device-local tools, connected
-/// MCP servers, and the workspace binding. Replaces the MCP-only sheet that
-/// used to sit behind the composer's tool button.
+/// Opens the composer's controls for local tools, MCP servers, and the workspace.
 Future<void> showChatToolsSheet(
   BuildContext context, {
   required String assistantId,
@@ -80,6 +82,17 @@ class ChatToolsSheet extends StatefulWidget {
   final VoidCallback? onClose;
 
   static const Key localGroupKey = ValueKey<String>('chat-tools-group-local');
+  static const Key virtualGroupKey = ValueKey<String>(
+    'chat-tools-group-virtual',
+  );
+  static const Key virtualDevSearchKey = ValueKey<String>(
+    'chat-tools-virtual-dev-search',
+  );
+  static const Key virtualManageKey = ValueKey<String>(
+    'chat-tools-virtual-manage',
+  );
+  static Key virtualCustomToolKey(String id) =>
+      ValueKey<String>('chat-tools-virtual-tool-$id');
   static const Key mcpGroupKey = ValueKey<String>('chat-tools-group-mcp');
   static const Key workspaceGroupKey = ValueKey<String>(
     'chat-tools-group-workspace',
@@ -93,7 +106,7 @@ class ChatToolsSheet extends StatefulWidget {
   State<ChatToolsSheet> createState() => _ChatToolsSheetState();
 }
 
-enum _ToolsGroupId { local, mcp, workspace }
+enum _ToolsGroupId { virtual, local, mcp, workspace }
 
 /// Which groups are open, remembered across sheets and restarts.
 const String _expandedGroupsKey = 'display_chat_tools_expanded_groups_v1';
@@ -102,6 +115,7 @@ const String _expandedGroupsKey = 'display_chat_tools_expanded_groups_v1';
 /// list, so they start folded; the two groups the sheet is usually opened for
 /// start open.
 const Set<_ToolsGroupId> _defaultExpandedGroups = <_ToolsGroupId>{
+  _ToolsGroupId.virtual,
   _ToolsGroupId.mcp,
   _ToolsGroupId.workspace,
 };
@@ -185,9 +199,17 @@ class _ChatToolsSheetState extends State<ChatToolsSheet> {
                           SliverToBoxAdapter(
                             child: _LocalToolsGroup(
                               assistantId: widget.assistantId,
-                              conversationId: widget.conversationId,
                               expanded: _expanded.contains(_ToolsGroupId.local),
                               onToggle: () => _toggleGroup(_ToolsGroupId.local),
+                            ),
+                          ),
+                          SliverToBoxAdapter(
+                            child: _VirtualToolsGroup(
+                              expanded: _expanded.contains(
+                                _ToolsGroupId.virtual,
+                              ),
+                              onToggle: () =>
+                                  _toggleGroup(_ToolsGroupId.virtual),
                             ),
                           ),
                           _McpGroup(
@@ -353,13 +375,11 @@ class _ToolsGroup extends StatelessWidget {
 class _LocalToolsGroup extends StatelessWidget {
   const _LocalToolsGroup({
     required this.assistantId,
-    required this.conversationId,
     required this.expanded,
     required this.onToggle,
   });
 
   final String assistantId;
-  final String? conversationId;
   final bool expanded;
   final VoidCallback onToggle;
 
@@ -383,63 +403,70 @@ class _LocalToolsGroup extends StatelessWidget {
     );
     if (assistant == null) return const SizedBox.shrink();
     final ids = availableLocalToolIds();
+    final hasImageModel = watchHasDefaultImageModel(context);
     final enabled = assistant.localToolIds.toSet();
+    if (!hasImageModel) enabled.remove(LocalToolNames.generateImage);
     final enabledCount = ids.where(enabled.contains).length;
+    final recallEnabled = assistant.enableContextRecall;
+    // Assistant-level switch, saved like every other tool row on this sheet.
+    void setRecall(bool value) => unawaited(
+      context.read<AssistantProvider>().updateAssistant(
+        assistant.copyWith(enableContextRecall: value),
+      ),
+    );
 
-    return ImageRecallControl(
-      assistantId: assistantId,
-      conversationId: conversationId,
-      builder: (imageEnabled, onImageChanged) => _ToolsGroup(
-        key: ChatToolsSheet.localGroupKey,
-        isFirst: true,
-        title: l10n.assistantEditPageLocalToolsTab,
-        summary: '${enabledCount + (imageEnabled ? 1 : 0)}/${ids.length + 1}',
-        expanded: expanded,
-        onToggle: onToggle,
-        children: [
-          for (final id in ids)
-            ToolsSheetRow(
-              key: ChatToolsSheet.localToolKey(id),
-              icon: localToolIcon(id),
-              label: localToolTitle(l10n, id),
-              selected: enabled.contains(id),
-              onTap: () => unawaited(
+    return _ToolsGroup(
+      key: ChatToolsSheet.localGroupKey,
+      isFirst: true,
+      title: l10n.assistantEditPageLocalToolsTab,
+      summary: '${enabledCount + (recallEnabled ? 1 : 0)}/${ids.length + 1}',
+      expanded: expanded,
+      onToggle: onToggle,
+      children: [
+        for (final id in ids)
+          ToolsSheetRow(
+            key: ChatToolsSheet.localToolKey(id),
+            icon: localToolIcon(id),
+            label: localToolTitle(l10n, id),
+            subtitle: id == LocalToolNames.generateImage && !hasImageModel
+                ? l10n.creationSelectDefaultImage
+                : null,
+            selected: enabled.contains(id),
+            onTap: () => unawaited(
+              setLocalToolEnabled(
+                context,
+                assistant: assistant,
+                toolId: id,
+                value: !enabled.contains(id),
+              ),
+            ),
+            trailing: IosSwitch(
+              value: enabled.contains(id),
+              semanticLabel: localToolTitle(l10n, id),
+              onChanged: (value) => unawaited(
                 setLocalToolEnabled(
                   context,
                   assistant: assistant,
                   toolId: id,
-                  value: !enabled.contains(id),
+                  value: value,
                 ),
               ),
-              trailing: IosSwitch(
-                value: enabled.contains(id),
-                semanticLabel: localToolTitle(l10n, id),
-                onChanged: (value) => unawaited(
-                  setLocalToolEnabled(
-                    context,
-                    assistant: assistant,
-                    toolId: id,
-                    value: value,
-                  ),
-                ),
-              ),
-            ),
-          ToolsSheetRow(
-            key: const ValueKey('chat-tools-view-image'),
-            icon: Lucide.Image,
-            label: l10n.workspaceToolTitleViewImage,
-            selected: imageEnabled,
-            onTap: onImageChanged == null
-                ? null
-                : () => onImageChanged(!imageEnabled),
-            trailing: IosSwitch(
-              value: imageEnabled,
-              semanticLabel: l10n.workspaceToolTitleViewImage,
-              onChanged: onImageChanged,
             ),
           ),
-        ],
-      ),
+        ToolsSheetRow(
+          key: const ValueKey('chat-tools-context-recall'),
+          icon: Lucide.Layers,
+          label: l10n.assistantContextRecall,
+          subtitle: l10n.assistantContextRecallDesc,
+          selected: recallEnabled,
+          onTap: () => setRecall(!recallEnabled),
+          trailing: IosSwitch(
+            value: recallEnabled,
+            semanticLabel: l10n.assistantContextRecall,
+            onChanged: setRecall,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -467,9 +494,9 @@ class _McpGroup extends StatelessWidget {
     if (assistant == null) return const SliverToBoxAdapter();
     final conversationScoped =
         assistant.allowConversationMcp && conversationId != null;
-    final conversation = conversationScoped
-        ? context.select<ChatService, Conversation?>(
-            (chat) => chat.getConversation(conversationId!),
+    final conversation = conversationId != null
+        ? context.select<ChatService?, Conversation?>(
+            (chat) => chat?.getConversation(conversationId!),
           )
         : null;
     final inherited = !ConversationMcpSettings.isOverridden(conversation);
@@ -611,6 +638,13 @@ class _McpGroup extends StatelessWidget {
                   ),
                 );
               }
+              final scope = server.scopeFor(conversation);
+              final status = scope == null
+                  ? mcp.statusFor(server.id)
+                  : mcp.statusForScope(scope);
+              final tools = scope == null
+                  ? server.declaredTools
+                  : mcp.cachedWorkspaceTools(scope);
               return Padding(
                 padding: EdgeInsets.only(
                   top: index == 0 || rows[index - 1].server == null ? 0 : 8,
@@ -625,14 +659,15 @@ class _McpGroup extends StatelessWidget {
                         size: 20,
                         radius: 7,
                         showBackground: false,
-                        status: mcp.statusFor(server.id) == McpStatus.connected
-                            ? null
-                            : mcp.statusFor(server.id),
+                        status: status == McpStatus.connected ? null : status,
                       ),
                       label: server.name,
                       selected: selected.contains(server.id),
-                      detail:
-                          '${server.tools.where((tool) => tool.enabled).length}/${server.tools.length}',
+                      detail: status == McpStatus.onDemand
+                          ? l10n.mcpStatusOnDemand
+                          : scope != null && status != McpStatus.connected
+                          ? null
+                          : '${tools.where((tool) => tool.enabled).length}/${tools.length}',
                       onTap: () => unawaited(
                         setSelected(server.id, !selected.contains(server.id)),
                       ),
@@ -643,7 +678,7 @@ class _McpGroup extends StatelessWidget {
                             unawaited(setSelected(server.id, value)),
                       ),
                     ),
-                    McpToolConnectionStatus(serverId: server.id),
+                    McpToolConnectionStatus(serverId: server.id, scope: scope),
                   ],
                 ),
               );
@@ -711,5 +746,97 @@ class _WorkspaceGroup extends StatelessWidget {
     } catch (_) {
       return null;
     }
+  }
+}
+
+/// Developer-only virtual tools: the simulated DEV search declaration and the
+/// custom test tools. The group exists only while at least one of them is
+/// enabled, so an ordinary chat keeps its original sheet.
+///
+/// The "simulated" label lives in the UI only; the model receives the plain
+/// declaration.
+class _VirtualToolsGroup extends StatelessWidget {
+  const _VirtualToolsGroup({required this.expanded, required this.onToggle});
+
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  void _openDebug(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const DebugPage()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final settings = context.watch<SettingsProvider>();
+    final devSearch = settings.devSearch;
+    final customTools = enabledCustomTools(settings.customTestTools);
+    if (!devSearch.enabled && customTools.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return _ToolsGroup(
+      key: ChatToolsSheet.virtualGroupKey,
+      title: l10n.devToolsGroupTitle,
+      summary: '${(devSearch.enabled ? 1 : 0) + customTools.length}',
+      expanded: expanded,
+      onToggle: onToggle,
+      children: [
+        if (devSearch.enabled)
+          ToolsSheetRow(
+            key: ChatToolsSheet.virtualDevSearchKey,
+            icon: Lucide.Search,
+            label: l10n.devToolsSearchEntryTitle,
+            subtitle: DevSearchConfig.toolName,
+            selected: settings.devSearchSelected,
+            onTap: () => _openDebug(context),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SimulatedBadge(compact: true),
+                const SizedBox(width: 8),
+                IosSwitch(
+                  value: settings.devSearchSelected,
+                  semanticLabel: l10n.devToolsSearchEntryTitle,
+                  onChanged: (value) =>
+                      unawaited(settings.setDevSearchSelected(value)),
+                ),
+              ],
+            ),
+          ),
+        for (final tool in customTools)
+          ToolsSheetRow(
+            key: ChatToolsSheet.virtualCustomToolKey(tool.id),
+            icon: Lucide.Wrench,
+            label: tool.name,
+            subtitle: tool.description,
+            subtitleMaxLines: 2,
+            selected: true,
+            onTap: () => _openDebug(context),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SimulatedBadge(compact: true),
+                const SizedBox(width: 8),
+                IosSwitch(
+                  value: tool.enabled,
+                  semanticLabel: tool.name,
+                  onChanged: (value) => unawaited(
+                    settings.setCustomTestToolEnabled(tool.id, value),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ToolsSheetRow(
+          key: ChatToolsSheet.virtualManageKey,
+          icon: Lucide.Settings,
+          label: l10n.devToolsManage,
+          onTap: () => _openDebug(context),
+          trailing: ToolsSheetRow.chevron(context),
+        ),
+      ],
+    );
   }
 }

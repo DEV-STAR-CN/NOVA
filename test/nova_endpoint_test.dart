@@ -356,6 +356,37 @@ void main() {
       );
       expect(imageEditUrl(_cfg()), 'https://main.test/v1/images/edits');
     });
+
+    test('the OpenRouter image API stays on the OpenRouter host', () {
+      final relay = _cfg(base: 'https://relay.test/v1');
+      final forced = relay.copyWith(imageProtocol: 'openRouter');
+      expect(isOpenRouterConfig(forced), isTrue);
+      expect(
+        imageGenerationUrl(forced),
+        'https://relay.test/v1/images/generations',
+      );
+      expect(imageEditUrl(forced), 'https://relay.test/v1/images/edits');
+
+      final autoOpenRouter = _cfg(base: 'https://openrouter.ai/api/v1');
+      expect(isOpenRouterConfig(autoOpenRouter), isTrue);
+      expect(
+        imageGenerationUrl(autoOpenRouter),
+        'https://openrouter.ai/api/v1/images',
+      );
+      expect(
+        imageGenerationUrl(autoOpenRouter.copyWith(imageProtocol: 'openai')),
+        'https://openrouter.ai/api/v1/images',
+      );
+      expect(
+        isOpenRouterConfig(autoOpenRouter.copyWith(imageProtocol: 'openai')),
+        isFalse,
+      );
+      expect(
+        isOpenRouterConfig(_cfg(base: 'https://openrouter.ai/api/v1')),
+        isTrue,
+      );
+      expect(isOpenRouterConfig(relay), isFalse);
+    });
   });
 
   group('OpenRouter image catalog', () {
@@ -393,22 +424,29 @@ void main() {
     });
 
     test('listed models become image models on OpenRouter only', () {
+      // A neutral ID leaves classification to the injected catalog, not the
+      // built-in GPT Image family rules.
+      const modelId = 'fixture/catalog-only-aurora';
       final or = _cfg(id: 'or', base: 'https://openrouter.ai/api/v1');
       final other = _cfg(id: 'other');
-      expect(
-        ModelSpecResolver.instance.spec(or, 'openai/gpt-image-2').type,
-        isNot(ModelType.image),
-      );
-      OpenRouterImageCatalog.instance.setModels(
-        OpenRouterImageCatalog.parse(sample),
-      );
-      final spec = ModelSpecResolver.instance.spec(or, 'openai/gpt-image-2');
+      final resolver = ModelSpecResolver.instance;
+      expect(resolver.spec(or, modelId).type, isNot(ModelType.image));
+      OpenRouterImageCatalog.instance.setModels(const [
+        OpenRouterImageModel(
+          id: modelId,
+          name: 'Catalog-only Aurora',
+          inputModalities: ['text', 'image'],
+        ),
+      ]);
+      final spec = resolver.spec(or, modelId);
       expect(spec.type, ModelType.image);
       expect(spec.input, contains(Modality.image));
-      expect(
-        ModelSpecResolver.instance.spec(other, 'openai/gpt-image-2').type,
-        isNot(ModelType.image),
-      );
+      final otherSpec = resolver.spec(other, modelId);
+      expect(otherSpec.type, isNot(ModelType.image));
+      expect(otherSpec.input, isNot(contains(Modality.image)));
+
+      OpenRouterImageCatalog.instance.setModels(const []);
+      expect(resolver.spec(or, modelId).type, isNot(ModelType.image));
     });
 
     test(

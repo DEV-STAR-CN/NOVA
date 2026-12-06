@@ -207,7 +207,6 @@ void main() {
         'GLM-5.3-Flash',
         'glm-5.3-flash',
         'zai-org/GLM-5.3-Flash',
-        'aimlapi/z-ai/glm-5.3-flash',
         'loomy/ GLM-5.3-Flash // ',
       ]) {
         final match = svc.lookup(custom, id);
@@ -255,6 +254,83 @@ void main() {
       expect(svc.lookup(custom, 'z-ai/glm-5'), isNull);
       expect(svc.lookup(openrouter, 'z-ai/glm-5')?.provider.id, 'openrouter');
     });
+
+    test(
+      'recovers the full provider path before borrowing scoped metadata',
+      () {
+        final svc = service()..debugSetData(_matchingCatalog());
+        final custom = _cfg(baseUrl: 'https://proxy.example.com');
+        final openrouter = _cfg(baseUrl: 'https://openrouter.ai/api/v1');
+
+        for (final id in [
+          'z-ai/glm-5.3-flash',
+          'Z-AI/GLM-5.3-FLASH',
+          'z-ai/glm-5.3-flash:free',
+        ]) {
+          final match = svc.lookup(openrouter, id);
+          expect(match?.provider.id, 'openrouter', reason: id);
+          expect(match?.metadataOnly, isFalse, reason: id);
+        }
+        final advertised = svc.lookup(
+          openrouter,
+          '[special] z-ai/glm-5.3-flash',
+        );
+        expect(advertised?.kind, CatalogMatchKind.providerExact);
+        expect(advertised?.model.contextLimit, 190000);
+        expect(advertised?.metadataOnly, isFalse);
+        for (final id in [
+          '[relay] z-ai/glm-5.3-flash',
+          '【relay】 Z-AI/GLM-5.3-FLASH [WB]',
+          'z-ai/glm-5.3-flash[200K]',
+        ]) {
+          final match = svc.lookup(openrouter, id);
+          expect(match?.provider.id, 'openrouter', reason: id);
+          expect(match?.model.contextLimit, 180000, reason: id);
+          expect(match?.metadataOnly, isTrue, reason: id);
+        }
+        expect(
+          svc.lookup(openrouter, 'z-ai/glm-5.3-flash[200K]')?.contextWindowHint,
+          200000,
+        );
+        for (final id in [
+          'relay/z-ai/glm-5.3-flash',
+          'aimlapi/z-ai/glm-5.3-flash',
+          '[relay] z-ai/glm-5.3-flash',
+        ]) {
+          final match = svc.lookup(custom, id);
+          expect(match?.provider.id, 'zai', reason: id);
+          expect(match?.model.contextLimit, 200000, reason: id);
+          expect(match?.metadataOnly, isTrue, reason: id);
+          expect(match?.inferred, isTrue, reason: id);
+        }
+        expect(
+          svc.lookup(openrouter, 'relay/z-ai/glm-5.3-flash')?.provider.id,
+          'zai',
+        );
+        expect(
+          svc.lookup(custom, 'relay/glm-5.3-flash')?.provider.id,
+          'zhipuai',
+        );
+        for (final id in [
+          'relay/z-ai/glm-5',
+          'z-ai/openai/glm-5.3-flash',
+          'relay/z-ai/zhipuai/glm-5.3-flash',
+          '[relay] anthropic/z-ai/glm-5.3-flash',
+          'relay/z-ai/nyro-glm-5.3-flash',
+          'relay/z-ai/cn:glm-5.3-flash',
+          'relay/z-ai/glm-5.3-flash-thinking',
+          'relay/z-ai/glm-5.3-flash-pro',
+          'relay/z-ai/glm-5.3-flash-mini',
+          'relay/z-ai/glm-5.3-flash(PREVIEW)',
+          'relay/z-ai/glm-5.3-flash[fast]',
+          'relay/z-ai/glm-5.3-flash-2610',
+        ]) {
+          expect(svc.lookup(custom, id), isNull, reason: id);
+        }
+        expect(svc.lookup(custom, '[relay] openrouter/auto'), isNull);
+        expect(svc.lookup(custom, 'relay/z-ai/auto'), isNull);
+      },
+    );
 
     test('window hints require a catalog match for the marked base ID', () {
       final svc = service()..debugSetData(_matchingCatalog());
@@ -369,7 +445,7 @@ void main() {
 
       svc.debugSetData(
         ModelCatalogData(
-          schemaVersion: 1,
+          schemaVersion: kModelCatalogSchemaVersion,
           generatedAt: DateTime.utc(2026, 2, 1),
           providers: {
             'deepseek': _provider(
@@ -392,6 +468,149 @@ void main() {
       expect(svc.lookup(_cfg(), 'gpt-4o'), isNull);
       await svc.ensureLoaded();
       expect(svc.isLoaded, isTrue);
+    });
+  });
+
+  group('listPrice', () {
+    CatalogModel priced(String id, double input, {String? canonical}) =>
+        CatalogModel(
+          id: id,
+          name: id,
+          canonical: canonical,
+          costInput: input,
+          costOutput: input * 4,
+        );
+
+    ModelCatalogService priceService() => service()
+      ..debugSetData(
+        ModelCatalogData(
+          schemaVersion: kModelCatalogSchemaVersion,
+          generatedAt: DateTime.utc(2026, 1, 1),
+          providers: <String, CatalogProvider>{
+            'alibaba-cn': _provider(
+              'alibaba-cn',
+              models: [
+                priced('qwen-plus', 0.3, canonical: 'alibaba/qwen-plus'),
+                priced(
+                  'deepseek-v4.1-flash',
+                  0.9,
+                  canonical: 'deepseek/deepseek-v4.1-flash',
+                ),
+                priced('deepseek-v3', 0.7, canonical: 'deepseek/deepseek-v3'),
+              ],
+            ),
+            'alibaba': _provider(
+              'alibaba',
+              models: [
+                priced('qwen-plus', 0.4, canonical: 'alibaba/qwen-plus'),
+              ],
+            ),
+            'deepseek': _provider(
+              'deepseek',
+              models: [
+                priced(
+                  'deepseek-flash',
+                  0.15,
+                  canonical: 'deepseek/deepseek-v4.1-flash-1017',
+                ),
+                priced(
+                  'deepseek-v4-flash',
+                  0.15,
+                  canonical: 'deepseek/deepseek-v4.1-flash-1017',
+                ),
+              ],
+            ),
+            'moonshotai': _provider(
+              'moonshotai',
+              models: [
+                priced(
+                  'kimi-k3.1-pro',
+                  2,
+                  canonical: 'moonshotai/kimi-k3.1-pro',
+                ),
+                priced(
+                  'kimi-k3.1-pro-highspeed',
+                  4,
+                  canonical: 'moonshotai/kimi-k3.1-pro',
+                ),
+                priced('k3', 3, canonical: 'moonshotai/kimi-k3'),
+                priced('k3-turbo', 6, canonical: 'moonshotai/kimi-k3'),
+              ],
+            ),
+            'deepseek-coding-plan': _provider(
+              'deepseek-coding-plan',
+              models: [
+                CatalogModel(
+                  id: 'deepseek-pro',
+                  name: 'deepseek-pro',
+                  canonical: 'deepseek/deepseek-pro',
+                  costInput: 0,
+                  costOutput: 0,
+                ),
+              ],
+            ),
+            for (final (relay, price) in [
+              ('relay-a', 0.1),
+              ('relay-b', 0.1),
+              ('relay-c', 0.1),
+              ('relay-d', 0.12),
+            ])
+              relay: _provider(
+                relay,
+                models: [
+                  priced('openai/gpt-4.1-nano', price),
+                  priced('deepseek-v4.1-flash', price * 3),
+                  priced('llama-open', relay == 'relay-a' ? 0.5 : price),
+                  if (relay.compareTo('relay-b') <= 0) priced('rare-model', 1),
+                ],
+              ),
+            'relay-e': _provider('relay-e', models: [priced('llama-open', 9)]),
+            'relay-f': _provider('relay-f', models: [priced('llama-open', 8)]),
+          },
+        ),
+      );
+
+    test('prices a model at the lab that makes it', () {
+      final svc = priceService();
+      for (final id in [
+        'deepseek-v4.1-flash-1017',
+        'deepseek-v4.1-flash',
+        'DeepSeek/DeepSeek-V4.1-Flash',
+        'relay/deepseek/deepseek-v4.1-flash',
+        'deepseek-v4-1-flash-20261017',
+        '[特价] deepseek-v4.1-flash',
+        'deepseek-v4.1-flash-thinking',
+        'deepseek-flash',
+      ]) {
+        expect(svc.listPrice(id)?.costInput, 0.15, reason: id);
+      }
+      expect(svc.listPrice('qwen-plus')?.costInput, 0.4);
+      expect(svc.listPrice('kimi-k3.1-pro')?.costInput, 2);
+      expect(svc.listPrice('kimi-k3.1-pro-highspeed')?.costInput, 4);
+    });
+
+    test('falls back to the price most providers agree on', () {
+      final svc = priceService();
+      expect(svc.listPrice('gpt-4.1-nano')?.costInput, 0.1);
+      expect(svc.listPrice('relay/gpt-4.1-nano-high')?.costInput, 0.1);
+    });
+
+    test('leaves a model unpriced without a reliable price', () {
+      final svc = priceService();
+      for (final id in [
+        'deepseek-v3',
+        'deepseek-pro',
+        'kimi-k3',
+        'llama-open',
+        'rare-model',
+        'gpt-4.1-nano-max',
+        'deepseek-v4.1-flash-2610',
+        'auto',
+        'unknown',
+        '',
+      ]) {
+        expect(svc.listPrice(id), isNull, reason: id);
+      }
     });
   });
 
@@ -424,7 +643,7 @@ void main() {
       expect(await cache.exists(), isTrue);
       final cached =
           jsonDecode(await cache.readAsString()) as Map<String, dynamic>;
-      expect(cached['schemaVersion'], 1);
+      expect(cached['schemaVersion'], kModelCatalogSchemaVersion);
       expect((cached['providers'] as Map)['acme'], isNotNull);
     });
 
@@ -497,7 +716,7 @@ void main() {
       );
       svc.debugSetData(
         ModelCatalogData(
-          schemaVersion: 1,
+          schemaVersion: kModelCatalogSchemaVersion,
           generatedAt: DateTime.utc(2026, 1, 1),
           providers: {
             'google-vertex-anthropic': _provider(
@@ -600,7 +819,7 @@ CatalogProvider _provider(
 
 ModelCatalogData _matchingCatalog({DateTime? generatedAt}) {
   return ModelCatalogData(
-    schemaVersion: 1,
+    schemaVersion: kModelCatalogSchemaVersion,
     generatedAt: generatedAt ?? DateTime.utc(2026, 1, 1),
     providers: <String, CatalogProvider>{
       'openai': _provider(
@@ -616,7 +835,10 @@ ModelCatalogData _matchingCatalog({DateTime? generatedAt}) {
         api: 'https://api.deepseek.com/v1',
         models: [_model('deepseek-chat'), _model('deepseek-v4.1-flash')],
       ),
-      'zai': _provider('zai', models: [_model('glm-5.3-flash')]),
+      'zai': _provider(
+        'zai',
+        models: [_model('glm-5.3-flash', context: 200000)],
+      ),
       'moonshotai': _provider('moonshotai', models: [_model('kimi-k3.1-pro')]),
       'google': _provider(
         'google',
@@ -629,7 +851,7 @@ ModelCatalogData _matchingCatalog({DateTime? generatedAt}) {
           _model('glm-4'),
           _model('glm-5'),
           _model('glm-5.3'),
-          _model('glm-5.3-flash'),
+          _model('glm-5.3-flash', context: 1000000),
           _model('glm-5-3-flash-20261024'),
         ],
       ),
@@ -645,7 +867,8 @@ ModelCatalogData _matchingCatalog({DateTime? generatedAt}) {
           _model('anthropic/claude-sonnet-4.6'),
           _model('deepseek/deepseek-chat:free'),
           _model('gpt-4o'),
-          _model('z-ai/glm-5.3-flash'),
+          _model('z-ai/glm-5.3-flash', context: 180000),
+          _model('[special] z-ai/glm-5.3-flash', context: 190000),
           _model('z-ai/glm-5'),
           _model('openrouter/auto'),
           _model('auto'),

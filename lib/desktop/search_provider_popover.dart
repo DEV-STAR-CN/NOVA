@@ -397,6 +397,7 @@ class _SearchContent extends StatelessWidget {
         label: l10n.homePageCancel,
         selected: false,
         onTap: () async {
+          await settingsNotifier.setDevSearchSelected(false);
           await _disableBuiltInSearch(sp, ap);
           await ap.setSearchEnabledForCurrentAssistant(false);
           done();
@@ -412,6 +413,7 @@ class _SearchContent extends StatelessWidget {
           label: l10n.searchSettingsSheetBuiltinSearchTitle,
           selected: builtInEnabled && !claudeDynamicWebSearchEnabled,
           onTap: () async {
+            await settingsNotifier.setDevSearchSelected(false);
             await _enableBuiltInSearch(
               sp,
               ap,
@@ -428,6 +430,7 @@ class _SearchContent extends StatelessWidget {
             label: l10n.searchSettingsSheetClaudeDynamicSearchTitle,
             selected: builtInEnabled && claudeDynamicWebSearchEnabled,
             onTap: () async {
+              await settingsNotifier.setDevSearchSelected(false);
               await _enableBuiltInSearch(
                 sp,
                 ap,
@@ -438,6 +441,38 @@ class _SearchContent extends StatelessWidget {
           ),
         );
       }
+    }
+
+    // 2.5) DEV search: a simulated source that only exists while the debug
+    // switch is on. Selecting it takes the selection from the ordinary
+    // engines; selecting it again moves back to them without touching the
+    // master switch.
+    final devSearch = sp.devSearch;
+    if (devSearch.enabled) {
+      final devSelected = sp.devSearchSelected;
+      rows.add(
+        _RowItem(
+          key: const ValueKey('desktop-search-dev-search'),
+          leading: Icon(
+            Lucide.Search,
+            size: 16,
+            color: devSelected ? cs.primary : cs.onSurface,
+          ),
+          label: l10n.devToolsSearchEntryTitle,
+          selected: devSelected,
+          onTap: () async {
+            if (devSelected) {
+              await settingsNotifier.setDevSearchSelected(false);
+              await ap.setSearchEnabledForCurrentAssistant(true);
+            } else {
+              await _disableBuiltInSearch(sp, ap);
+              await ap.setSearchEnabledForCurrentAssistant(false);
+              await settingsNotifier.setDevSearchSelected(true);
+            }
+            done();
+          },
+        ),
+      );
     }
 
     // 3) External services remain available so users can switch directly from
@@ -461,6 +496,7 @@ class _SearchContent extends StatelessWidget {
           label: name,
           selected: isSelectedActive,
           onTap: () async {
+            await settingsNotifier.setDevSearchSelected(false);
             await settingsNotifier.setSearchServiceSelected(i);
             await _disableBuiltInSearch(sp, ap);
             await ap.setSearchEnabledForCurrentAssistant(true);
@@ -495,6 +531,7 @@ class _SearchContent extends StatelessWidget {
 
 class _RowItem extends StatefulWidget {
   const _RowItem({
+    super.key,
     required this.leading,
     required this.label,
     required this.selected,

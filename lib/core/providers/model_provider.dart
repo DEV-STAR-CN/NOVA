@@ -3,8 +3,14 @@ import '../services/auth/provider_oauth_service.dart';
 import '../services/auth/claude_oauth_request.dart';
 export '../models/model_spec.dart';
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show HttpException;
+
+import 'package:dio/dio.dart' show CancelToken;
+import 'package:flutter/foundation.dart' show compute;
+import 'package:http/http.dart' as http;
+
 import 'settings_provider.dart';
 import '../services/network/provider_http_client.dart';
 import '../services/api_key_manager.dart';
@@ -16,6 +22,13 @@ import '../services/custom_request_merger.dart';
 import '../services/api/embedding/embedding_api_service.dart';
 import '../services/api/google_service_account_auth.dart';
 import '../models/model_spec.dart';
+import '../services/media/openrouter_media_catalog.dart';
+import '../services/media/fal_model_discovery.dart';
+import '../services/media/replicate_models.dart';
+import '../services/media/modelscope_models.dart';
+import '../services/media/gemini_media_models.dart';
+import '../services/media/adapters/gemini_images.dart';
+import '../services/media/adapters/veo_video.dart';
 import '../services/model_spec/model_list_metadata_cache.dart';
 import '../services/model_spec/model_spec_resolver.dart';
 import '../services/model_spec/ollama_model_service.dart';
@@ -25,11 +38,102 @@ abstract class BaseProvider {
   Future<List<ModelSpec>> listModels(ProviderConfig cfg);
 }
 
+/// Raised when a model list request exceeds its total deadline. The message
+/// carries no endpoint or credential so it is safe to show in the UI.
+class ModelListTimeoutException implements Exception {
+  const ModelListTimeoutException(this.waited);
+
+  final Duration waited;
+
+  @override
+  String toString() =>
+      'Model list request timed out after ${waited.inSeconds}s';
+}
+
+/// Raised when the model list request fails at the transport level (refused
+/// connection, TLS failure, socket timeout). Deliberately keeps the endpoint
+/// and credentials out of the message.
+class ModelListTransportException implements Exception {
+  const ModelListTransportException();
+
+  @override
+  String toString() => 'Model list request failed: network error';
+}
+
+/// Bounds the model list request so a stalled endpoint cannot hang the UI.
+class _ModelListRequest {
+  /// Socket level timeout (connect/send/receive) handed to the HTTP client.
+  static const Duration defaultTimeout = Duration(seconds: 20);
+
+  /// Extra slack a request gets on top of [defaultTimeout] before the whole
+  /// call, including reading the body, is abandoned.
+  static const Duration _deadlineSlack = Duration(seconds: 5);
+
+  static Duration deadlineFor(Duration timeout) => timeout + _deadlineSlack;
+
+  /// GETs [uri], aborting the socket through [cancel] once [deadline] passes.
+  static Future<http.Response> get(
+    http.Client client,
+    Uri uri,
+    Map<String, String> headers, {
+    required Duration deadline,
+    CancelToken? cancel,
+  }) async {
+    try {
+      return await client.get(uri, headers: headers).timeout(deadline);
+    } on TimeoutException {
+      cancel?.cancel('model list deadline');
+      throw ModelListTimeoutException(deadline);
+    } on http.ClientException {
+      // Socket timeouts and refused connections still count as "gave up", and
+      // their own message names the endpoint, so replace it.
+      cancel?.cancel('model list transport failure');
+      throw const ModelListTransportException();
+    }
+  }
+}
+
 class _Http {
   static Iterable<ModelListRow> modelRows(List data) sync* {
     for (final row in data.whereType<Map>()) {
       if (row['id'] case final String id) yield (id: id, json: row);
     }
+  }
+
+  /// Body size at which decoding moves to a background isolate.
+  ///
+  /// Bench (test/perf/model_list_fetch_bench.dart): 450 OpenRouter rows are
+  /// ~490 KiB and `jsonDecode` alone has a p95 near 13.7 ms, past one frame.
+  /// Small relay payloads stay on the main isolate because an isolate round
+  /// trip costs more than decoding them.
+  static const int isolateDecodeThresholdBytes = 128 * 1024;
+
+  /// The single decoder both paths use. Returns `null` when the payload has no
+  /// `data` list, so a malformed body stays "no models" for callers instead of
+  /// looking like an empty list that replaces saved metadata.
+  static List<Map<dynamic, dynamic>>? decodeModelListRows(String text) {
+    final decoded = jsonDecode(text);
+    final data = decoded is Map ? decoded['data'] : null;
+    if (data is! List) return null;
+    return [
+      for (final row in data.whereType<Map>())
+        if (row['id'] is String) row,
+    ];
+  }
+
+  /// Background-isolate entry point: decodes the bytes the same way the main
+  /// isolate decodes a body string (UTF-8 per RFC 8259, latin1 fallback like
+  /// the HTTP client's charset fallback for legacy servers).
+  static List<Map<dynamic, dynamic>>? decodeModelListRowsInIsolate(
+    List<int> bytes,
+  ) {
+    String text;
+    try {
+      text = utf8.decode(bytes);
+    } on FormatException {
+      text = latin1.decode(bytes);
+    }
+    return decodeModelListRows(text);
   }
 
   static Map<String, String> modelListHeaders(
@@ -46,18 +150,59 @@ class _Http {
 }
 
 class OpenAIProvider extends BaseProvider {
-  OpenAIProvider({OllamaModelService? ollama, ModelSpecResolver? resolver})
-    : _ollama = ollama ?? OllamaModelService.instance,
-      _resolver = resolver ?? ModelSpecResolver.instance;
+  OpenAIProvider({
+    OllamaModelService? ollama,
+    ModelSpecResolver? resolver,
+    Duration modelListTimeout = _ModelListRequest.defaultTimeout,
+    Duration? modelListDeadline,
+    int isolateDecodeThresholdBytes = _Http.isolateDecodeThresholdBytes,
+  }) : _ollama = ollama ?? OllamaModelService.instance,
+       _resolver = resolver ?? ModelSpecResolver.instance,
+       _timeout = modelListTimeout,
+       _deadline =
+           modelListDeadline ?? _ModelListRequest.deadlineFor(modelListTimeout),
+       _isolateThreshold = isolateDecodeThresholdBytes;
+
+  /// Rows resolved between two event-loop yields. The resolver has to stay on
+  /// the main isolate, so a long list yields between small batches: the screen
+  /// can repaint and the dialog can be closed instead of blocking a frame.
+  static const int _resolveBatchSize = 64;
 
   final OllamaModelService _ollama;
   final ModelSpecResolver _resolver;
+  final Duration _timeout;
+  final Duration _deadline;
+  final int _isolateThreshold;
 
   @override
   Future<List<ModelSpec>> listModels(ProviderConfig cfg) async {
+    if (cfg.isFal) {
+      final client = providerHttpClient(
+        cfg,
+        logMode: HttpLogMode.media,
+        timeout: const Duration(seconds: 15),
+      );
+      try {
+        return await FalModelDiscovery.forProvider(client, cfg).listModels();
+      } finally {
+        client.close();
+      }
+    }
     final replaceMetadata = await _resolver.startModelListRefresh(cfg);
+    if (ReplicateMediaModel.isHost(Uri.tryParse(cfg.baseUrl)?.host)) {
+      await replaceMetadata(const []);
+      return [
+        for (final model in ReplicateMediaModel.values)
+          _resolver.spec(cfg, model.id),
+      ];
+    }
     final key = ProviderManager._effectiveApiKey(cfg);
-    final client = providerHttpClient(cfg);
+    final cancel = CancelToken();
+    final client = providerHttpClient(
+      cfg,
+      cancelToken: cancel,
+      timeout: _timeout,
+    );
     try {
       final uri = Uri.parse(
         "${cfg.baseUrl.replaceFirst(RegExp(r'/+$'), '')}/models",
@@ -70,41 +215,130 @@ class OpenAIProvider extends BaseProvider {
         await replaceMetadata(const []);
         return [for (final id in ollamaIds) _resolver.spec(cfg, id)];
       }
-      final res = await client.get(uri, headers: mergedHeaders);
+      final res = await _ModelListRequest.get(
+        client,
+        uri,
+        mergedHeaders,
+        deadline: _deadline,
+        cancel: cancel,
+      );
       if (res.statusCode >= 200 && res.statusCode < 300) {
-        final data = jsonDecode(res.body)['data'] as List?;
-        if (data == null) return [];
-        final rows = _Http.modelRows(data);
-        await replaceMetadata(rows);
-        return [
-          for (final row in rows)
-            _resolver.spec(cfg, row.id, displayName: row.id),
+        // One decoder for both sizes; only where it runs differs.
+        final List<Map<dynamic, dynamic>>? maps =
+            res.bodyBytes.length >= _isolateThreshold
+            ? await compute(
+                _Http.decodeModelListRowsInIsolate,
+                res.bodyBytes,
+                debugLabel: 'model_list_rows',
+              )
+            : _Http.decodeModelListRows(res.body);
+        // A payload without a `data` list stays "no models" and keeps the
+        // previously cached metadata, exactly like the small path always did.
+        if (maps == null) return [];
+        final keyed = <String, Map<dynamic, dynamic>>{
+          for (final row in _Http.modelRows(maps)) row.id: row.json,
+        };
+        if (isModelScopeInferenceHost(uri.host)) {
+          for (final id in modelScopeCreationModels) {
+            keyed.putIfAbsent(id, () => <String, dynamic>{'id': id});
+          }
+        }
+        if (OpenRouterMediaModel.isHost(uri.host)) {
+          await mergeOpenRouterMediaCatalogs(
+            client,
+            Uri.parse(cfg.baseUrl),
+            mergedHeaders,
+            keyed,
+            cached: (mode) => _resolver.cachedOpenRouterMedia(cfg, mode),
+          );
+        }
+        final rows = <ModelListRow>[
+          for (final entry in keyed.entries) (id: entry.key, json: entry.value),
         ];
+        await replaceMetadata(rows);
+        return await _specsForRows(cfg, rows);
       }
       return [];
     } finally {
+      cancel.cancel('model list finished');
       client.close();
     }
   }
+
+  /// Resolves every row, yielding to the event loop between small batches so
+  /// the screen can repaint and the dialog can be closed.
+  ///
+  /// Every key of a provider shares one metadata scope, so another key's
+  /// refresh can replace the metadata while this list is being resolved. When
+  /// that happens the already resolved rows would mix two metadata generations,
+  /// so the whole list is recomputed once, synchronously, and returned.
+  Future<List<ModelSpec>> _specsForRows(
+    ProviderConfig cfg,
+    List<ModelListRow> rows,
+  ) async {
+    final version = _resolver.metadataVersion;
+    final out = <ModelSpec>[];
+    for (var i = 0; i < rows.length; i++) {
+      if (i > 0 && i % _resolveBatchSize == 0) {
+        await Future<void>.delayed(Duration.zero);
+        if (_resolver.metadataVersion != version) {
+          return _specsForRowsNow(cfg, rows);
+        }
+      }
+      out.add(_resolver.spec(cfg, rows[i].id, displayName: rows[i].id));
+    }
+    return out;
+  }
+
+  /// Single synchronous pass: no await, so one metadata generation covers the
+  /// whole list. No retry: a later refresh simply belongs to the next fetch.
+  List<ModelSpec> _specsForRowsNow(
+    ProviderConfig cfg,
+    List<ModelListRow> rows,
+  ) => [
+    for (final row in rows) _resolver.spec(cfg, row.id, displayName: row.id),
+  ];
 }
 
 class ClaudeProvider extends BaseProvider {
+  ClaudeProvider({
+    ModelSpecResolver? resolver,
+    Duration modelListTimeout = _ModelListRequest.defaultTimeout,
+    Duration? modelListDeadline,
+  }) : _resolver = resolver ?? ModelSpecResolver.instance,
+       _timeout = modelListTimeout,
+       _deadline =
+           modelListDeadline ?? _ModelListRequest.deadlineFor(modelListTimeout);
+
   static const String anthropicVersion = '2023-06-01';
+
+  final ModelSpecResolver _resolver;
+  final Duration _timeout;
+  final Duration _deadline;
+
   @override
   Future<List<ModelSpec>> listModels(ProviderConfig cfg) async {
-    final resolver = ModelSpecResolver.instance;
+    final resolver = _resolver;
     final replaceMetadata = await resolver.startModelListRefresh(cfg);
     final key = ProviderManager._effectiveApiKey(cfg);
-    final client = providerHttpClient(cfg);
+    final cancel = CancelToken();
+    final client = providerHttpClient(
+      cfg,
+      cancelToken: cancel,
+      timeout: _timeout,
+    );
     try {
       final uri = Uri.parse(
         "${cfg.baseUrl.replaceFirst(RegExp(r'/+$'), '')}/models",
       );
       final headers = <String, String>{'anthropic-version': anthropicVersion};
       if (key.isNotEmpty) headers['x-api-key'] = key;
-      final res = await client.get(
+      final res = await _ModelListRequest.get(
+        client,
         uri,
-        headers: _Http.modelListHeaders(cfg, headers),
+        _Http.modelListHeaders(cfg, headers),
+        deadline: _deadline,
+        cancel: cancel,
       );
       if (res.statusCode >= 200 && res.statusCode < 300) {
         final obj = jsonDecode(res.body) as Map<String, dynamic>;
@@ -126,19 +360,36 @@ class ClaudeProvider extends BaseProvider {
       }
       return [];
     } finally {
+      cancel.cancel('model list finished');
       client.close();
     }
   }
 }
 
 class GoogleProvider extends BaseProvider {
+  GoogleProvider({
+    Duration modelListTimeout = _ModelListRequest.defaultTimeout,
+    Duration? modelListDeadline,
+  }) : _timeout = modelListTimeout,
+       _deadline =
+           modelListDeadline ?? _ModelListRequest.deadlineFor(modelListTimeout);
+
+  final Duration _timeout;
+  final Duration _deadline;
+
   String _buildUrl(ProviderConfig cfg) {
+    final host = Uri.tryParse(cfg.baseUrl)?.host ?? '';
+    final directGoogle =
+        host == 'generativelanguage.googleapis.com' ||
+        host == 'aiplatform.googleapis.com' ||
+        host.endsWith('-aiplatform.googleapis.com') ||
+        host.endsWith('.rep.googleapis.com');
     if (cfg.vertexAI == true &&
-        (cfg.location?.isNotEmpty == true) &&
-        (cfg.projectId?.isNotEmpty == true)) {
-      final loc = cfg.location!;
-      final proj = cfg.projectId!;
-      return 'https://aiplatform.googleapis.com/v1/projects/$proj/locations/$loc/publishers/google/models';
+        (directGoogle ||
+            (cfg.projectId ?? '').trim().isNotEmpty ||
+            (cfg.serviceAccountJson ?? '').trim().isNotEmpty)) {
+      final location = (cfg.location ?? '').trim();
+      return "${providerVertexOrigin(cfg, location.isEmpty ? 'us-central1' : location)}/v1beta1/publishers/google/models";
     }
     final base = cfg.baseUrl.endsWith('/')
         ? cfg.baseUrl.substring(0, cfg.baseUrl.length - 1)
@@ -150,7 +401,12 @@ class GoogleProvider extends BaseProvider {
   Future<List<ModelSpec>> listModels(ProviderConfig cfg) async {
     final resolver = ModelSpecResolver.instance;
     final replaceMetadata = await resolver.startModelListRefresh(cfg);
-    final client = providerHttpClient(cfg);
+    final cancel = CancelToken();
+    final client = providerHttpClient(
+      cfg,
+      cancelToken: cancel,
+      timeout: _timeout,
+    );
     try {
       final url = _buildUrl(cfg);
       final headers = <String, String>{};
@@ -180,42 +436,86 @@ class GoogleProvider extends BaseProvider {
       }
       final out = <ModelSpec>[];
       try {
-        final res = await client.get(
-          Uri.parse(url),
-          headers: _Http.modelListHeaders(cfg, headers),
-        );
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          final obj = jsonDecode(res.body) as Map<String, dynamic>;
-          final data = obj['models'] as List?;
-          if (data != null) {
-            final rows = <ModelListRow>[];
-            for (final row in data.whereType<Map>()) {
-              final name = row['name'];
-              if (name is! String) continue;
-              final id = name.startsWith('models/')
-                  ? name.substring('models/'.length)
-                  : name;
-              if (id.trim().isNotEmpty) rows.add((id: id, json: row));
-            }
-            await replaceMetadata(rows);
-            for (final row in rows) {
-              final methods = row.json['supportedGenerationMethods'];
-              if (methods != null &&
-                  (methods is! List ||
-                      !(methods.contains('generateContent') ||
-                          methods.contains('embedContent')))) {
-                continue;
-              }
-              final displayName = row.json['displayName'];
-              out.add(
-                resolver.spec(
-                  cfg,
-                  row.id,
-                  displayName: displayName is String ? displayName : row.id,
-                ),
-              );
-            }
+        final base = Uri.parse(url);
+        final rows = <String, ModelListRow>{};
+        final tokens = <String>{};
+        Uri page = base;
+        var complete = false;
+        // One end-to-end budget for this fetch: every page spends from the
+        // same monotonic clock instead of retaking the full deadline. Running
+        // out ends the loop like a timed-out page: the rows collected so far
+        // are still resolved, and the metadata cache is left untouched.
+        final budget = Stopwatch()..start();
+        while (true) {
+          final remaining = _deadline - budget.elapsed;
+          if (remaining <= Duration.zero) break;
+          final Map<String, dynamic> data;
+          try {
+            final res = await _ModelListRequest.get(
+              client,
+              page,
+              _Http.modelListHeaders(cfg, headers),
+              deadline: remaining,
+              cancel: cancel,
+            );
+            if (res.statusCode < 200 || res.statusCode >= 300) break;
+            data = jsonDecode(res.body) as Map<String, dynamic>;
+          } on Exception {
+            break;
           }
+          final models = cfg.vertexAI == true
+              ? data['publisherModels'] ?? data['models']
+              : data['models'];
+          if (models is! List) break;
+          for (final row in models.whereType<Map>()) {
+            final name = row['name'];
+            if (name is! String) continue;
+            final id = name.replaceFirst(
+              RegExp(r'^(?:publishers/google/)?models/'),
+              '',
+            );
+            if (id.trim().isNotEmpty) rows[id] = (id: id, json: row);
+          }
+          final next = data['nextPageToken'];
+          if (next == null || next == '') {
+            complete = true;
+            break;
+          }
+          if (next is! String || !tokens.add(next)) break;
+          page = base.replace(
+            queryParameters: {...base.queryParameters, 'pageToken': next},
+          );
+        }
+        if (complete) await replaceMetadata(rows.values);
+        for (final row in rows.values) {
+          if (cfg.vertexAI == true &&
+              (VeoVideoAdapter.retiredOnVertex(row.id) ||
+                  GeminiImagesAdapter.retiredOnVertex(row.id))) {
+            continue;
+          }
+          final methods = row.json['supportedGenerationMethods'];
+          final nativeMedia =
+              isGeminiOmniVideoModel(row.id) ||
+              cfg.vertexAI == true && row.id.startsWith('veo-') ||
+              base.host != 'generativelanguage.googleapis.com' &&
+                  GeminiImagesAdapter.isImagen(row.id) &&
+                  (cfg.vertexAI != true ||
+                      !GeminiImagesAdapter.retiredOnVertex(row.id));
+          if (!nativeMedia &&
+              methods != null &&
+              (methods is! List ||
+                  !(methods.contains('generateContent') ||
+                      methods.contains('embedContent')))) {
+            continue;
+          }
+          final name = row.json['displayName'];
+          out.add(
+            resolver.spec(
+              cfg,
+              row.id,
+              displayName: name is String ? name : row.id,
+            ),
+          );
         }
       } catch (_) {}
 
@@ -240,6 +540,7 @@ class GoogleProvider extends BaseProvider {
       }
       return out;
     } finally {
+      cancel.cancel('model list finished');
       client.close();
     }
   }

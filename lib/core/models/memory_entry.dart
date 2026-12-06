@@ -21,6 +21,10 @@ class MemoryEntry {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Locked entries reject every content/status write unless the caller
+  /// explicitly overrides the lock (see `MemoryRepository`).
+  final bool locked;
+
   const MemoryEntry({
     required this.id,
     required this.scope,
@@ -33,6 +37,7 @@ class MemoryEntry {
     this.migrationIds = const <String>[],
     required this.createdAt,
     required this.updatedAt,
+    this.locked = false,
   });
 
   MemoryEntry copyWith({
@@ -47,6 +52,7 @@ class MemoryEntry {
     List<String>? migrationIds,
     DateTime? createdAt,
     DateTime? updatedAt,
+    bool? locked,
     bool clearAssistantId = false,
   }) => MemoryEntry(
     id: id ?? this.id,
@@ -60,6 +66,7 @@ class MemoryEntry {
     migrationIds: migrationIds ?? this.migrationIds,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    locked: locked ?? this.locked,
   );
 
   Map<String, dynamic> toPayload() => {
@@ -74,6 +81,7 @@ class MemoryEntry {
     if (migrationIds.isNotEmpty) 'migrationIds': migrationIds,
     'createdAt': createdAt.microsecondsSinceEpoch,
     'updatedAt': updatedAt.microsecondsSinceEpoch,
+    if (locked) 'locked': true,
   };
 
   static MemoryEntry fromPayload(Map<String, dynamic> json) {
@@ -96,6 +104,7 @@ class MemoryEntry {
       updatedAt: DateTime.fromMicrosecondsSinceEpoch(
         (json['updatedAt'] as num).toInt(),
       ),
+      locked: (json['locked'] as bool?) ?? false,
     );
   }
 

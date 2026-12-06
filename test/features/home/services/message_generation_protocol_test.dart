@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
 import 'package:Kelivo/core/models/compression_config.dart';
+import 'package:Kelivo/core/models/context_recall_store.dart';
 import 'package:Kelivo/core/models/conversation.dart';
 import 'package:Kelivo/core/models/message_part.dart';
 import 'package:Kelivo/core/models/provider_oauth.dart';
@@ -19,6 +20,7 @@ import 'package:Kelivo/core/services/api/providers/google_gemini.dart';
 import 'package:Kelivo/core/services/api/providers/openai/responses_history.dart';
 import 'package:Kelivo/core/services/api/stream/stream_chunk_handler.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
+import 'package:Kelivo/core/services/context/context_recall.dart';
 import 'package:Kelivo/features/home/controllers/generation_controller.dart';
 import 'package:Kelivo/features/home/controllers/stream_controller.dart' as sc;
 import 'package:Kelivo/features/home/services/message_builder_service.dart';
@@ -66,6 +68,10 @@ class _Builder extends MessageBuilderService {
     ResponsesReplayScope? responsesScope,
     ({String providerId, String modelId})? claudeSource,
     String? googleProviderId,
+    ContextSavingPolicy? contextSaving,
+    ContextRecallStore? recallStore,
+    Set<String> pinnedRecallItems = const {},
+    void Function(List<ContextRecallItem> omittedItems)? onOmitted,
   }) {
     history = super.buildApiMessages(
       messages: messages,
@@ -77,6 +83,10 @@ class _Builder extends MessageBuilderService {
       responsesScope: responsesScope,
       claudeSource: claudeSource,
       googleProviderId: googleProviderId,
+      contextSaving: contextSaving,
+      recallStore: recallStore,
+      pinnedRecallItems: pinnedRecallItems,
+      onOmitted: onOmitted,
     );
     // Exercise real protocol selection and history assembly, stopping before
     // unrelated prompt injection, workspace setup, and tool discovery.

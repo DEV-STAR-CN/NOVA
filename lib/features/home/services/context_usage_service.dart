@@ -10,7 +10,9 @@ import '../../../core/database/chat_database_repository.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/chat_message.dart';
 import '../../../core/models/conversation.dart';
+import '../../../core/models/conversation_context_window.dart';
 import '../../../core/models/conversation_prompt_settings.dart';
+import '../../../core/models/context_recall_store.dart';
 import '../../../core/models/model_spec.dart';
 import '../../../core/models/token_usage.dart';
 import '../../../core/providers/assistant_provider.dart';
@@ -19,6 +21,7 @@ import '../../../core/providers/memory_provider_v2.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/context/context_recall.dart';
 import '../../../core/services/logging/flutter_logger.dart';
 import '../../../core/services/memory/memory_snapshot.dart';
 import '../../../core/services/model_catalog/model_catalog_service.dart';
@@ -27,6 +30,7 @@ import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../utils/model_display_helper.dart';
 import 'context_assembly.dart';
 import 'draft_token_counter.dart';
+import 'message_builder_service.dart';
 
 enum ContextUsageState {
   none,
@@ -85,7 +89,15 @@ ContextUsageConfiguration contextUsageConfiguration({
     ProviderConfig.classify(providerKey, explicitType: config.providerType),
     ModelSpecResolver.instance.spec(config, modelId),
     jsonEncode(config.requestBudgetForModel(modelId).toJson()),
+    settings.textAttachmentLimitBytes,
     jsonEncode(assistant?.toJson()),
+    // The rolling-window anchor changes what a request sends, so a cached
+    // estimate from a different anchor must not be presented as exact.
+    jsonEncode(
+      ConversationContextWindow.fromExtras(
+        conversation?.extras ?? const <String, dynamic>{},
+      )?.toJson(),
+    ),
     settings.legacyMemoryMode,
     settings.memoryInjectionMaxItems,
     settings.resolvedMemoryPromptLang,
@@ -404,6 +416,51 @@ class ContextUsageService extends ChangeNotifier {
 
   void bindAssembler(ContextAssemblyPreviewFn assemble) {
     _assemble = assemble;
+  }
+
+  /// Tool results the context-saving policy omits (older than the kept turns),
+  /// newest first, plus the conversation's recall store. Saving off => empty.
+  Future<
+    ({
+      bool savingEnabled,
+      List<ContextToolResult> toolResults,
+      ContextRecallStore store,
+    })
+  >
+  recallToolResults(String conversationId) async {
+    final store = await _chatService.contextRecallStore(conversationId);
+    if (!_settings.contextSavingEnabled) {
+      return (
+        savingEnabled: false,
+        toolResults: const <ContextToolResult>[],
+        store: store,
+      );
+    }
+    // Same batch and the same reader a request uses, so listed ids match the
+    // placeholders the model can recall.
+    final messages = await _recallMessageBatch(conversationId);
+    final turns = turnIndexesOf(messages);
+    final keepTurns = _settings.contextSavingKeepTurns;
+    final omitted = MessageBuilderService.requestToolResultsIn(
+      _chatService,
+      messages,
+      includeIndex: (index) => turns[index] > keepTurns,
+    );
+    omitted.sort((a, b) => b.createdAtMillis.compareTo(a.createdAtMillis));
+    return (savingEnabled: true, toolResults: omitted, store: store);
+  }
+
+  /// Messages a request is assembled from: the selected context, which carries
+  /// the clear/compress projections and version selection a request applies.
+  /// Temporary conversations resolve from memory the same way.
+  Future<List<ChatMessage>> _recallMessageBatch(String conversationId) async {
+    final assistant = _resolvedIdentity(conversationId)?.assistant;
+    return _chatService.loadSelectedContextMessages(
+      conversationId,
+      limit: assistant?.limitContextMessages == true
+          ? assistant!.contextMessageSize
+          : 0x7fffffff,
+    );
   }
 
   /// Queues only the composer contribution; counting runs off the UI thread.

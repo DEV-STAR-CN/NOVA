@@ -154,6 +154,36 @@ class ApiKeyConfig {
     requestFormat: requestFormat,
   );
 
+  /// Record of one connection test: status, error and counters move, the
+  /// credential and the user's own settings stay.
+  ///
+  /// Unlike [copyWith], a successful test clears [lastError].
+  ApiKeyConfig withProbeResult({
+    required bool ok,
+    required String? error,
+    required int updatedAt,
+  }) => ApiKeyConfig(
+    id: id,
+    key: key,
+    name: name,
+    isEnabled: isEnabled,
+    priority: priority,
+    maxRequestsPerMinute: maxRequestsPerMinute,
+    usage: usage.copyWith(
+      totalRequests: usage.totalRequests + 1,
+      successfulRequests: usage.successfulRequests + (ok ? 1 : 0),
+      failedRequests: usage.failedRequests + (ok ? 0 : 1),
+      consecutiveFailures: ok ? 0 : (usage.consecutiveFailures + 1),
+      lastUsed: updatedAt,
+    ),
+    status: ok ? ApiKeyStatus.active : ApiKeyStatus.error,
+    lastError: ok ? null : (error ?? lastError),
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+    multiplier: multiplier,
+    requestFormat: requestFormat,
+  );
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'key': key,
@@ -248,6 +278,10 @@ class KeyManagementConfig {
   modelKeyTags; // auto-discovered: modelId -> [keyId, ...]
   final Map<String, List<String>>? modelKeyTagsManual; // user overrides
 
+  /// Whether a key added to this provider is probed right away. Absent means
+  /// off; this is a per-provider choice, not a global setting.
+  final bool? autoDetectEnabled;
+
   const KeyManagementConfig({
     this.strategy = LoadBalanceStrategy.roundRobin,
     this.maxFailuresBeforeDisable = 3,
@@ -257,6 +291,7 @@ class KeyManagementConfig {
     this.selectedKeyId,
     this.modelKeyTags,
     this.modelKeyTagsManual,
+    this.autoDetectEnabled,
   });
 
   KeyManagementConfig copyWith({
@@ -268,6 +303,7 @@ class KeyManagementConfig {
     String? selectedKeyId,
     Map<String, List<String>>? modelKeyTags,
     Map<String, List<String>>? modelKeyTagsManual,
+    bool? autoDetectEnabled,
   }) => KeyManagementConfig(
     strategy: strategy ?? this.strategy,
     maxFailuresBeforeDisable:
@@ -279,6 +315,20 @@ class KeyManagementConfig {
     selectedKeyId: selectedKeyId ?? this.selectedKeyId,
     modelKeyTags: modelKeyTags ?? this.modelKeyTags,
     modelKeyTagsManual: modelKeyTagsManual ?? this.modelKeyTagsManual,
+    autoDetectEnabled: autoDetectEnabled ?? this.autoDetectEnabled,
+  );
+
+  /// Sets the auto-detect choice for this provider exactly as given.
+  KeyManagementConfig withAutoDetect(bool enabled) => KeyManagementConfig(
+    strategy: strategy,
+    maxFailuresBeforeDisable: maxFailuresBeforeDisable,
+    failureRecoveryTimeMinutes: failureRecoveryTimeMinutes,
+    enableAutoRecovery: enableAutoRecovery,
+    roundRobinIndex: roundRobinIndex,
+    selectedKeyId: selectedKeyId,
+    modelKeyTags: modelKeyTags,
+    modelKeyTagsManual: modelKeyTagsManual,
+    autoDetectEnabled: enabled,
   );
 
   /// Sets (or with null, clears) the pinned key. [copyWith] cannot clear it.
@@ -291,6 +341,7 @@ class KeyManagementConfig {
     selectedKeyId: keyId,
     modelKeyTags: modelKeyTags,
     modelKeyTagsManual: modelKeyTagsManual,
+    autoDetectEnabled: autoDetectEnabled,
   );
 
   Map<String, dynamic> toJson() => {
@@ -302,6 +353,7 @@ class KeyManagementConfig {
     'selectedKeyId': selectedKeyId,
     'modelKeyTags': modelKeyTags,
     'modelKeyTagsManual': modelKeyTagsManual,
+    'autoDetectEnabled': autoDetectEnabled,
   };
 
   factory KeyManagementConfig.fromJson(Map<String, dynamic>? json) {
@@ -337,6 +389,11 @@ class KeyManagementConfig {
       selectedKeyId: json['selectedKeyId'] as String?,
       modelKeyTags: parseTags(json['modelKeyTags']),
       modelKeyTagsManual: parseTags(json['modelKeyTagsManual']),
+      // A damaged value falls back to "not set" (off); the router rejects
+      // non-bool types on the write path.
+      autoDetectEnabled: json['autoDetectEnabled'] is bool
+          ? json['autoDetectEnabled'] as bool
+          : null,
     );
   }
 }

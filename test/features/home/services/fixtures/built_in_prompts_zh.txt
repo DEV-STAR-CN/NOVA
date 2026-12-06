@@ -194,18 +194,6 @@ File path to read.
 [read_file.parameters.properties.limit]
 Maximum number of lines to return.
 
-[view_image]
-Inspect a local image or a direct public HTTP(S) image URL. Local paths: /workspace, /chat, /skills, /tmp, /mounts. Supports PNG, JPEG, GIF, WebP, and BMP; animated images use the first frame. Returns image content to inspect. Large images are resized to at most 2000 pixels on the longest edge. Images already included in messages can be inspected directly; do not call this tool for them. Use image_id only to retrieve a conversation image that is missing from the current context. Call with no image selected to list available conversation images; pass next_offset as offset to list more. Omit path when using image_id.
-
-[view_image.parameters.properties.path]
-Local image file path or public HTTP(S) image URL.
-
-[view_image.parameters.properties.image_id]
-Copy the exact img_ identifier from an omitted-image placeholder or image listing. Never invent an ID such as img_1. If the ID is unknown, call with no image selected to list available images first.
-
-[view_image.parameters.properties.offset]
-Offset for listing conversation images; default 0.
-
 [write_file]
 Create or overwrite a file with the given content. Write to the workspace, chat, skills, and tmp directories, or to writable external mounts.
 
@@ -262,3 +250,15 @@ Case-insensitive search.
 
 [grep.parameters.properties.limit]
 Maximum matches to return (default 100).
+
+[context_recall]
+Inspect a local image or a direct public HTTP(S) image URL. Local paths: /workspace, /chat, /skills, /tmp, /mounts. Supports PNG, JPEG, GIF, WebP, and BMP; animated images use the first frame. Returns image content to inspect. Large images are resized to at most 2000 pixels on the longest edge. Lists the images and tool results of this conversation that were omitted to save context. Pass item_id to read one of them: an img_ id returns the image, a tr_ id returns that tool result. Call with no item_id to list available items; if the response contains next_offset, pass it back as offset to read the next page. Omit path when using item_id.
+
+[context_recall.parameters.properties.path]
+Local image file path or public HTTP(S) image URL.
+
+[context_recall.parameters.properties.item_id]
+Copy the exact img_ or tr_ identifier from an omitted-content placeholder or item listing. Never invent an ID such as img_1. If the ID is unknown, call with no item_id to list available items first.
+
+[context_recall.parameters.properties.offset]
+Listing offset; copy the next_offset value from a previous response to read its next page. Default 0.

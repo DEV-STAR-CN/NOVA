@@ -1,16 +1,24 @@
+import '../services/media/fal_model_catalog.dart';
+import '../services/media/replicate_models.dart';
+import '../services/media/modelscope_models.dart';
 import '../models/image_upload_quality.dart';
 export '../models/image_upload_quality.dart';
 import '../models/attachment_retention.dart';
+import '../models/text_attachment_limit.dart';
 import '../models/native_compaction.dart';
 import '../../l10n/app_language.dart';
 import '../models/compression_config.dart';
 import '../models/tool_availability_probe_config.dart';
+import '../services/tools/virtual_tools/custom_test_tool.dart';
+import '../services/tools/virtual_tools/dev_search_config.dart';
 import '../services/auth/provider_oauth_service.dart';
 import '../models/mobile_background_settings.dart';
+import '../models/sidebar_layout.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:collection';
+import 'package:collection/collection.dart' show DeepCollectionEquality;
 import 'dart:io';
 import 'package:socks5_proxy/socks_client.dart' as socks;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,7 +31,9 @@ import 'package:path/path.dart' as p;
 import '../services/search/search_service.dart';
 import '../services/search/web_fetch_service.dart';
 import '../services/search/search_tool_service.dart';
+import '../services/image_gen/image_gen_provider_config.dart';
 import '../services/image_gen/image_gen_service_config.dart';
+import '../services/model_override_payload_parser.dart';
 import '../services/tts/network_tts.dart';
 import '../services/tts/tts_text_selection.dart';
 import '../services/asr/asr_service_options.dart';
@@ -35,6 +45,7 @@ import '../models/api_keys.dart';
 import '../models/avatar_config.dart';
 import '../models/provider_endpoint.dart';
 import '../models/backup.dart';
+import '../models/backup_encryption_algorithm.dart';
 import '../models/compress_context_options.dart';
 import '../models/auto_retry_options.dart';
 import '../models/provider_group.dart';
@@ -47,6 +58,7 @@ import '../../utils/sandbox_path_resolver.dart';
 import '../../utils/avatar_cache.dart';
 import '../models/assistant.dart';
 import '../models/model_spec.dart';
+import '../models/media_creation.dart';
 import '../models/reasoning_request.dart';
 import '../services/model_spec/model_list_metadata_cache.dart';
 import '../services/model_spec/model_spec_resolver.dart';
@@ -66,9 +78,12 @@ import '../../theme/palettes.dart';
 import '../../theme/custom_theme.dart';
 import '../../theme/chat_bubble_style.dart';
 import '../models/tool_schema_override.dart';
+import '../models/translation_language.dart';
 import '../services/app_exit_flush.dart';
 import '../services/linux_window_service.dart';
 import '../services/provider_balance_refresh.dart';
+import '../services/usage/usage_recorder.dart';
+import '../utils/model_cost.dart';
 import '../../desktop/desktop_startup_service.dart';
 
 // Desktop: topic list position
@@ -89,6 +104,20 @@ enum DesktopMessageNavButtonsMode {
 // Mobile: message navigation buttons visibility mode
 enum MobileMessageNavButtonsMode { always, scroll, never }
 
+enum ChatMathFont { standard, stixTwo }
+
+enum TokenFooterPlacement { corner, below }
+
+enum TokenFooterItem {
+  total,
+  inputOutput,
+  cache,
+  speed,
+  duration,
+  cost,
+  requests,
+}
+
 class SettingsProvider extends ChangeNotifier {
   static const String _providersOrderKey = 'providers_order_v1';
   static const String _providerGroupsKey =
@@ -107,10 +136,13 @@ class SettingsProvider extends ChangeNotifier {
     'OpenRouter',
     'KelivoIN',
     '10dian-API',
+    'Sean AI',
     'DeepSeek',
     'SiliconFlow',
     'AIhubmix',
     '随想AI中转站',
+    'Mumu API',
+    '芯云',
     'MaruCode',
     '砂糖酒馆',
     'Vercel',
@@ -120,6 +152,7 @@ class SettingsProvider extends ChangeNotifier {
     'Claude',
     'Grok',
     'ByteDance',
+    'fal',
   ];
   static const Set<String> _builtInProviderKeys = {
     ..._builtInProviderKeysInOrder,
@@ -133,6 +166,7 @@ class SettingsProvider extends ChangeNotifier {
   static const String _selectedModelKey = 'selected_model_v1';
   static const String _perChatModelEnabledKey = 'per_chat_model_enabled_v1';
   static const String _titleModelKey = 'title_model_v1';
+  static const String _promptEnhancePromptKey = 'prompt_enhance_prompt_v1';
   static const String _titleGenerationEnabledKey =
       'title_generation_enabled_v1';
   static const String _titlePromptKey = 'title_prompt_v1';
@@ -222,6 +256,10 @@ class SettingsProvider extends ChangeNotifier {
   static const String _displayShowTokenStatsKey = 'display_show_token_stats_v1';
   static const String _displayShowTotalTokensKey =
       'display_show_total_tokens_v1';
+  static const _tokenFooterPlacementKey = 'display_token_footer_placement_v1';
+  static const _tokenFooterItemsKey = 'display_token_footer_items_v1';
+  static const String _usageCurrencyKey = 'usage_display_currency_v1';
+  static const String _usageCnyPerUsdKey = 'usage_cny_per_usd_v1';
   static const String _displayShowUserNameTimestampKey =
       'display_show_user_name_timestamp_v1';
   static const String _displayShowUserNameKey = 'display_show_user_name_v1';
@@ -235,6 +273,9 @@ class SettingsProvider extends ChangeNotifier {
   static const String _displayShowThinkingCardsKey =
       'display_show_thinking_cards_v1';
   static const String _displayShowToolCardsKey = 'display_show_tool_cards_v1';
+  static const String _inlineChatImagesKey = 'display_inline_chat_images_v1';
+  static const String _showChatImageInfoKey = 'display_chat_image_info_v1';
+  static const String _showChatImageLinkKey = 'display_chat_image_link_v1';
   static const String _displayShowProducedFilesKey =
       'display_show_produced_files_v1';
   static const String _displayShowReasoningLevelBadgeKey =
@@ -284,7 +325,17 @@ class SettingsProvider extends ChangeNotifier {
       'display_haptics_on_card_tap_v1';
   static const String _displayKeepScreenOnDuringGenerationKey =
       'display_keep_screen_on_during_generation_v1';
-  static const String _displayShowAppUpdatesKey = 'display_show_app_updates_v1';
+  static const String _displayBackgroundExecutionKey =
+      'display_background_execution_v1';
+  static const String _displayDefaultBackgroundExecutionKey =
+      'display_default_background_execution_v1';
+  static const String _displayContextSavingEnabledKey =
+      'display_context_saving_enabled_v1';
+  static const String _displayContextSavingKeepTurnsKey =
+      'display_context_saving_keep_turns_v1';
+  static const String _displayContextRecallMaxItemsKey =
+      'display_context_recall_max_items_v1';
+  static const String _autoCheckAppUpdatesKey = 'display_show_app_updates_v1';
   static const String _displayKeepSidebarOpenOnAssistantTapKey =
       'display_keep_sidebar_open_on_assistant_tap_v1';
   static const String _displayKeepSidebarOpenOnTopicTapKey =
@@ -303,6 +354,8 @@ class SettingsProvider extends ChangeNotifier {
       'display_long_paste_as_file_v1';
   static const String _displayLongPasteAsFileThresholdKey =
       'display_long_paste_as_file_threshold_v1';
+  static const String _textAttachmentLimitMiBKey =
+      'display_text_attachment_limit_mib_v1';
   static const String _desktopSendShortcutKey = 'desktop_send_shortcut_v1';
   static const String _displayDesktopFullWidthChatKey =
       'display_desktop_full_width_chat_v1';
@@ -319,10 +372,13 @@ class SettingsProvider extends ChangeNotifier {
       'display_enable_dollar_latex_v1';
   static const String _displayEnableMathRenderingKey =
       'display_enable_math_rendering_v1';
+  static const String _chatMathFontKey = 'display_chat_math_font_v1';
   static const String _displayUseLegacyInlineCodeStyleKey =
       'display_use_legacy_inline_code_style_v1';
   static const String _displayUseLegacyCodeBlockStyleKey =
       'display_use_legacy_code_block_style_v1';
+  static const String _displayUseLegacyDetailsBlockStyleKey =
+      'display_use_legacy_details_block_style_v1';
   static const String _displayEnableUserMarkdownKey =
       'display_enable_user_markdown_v1';
   static const String _displayEnableReasoningMarkdownKey =
@@ -419,6 +475,10 @@ class SettingsProvider extends ChangeNotifier {
   static const String _translateModelKey = 'translate_model_v1';
   static const String _translatePromptKey = 'translate_prompt_v1';
   static const String _translateTargetLangKey = 'translate_target_lang_v1';
+  static const String _translateVisibleLanguageCodesKey =
+      'translate_visible_language_codes_v1';
+  static const String _translateCustomLanguagesKey =
+      'translate_custom_languages_v1';
   static const String _ocrEnabledKey = 'ocr_enabled_v1';
   static const String _learningModeEnabledKey = 'learning_mode_enabled_v1';
   static const String _learningModePromptKey = 'learning_mode_prompt_v1';
@@ -614,6 +674,7 @@ class SettingsProvider extends ChangeNotifier {
   bool _balanceRefreshOnReply = _defaultBalanceRefreshOnReply;
   int get balanceRefreshInterval => _balanceRefreshInterval;
   bool get balanceRefreshOnReply => _balanceRefreshOnReply;
+  StreamSubscription<String>? _mediaBalanceSubscription;
   ProviderBalanceRefresh? _balanceRefresh;
   ProviderBalanceRefresh get balanceRefresh =>
       _balanceRefresh ??= ProviderBalanceRefresh(this);
@@ -724,8 +785,12 @@ class SettingsProvider extends ChangeNotifier {
   SettingsProvider(
     this._preferences, {
     this.onProviderModelsRetired,
+    Stream<String>? mediaOutputsSaved,
     this.backupPasswordStore = const BackupSecurePasswordStore(),
   }) {
+    _mediaBalanceSubscription = mediaOutputsSaved?.listen(
+      refreshBalanceAfterReply,
+    );
     ProviderOAuthService.instance.bind(this);
     _appLocaleTag = _readAppLocaleTag(_preferences);
     _loaded = _load();
@@ -846,6 +911,13 @@ class SettingsProvider extends ChangeNotifier {
         _titleModelId = parts.sublist(1).join('::');
       }
     }
+    for (final slot in CreationModelSlot.values) {
+      if (prefs.getString(slot.settingKey) case final key?) {
+        _creationModelKeys[slot] = key;
+      }
+    }
+    _promptEnhancePrompt =
+        prefs.getString(_promptEnhancePromptKey) ?? defaultPromptEnhancePrompt;
     _perChatModelEnabled = prefs.getBool(_perChatModelEnabledKey) ?? false;
     _titleGenerationEnabled = prefs.getBool(_titleGenerationEnabledKey) ?? true;
     // load title prompt
@@ -866,10 +938,19 @@ class SettingsProvider extends ChangeNotifier {
         ? defaultTranslatePrompt
         : transp;
     // load translate target language
-    final targetLang = prefs.getString(_translateTargetLangKey);
-    if (targetLang != null && targetLang.trim().isNotEmpty) {
-      _translateTargetLang = targetLang.trim();
+    if (_translateTargetRevision == 0) {
+      _translateTargetLang = _savedTranslateTargetLang;
     }
+    _customTranslationLanguages = _decodeCustomTranslationLanguages(
+      prefs.get(_translateCustomLanguagesKey),
+    );
+    final visibleLanguages = _translationLanguagesForCodes(
+      prefs.getStringList(_translateVisibleLanguageCodesKey) ?? const [],
+      _customTranslationLanguages,
+    );
+    _visibleTranslationLanguages = visibleLanguages.isEmpty
+        ? supportedLanguages
+        : visibleLanguages;
     // load OCR model
     final ocrSel = prefs.getString(_ocrModelKey);
     if (ocrSel != null && ocrSel.contains('::')) {
@@ -1091,6 +1172,26 @@ class SettingsProvider extends ChangeNotifier {
         prefs.getBool(_displayShowModelNameTimestampKey) ?? true;
     _showTokenStats = prefs.getBool(_displayShowTokenStatsKey) ?? true;
     _showTotalTokens = prefs.getBool(_displayShowTotalTokensKey) ?? false;
+    _tokenFooterPlacement =
+        prefs.getString(_tokenFooterPlacementKey) ==
+            TokenFooterPlacement.below.name
+        ? TokenFooterPlacement.below
+        : TokenFooterPlacement.corner;
+    final savedItems = prefs.getStringList(_tokenFooterItemsKey);
+    final items = TokenFooterItem.values.where(
+      (item) => savedItems?.contains(item.name) == true,
+    );
+    _tokenFooterItems = items.isEmpty
+        ? const {TokenFooterItem.total}
+        : Set.unmodifiable(items);
+    final usageCurrency = prefs.getString(_usageCurrencyKey);
+    _usageCurrency = UsageCurrency(
+      display: UsageCurrency.supported.contains(usageCurrency)
+          ? usageCurrency!
+          : 'USD',
+      cnyPerUsd: prefs.getDouble(_usageCnyPerUsdKey),
+    );
+    UsageRecorder.instance.currency = _usageCurrency;
     _showUserNameTimestamp =
         prefs.getBool(_displayShowUserNameTimestampKey) ?? true;
     // new split settings: default to the legacy combined setting value for backward compat
@@ -1107,6 +1208,9 @@ class SettingsProvider extends ChangeNotifier {
         prefs.getBool(_displayShowUserMessageActionsKey) ?? true;
     _showThinkingCards = prefs.getBool(_displayShowThinkingCardsKey) ?? true;
     _showToolCards = prefs.getBool(_displayShowToolCardsKey) ?? true;
+    _inlineChatImages = prefs.getBool(_inlineChatImagesKey) ?? false;
+    _showChatImageInfo = prefs.getBool(_showChatImageInfoKey) ?? true;
+    _showChatImageLink = prefs.getBool(_showChatImageLinkKey) ?? true;
     _showProducedFiles = prefs.getBool(_displayShowProducedFilesKey) ?? true;
     _showReasoningLevelBadge =
         prefs.getBool(_displayShowReasoningLevelBadgeKey) ?? false;
@@ -1158,9 +1262,46 @@ class SettingsProvider extends ChangeNotifier {
     _keepScreenOnDuringGeneration =
         prefs.getBool(_displayKeepScreenOnDuringGenerationKey) ?? false;
     ScreenWakelock.setEnabled(_keepScreenOnDuringGeneration);
-    _showAppUpdates = prefs.getBool(_displayShowAppUpdatesKey) ?? true;
+    _contextSavingEnabled =
+        prefs.getBool(_displayContextSavingEnabledKey) ?? false;
+    _contextSavingKeepTurns = _clampContextSavingKeepTurns(
+      prefs.getInt(_displayContextSavingKeepTurnsKey) ?? 1,
+    );
+    _contextRecallMaxItems = _clampContextRecallMaxItems(
+      prefs.getInt(_displayContextRecallMaxItemsKey) ?? 20,
+    );
+    _backgroundExecutionEnabled =
+        prefs.getBool(_displayBackgroundExecutionKey) ?? false;
+    _defaultBackgroundExecution =
+        prefs.getBool(_displayDefaultBackgroundExecutionKey) ?? false;
+    _autoCheckAppUpdates = prefs.getBool(_autoCheckAppUpdatesKey) ?? true;
     _keepSidebarOpenOnAssistantTap =
         prefs.getBool(_displayKeepSidebarOpenOnAssistantTapKey) ?? false;
+    _mobileSidebarLayout = SidebarLayout.fromPreferences(
+      prefs.getString(BusinessKeyRegistry.mobileSidebarStyleKey),
+      prefs.getStringList(BusinessKeyRegistry.mobileSidebarBlockOrderKey),
+    );
+    _centerMobileSidebarSearch =
+        prefs.getBool(BusinessKeyRegistry.mobileSidebarCenterSearchKey) ??
+        false;
+    _mobileSidebarEntries = decodeSidebarEntries(
+      prefs.getString(BusinessKeyRegistry.mobileSidebarEntriesKey),
+      defaultMobileSidebarEntries,
+    );
+    _mediaEntrySeen =
+        prefs.getBool(BusinessKeyRegistry.mediaEntrySeenKey) ?? false;
+    _desktopRailEntries = decodeSidebarEntries(
+      prefs.getString(BusinessKeyRegistry.desktopRailEntriesKey),
+      defaultDesktopSidebarEntries,
+    );
+    _showSidebarCustomizeInMore =
+        prefs.getBool(BusinessKeyRegistry.mobileSidebarShowCustomizeKey) ??
+        true;
+    _hideSidebarSingleAssistant =
+        prefs.getBool(
+          BusinessKeyRegistry.mobileSidebarHideSingleAssistantKey,
+        ) ??
+        false;
     _keepSidebarOpenOnTopicTap =
         prefs.getBool(_displayKeepSidebarOpenOnTopicTapKey) ?? false;
     _keepAssistantListExpandedOnSidebarClose =
@@ -1201,6 +1342,11 @@ class SettingsProvider extends ChangeNotifier {
       _enterToSendOnMobile = enterToSendPref;
     }
     _longPasteAsFile = prefs.getBool(_displayLongPasteAsFileKey) ?? true;
+    final limitMiB = prefs.get(_textAttachmentLimitMiBKey);
+    _textAttachmentLimitMiB =
+        limitMiB is int && TextAttachmentLimit.isValidMiB(limitMiB)
+        ? limitMiB
+        : TextAttachmentLimit.defaultMiB;
     _longPasteAsFileThreshold =
         (prefs.getInt(_displayLongPasteAsFileThresholdKey) ??
                 defaultLongPasteAsFileThreshold)
@@ -1250,10 +1396,15 @@ class SettingsProvider extends ChangeNotifier {
     _enableDollarLatex = prefs.getBool(_displayEnableDollarLatexKey) ?? true;
     _enableMathRendering =
         prefs.getBool(_displayEnableMathRenderingKey) ?? true;
+    _chatMathFont = prefs.get(_chatMathFontKey) == ChatMathFont.stixTwo.name
+        ? ChatMathFont.stixTwo
+        : ChatMathFont.standard;
     _useLegacyInlineCodeStyle =
         prefs.getBool(_displayUseLegacyInlineCodeStyleKey) ?? false;
     _useLegacyCodeBlockStyle =
         prefs.getBool(_displayUseLegacyCodeBlockStyleKey) ?? true;
+    _useLegacyDetailsBlockStyle =
+        prefs.getBool(_displayUseLegacyDetailsBlockStyleKey) ?? false;
     _enableUserMarkdown = prefs.getBool(_displayEnableUserMarkdownKey) ?? true;
     _enableReasoningMarkdown =
         prefs.getBool(_displayEnableReasoningMarkdownKey) ?? true;
@@ -1295,9 +1446,19 @@ class SettingsProvider extends ChangeNotifier {
             );
     _desktopAutoSwitchTopics =
         prefs.getBool(_displayDesktopAutoSwitchTopicsKey) ?? false;
+    _macosDockIconFollowsAppearance =
+        localPreferences.getBool(
+          BusinessKeyRegistry.macosDockIconFollowsAppearanceKey,
+        ) ??
+        false;
     _linuxHideTitleBar =
         LinuxWindowService.isSupported &&
         (localPreferences.getBool(LinuxWindowService.hideTitleBarKey) ?? false);
+    _desktopShowWindowPinButton =
+        localPreferences.getBool(
+          BusinessKeyRegistry.desktopShowWindowPinButtonKey,
+        ) ??
+        false;
 
     _desktopAutostartHidden = await DesktopStartupService.readHidden();
 
@@ -1499,6 +1660,12 @@ class SettingsProvider extends ChangeNotifier {
     AutoRetryConfig.current = _autoRetry;
     // Nova: keep the image size format a relay accepted (image_gen_params).
     ImageGenParams.persistSizeFormat = (providerKey, modelId, format) {
+      // Image services keep the format on their own model entry; the old
+      // synthetic provider configs are never written again.
+      if (isImageServiceProviderKey(providerKey)) {
+        unawaited(_setImageModelSizeFormat(providerKey, format));
+        return;
+      }
       final cfg = _providerConfigs[providerKey];
       if (cfg == null) return;
       unawaited(
@@ -1510,38 +1677,36 @@ class SettingsProvider extends ChangeNotifier {
     };
 
     // load network TTS services
+    String? migratedTtsServices;
     try {
       final ttsStr = prefs.getString(_ttsServicesKey) ?? '';
       if (ttsStr.isNotEmpty) {
-        final list = jsonDecode(ttsStr) as List;
-        var generatedMissingIds = false;
-        _ttsServices = [
-          for (final value in list)
-            TtsServiceOptions.fromJson(() {
-              final map = value is Map<String, dynamic>
-                  ? value
-                  : Map<String, dynamic>.from(value as Map);
-              if ((map['id'] ?? '').toString().trim().isEmpty) {
-                generatedMissingIds = true;
-              }
-              return map;
-            }()),
-        ];
-        // Legacy rows had no stable identifier. Persist generated IDs before
-        // migrating the selected index so the UUID remains valid next launch.
-        if (generatedMissingIds) {
-          await prefs.setString(
-            _ttsServicesKey,
-            jsonEncode(
-              _ttsServices.map((service) => service.toJson()).toList(),
-            ),
-          );
-        }
+        final rows = (jsonDecode(ttsStr) as List).cast<Map<String, dynamic>>();
+        var changed = false;
+        _ttsServices = rows.map((row) {
+          final service = TtsServiceOptions.fromJson(row);
+          if (row['id']?.toString() != service.id) {
+            row['id'] = service.id;
+            changed = true;
+          }
+          if (service is GeminiTtsOptions &&
+              row['model'] is String &&
+              row['model'] != service.model) {
+            row['model'] = service.model;
+            changed = true;
+          }
+          return service;
+        }).toList();
+        // Patch the stored rows so custom fields and other services survive.
+        if (changed) migratedTtsServices = jsonEncode(rows);
       } else {
         _ttsServices = const <TtsServiceOptions>[];
       }
     } catch (_) {
       _ttsServices = const <TtsServiceOptions>[];
+    }
+    if (migratedTtsServices != null) {
+      await prefs.setString(_ttsServicesKey, migratedTtsServices);
     }
     final storedTtsId = prefs.getString(_ttsSelectedServiceIdKey);
     if (storedTtsId != null) {
@@ -1597,8 +1762,9 @@ class SettingsProvider extends ChangeNotifier {
     }
     _backupEncryptionEnabled =
         prefs.getBool(_backupEncryptionEnabledKey) ?? false;
-    _loadImageGenServices(prefs);
+    await _loadImageGenServices(prefs);
     _loadToolAvailabilityProbe(prefs);
+    _loadDevTools(prefs);
     if (_providerConfigs.isEmpty) {
       // Seed a couple of sensible defaults on first launch, but do not recreate
       // providers implicitly during later reads (e.g., when switching chats).
@@ -1606,6 +1772,9 @@ class SettingsProvider extends ChangeNotifier {
       ensureProviderConfig('Tensdaq', defaultName: 'Tensdaq');
       ensureProviderConfig('SiliconFlow', defaultName: 'SiliconFlow');
       ensureProviderConfig('AIhubmix', defaultName: 'AIhubmix');
+    }
+    if (!_providerConfigs.containsKey('Sean AI')) {
+      ensureProviderConfig('Sean AI');
       final seededConfigs = _providerConfigs.map(
         (key, config) => MapEntry(key, config.toJson()),
       );
@@ -1638,6 +1807,31 @@ class SettingsProvider extends ChangeNotifier {
     await _reloadLocalFontsIfAny();
 
     // Final cleanup pass for provider order + grouping state (best-effort).
+    // Reordering providers in the preview also persisted unused presets.
+    // Keep entries with settings, models, or a group chosen by the user.
+    var removedUnusedPreset = false;
+    for (final key in const ['Replicate', 'ModelScope', 'BytePlus']) {
+      final saved = _providerConfigs[key];
+      if (saved == null ||
+          saved.enabled ||
+          saved.apiKey.isNotEmpty ||
+          saved.modelOverrides.isNotEmpty ||
+          _providerGroupMap.containsKey(key)) {
+        continue;
+      }
+      final preset = ProviderConfig.defaultsFor(key);
+      if (listEquals(saved.models, preset.models) &&
+          const DeepCollectionEquality().equals(
+            saved.toJson(),
+            preset.toJson(),
+          )) {
+        _providerConfigs.remove(key);
+        removedUnusedPreset = true;
+      }
+    }
+    if (removedUnusedPreset) {
+      await prefs.setString(_providerConfigsKey, jsonEncode(_providerConfigs));
+    }
     if (_cleanupProviderOrderAndGrouping()) {
       try {
         await prefs.setStringList(_providersOrderKey, _providersOrder);
@@ -1718,14 +1912,63 @@ class SettingsProvider extends ChangeNotifier {
   // Apply global proxy to Dart IO layer; provider-level proxies take precedence at call sites.
   String _lastProxySignature = '';
 
-  /// Whether the current app proxy routes requests to this destination.
-  static bool routesThroughGlobalProxy(Uri uri) {
-    final bypass = switch (HttpOverrides.current) {
-      _ProxyHttpOverrides(:final bypassRules) ||
-      _SocksProxyHttpOverrides(:final bypassRules) => bypassRules,
+  /// Resolves app proxy rules first, then the process proxy environment.
+  static Uri? proxyForUrl(Uri url, {Map<String, String>? environment}) {
+    final configured = switch (HttpOverrides.current) {
+      _ProxyHttpOverrides(
+        :final host,
+        :final port,
+        :final username,
+        :final password,
+        :final bypassRules,
+      ) =>
+        ('http', host, port, username, password, bypassRules),
+      _SocksProxyHttpOverrides(
+        :final host,
+        :final port,
+        :final username,
+        :final password,
+        :final bypassRules,
+      ) =>
+        ('socks5', host, port, username, password, bypassRules),
       _ => null,
     };
-    return bypass != null && !_shouldBypassProxy(uri.host, bypass);
+    if (configured != null) {
+      final (scheme, host, port, username, password, bypassRules) = configured;
+      if (_shouldBypassProxy(url.host, bypassRules)) return null;
+      return Uri(
+        scheme: scheme,
+        host: host,
+        port: port,
+        userInfo: username == null
+            ? ''
+            : '${Uri.encodeComponent(username)}:'
+                  '${Uri.encodeComponent(password ?? '')}',
+      );
+    }
+
+    final env = environment ?? Platform.environment;
+    final key = '${url.scheme}_proxy';
+    final endpoint =
+        (env[key] ??
+                env[key.toUpperCase()] ??
+                env['all_proxy'] ??
+                env['ALL_PROXY'])
+            ?.trim();
+    if (endpoint == null || endpoint.isEmpty) return null;
+    final bypass = env['no_proxy'] ?? env['NO_PROXY'] ?? '';
+    final route = HttpClient.findProxyFromEnvironment(
+      url,
+      environment: {key: endpoint, 'no_proxy': bypass},
+    );
+    if (route == 'DIRECT' ||
+        bypass.split(',').any((rule) => rule.trim() == '*')) {
+      return null;
+    }
+    // Use dart:io's port default when the environment specifies only an authority.
+    return endpoint.contains('://')
+        ? Uri.parse(endpoint)
+        : Uri.parse('http://${route.substring('PROXY '.length)}');
   }
 
   void applyGlobalProxyOverridesIfNeeded() {
@@ -1865,43 +2108,142 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   // ===== Nova: image services (Settings → Image services) =====
+  static const String _imageGenProvidersKey = 'image_gen_providers_v1';
   static const String _imageGenServicesKey = 'image_gen_services_v1';
   static const String _imageGenConfirmKey = 'image_gen_confirm_v1';
 
+  List<ImageGenProviderConfig> _imageGenProviders =
+      const <ImageGenProviderConfig>[];
   List<ImageGenServiceConfig> _imageGenServices =
       const <ImageGenServiceConfig>[];
   bool _imageGenConfirm = true;
 
-  /// Image models the agent's image_generate tool may use, in list order.
+  /// Image providers with their models, in list order.
+  List<ImageGenProviderConfig> get imageGenProviders => _imageGenProviders;
+
+  /// Every model of every provider as the flat entry the agent's
+  /// image_generate tool reads: provider order, then model order.
   List<ImageGenServiceConfig> get imageGenServices => _imageGenServices;
 
   /// Ask before each image the agent generates. On by default.
   bool get imageGenConfirm => _imageGenConfirm;
 
-  void _loadImageGenServices(BusinessPreferences prefs) {
-    final raw = prefs.getString(_imageGenServicesKey) ?? '';
-    Object? decoded;
-    try {
-      decoded = raw.isEmpty ? null : jsonDecode(raw);
-    } catch (_) {
-      decoded = null; // A corrupt value reads as no services.
+  Future<void> _loadImageGenServices(BusinessPreferences prefs) async {
+    final stored = prefs.getString(_imageGenProvidersKey) ?? '';
+    final legacy = prefs.getString(_imageGenServicesKey) ?? '';
+    if (stored.isNotEmpty) {
+      _applyImageGenProviders(
+        ImageGenProviderConfig.listFromJson(_decodeImageGenJson(stored)),
+      );
+    } else if (legacy.isNotEmpty) {
+      // The flat list from before providers existed: group it once, save it
+      // under the new key, then drop the old one.
+      _applyImageGenProviders(
+        ImageGenProviderConfig.migrateFromLegacyServices(
+          ImageGenServiceConfig.listFromJson(_decodeImageGenJson(legacy)),
+        ),
+      );
+      await _persistImageGenProviders();
     }
-    _imageGenServices = List.unmodifiable(
-      ImageGenServiceConfig.listFromJson(decoded),
-    );
+    if (legacy.isNotEmpty) await prefs.remove(_imageGenServicesKey);
     _imageGenConfirm = prefs.getBool(_imageGenConfirmKey) ?? true;
   }
 
-  Future<void> setImageGenServices(List<ImageGenServiceConfig> value) async {
-    _imageGenServices = List.unmodifiable(value);
+  static Object? _decodeImageGenJson(String raw) {
+    try {
+      return jsonDecode(raw);
+    } catch (_) {
+      return null; // A corrupt value reads as no entries.
+    }
+  }
+
+  void _applyImageGenProviders(List<ImageGenProviderConfig> value) {
+    _imageGenProviders = List.unmodifiable(value);
+    _imageGenServices = List.unmodifiable([
+      for (final provider in _imageGenProviders)
+        for (final model in provider.models)
+          ImageGenServiceConfig.resolve(
+            provider,
+            // Parameters used to live in a synthetic provider config; they are
+            // only read from there, never written back.
+            model.withLegacy(_legacyImageModel(model)),
+          ),
+    ]);
+  }
+
+  /// The parameters [model] had before they moved onto the model entry, read
+  /// from the old `nova-image-service:<id>` provider config. Read-only.
+  ImageGenModelConfig? _legacyImageModel(ImageGenModelConfig model) {
+    final cfg = _providerConfigs[imageServiceProviderKey(model.id)];
+    if (cfg == null) return null;
+    final override = ModelOverridePayloadParser.modelOverride(
+      cfg.modelOverrides,
+      model.model,
+    );
+    if (override.isEmpty) return null;
+    return ImageGenModelConfig.fromOverride(
+      override,
+      id: model.id,
+      model: model.model,
+    );
+  }
+
+  /// Remembers the image size format an image service's relay accepted.
+  Future<void> _setImageModelSizeFormat(
+    String providerKey,
+    ImageSizeFormat format,
+  ) async {
+    final modelId = providerKey.substring(imageServiceProviderKeyPrefix.length);
+    final next = <ImageGenProviderConfig>[];
+    var changed = false;
+    for (final provider in _imageGenProviders) {
+      final models = <ImageGenModelConfig>[];
+      var providerChanged = false;
+      for (final model in provider.models) {
+        if (model.id != modelId) {
+          models.add(model);
+          continue;
+        }
+        // Adopt the old provider storage once, then own it: writing a field
+        // here must not silently stop (or later revive) that data.
+        final base = model.paramsOwned
+            ? model
+            : model.withLegacy(_legacyImageModel(model));
+        final value = format == ImageSizeFormat.size ? null : format.name;
+        if (base.sizeFormat == value && base.paramsOwned) {
+          models.add(base);
+          continue;
+        }
+        providerChanged = true;
+        models.add(
+          base.copyWith(
+            sizeFormat: value,
+            clearSizeFormat: value == null,
+            paramsOwned: true,
+          ),
+        );
+      }
+      changed = changed || providerChanged;
+      next.add(providerChanged ? provider.copyWith(models: models) : provider);
+    }
+    if (!changed) return;
+    await setImageGenProviders(next);
+  }
+
+  Future<void> setImageGenProviders(List<ImageGenProviderConfig> value) async {
+    _applyImageGenProviders(value);
     notifyListeners();
-    if (_imageGenServices.isEmpty) {
-      await _preferences.remove(_imageGenServicesKey);
+    await _persistImageGenProviders();
+  }
+
+  Future<void> _persistImageGenProviders() async {
+    if (_imageGenProviders.isEmpty) {
+      await _preferences.remove(_imageGenProvidersKey);
       return;
     }
     await _preferences.setString(
-      _imageGenServicesKey,
-      jsonEncode(_imageGenServices.map((s) => s.toJson()).toList()),
+      _imageGenProvidersKey,
+      jsonEncode(ImageGenProviderConfig.listToJson(_imageGenProviders)),
     );
   }
 
@@ -1945,6 +2287,128 @@ class SettingsProvider extends ChangeNotifier {
       _toolAvailabilityProbeKey,
       jsonEncode(value.toJson()),
     );
+  }
+
+  // ===== Nova: DEV tools (Settings → Debug → DEV search / custom tools) =====
+  //
+  // Both stores are developer-gated: the DEV search tool is one object, the
+  // custom test tools are a list with stable ids. Neither touches the regular
+  // search services, so turning a tool off never rewrites a normal setup.
+  static const String _devSearchKey = DevSearchConfig.preferenceKey;
+  static const String _devSearchSelectedKey = 'dev_search_selected_v1';
+  static const String _customTestToolsKey = CustomTestTool.preferenceKey;
+
+  DevSearchConfig _devSearch = DevSearchConfig.defaults;
+  bool _devSearchSelected = false;
+  List<CustomTestTool> _customTestTools = const <CustomTestTool>[];
+
+  /// Configuration of the single DEV search tool; disabled by default.
+  DevSearchConfig get devSearch => _devSearch;
+
+  /// Whether the current selection uses the DEV search tool instead of an
+  /// ordinary engine.
+  ///
+  /// The master switch only makes the tool available: selecting it is a
+  /// separate decision, so turning the Debug switch on never hijacks the
+  /// search of a chat that still points at a normal service. It also reads
+  /// false whenever the master switch is off or the config is incomplete, so a
+  /// revoked selection cannot linger.
+  bool get devSearchSelected =>
+      _devSearchSelected && _devSearch.enabled && _devSearch.validate() == null;
+
+  /// Raw stored selection, kept for the debug card's own rows.
+  bool get devSearchSelectionStored => _devSearchSelected;
+
+  /// Custom test tools, in the order the user keeps them.
+  List<CustomTestTool> get customTestTools =>
+      List<CustomTestTool>.unmodifiable(_customTestTools);
+
+  void _loadDevTools(BusinessPreferences prefs) {
+    Object? storedSearch;
+    try {
+      final raw = prefs.getString(_devSearchKey) ?? '';
+      storedSearch = raw.isEmpty ? null : jsonDecode(raw);
+    } catch (_) {
+      storedSearch = null; // A corrupt value reads as the defaults.
+    }
+    _devSearch = DevSearchConfig.fromJson(storedSearch);
+    _devSearchSelected = prefs.getBool(_devSearchSelectedKey) ?? false;
+
+    Object? storedTools;
+    try {
+      final raw = prefs.getString(_customTestToolsKey) ?? '';
+      storedTools = raw.isEmpty ? null : jsonDecode(raw);
+    } catch (_) {
+      storedTools = null; // A corrupt value reads as an empty list.
+    }
+    _customTestTools = CustomTestTool.listFromJson(storedTools);
+  }
+
+  /// Stores the DEV search config.
+  ///
+  /// Switching it off revokes the selection: the tool leaves every surface and
+  /// the chat falls back to the ordinary engine, whose stored selection is
+  /// untouched.
+  Future<void> setDevSearch(DevSearchConfig value) async {
+    final revoke = !value.enabled && _devSearchSelected;
+    if (_devSearch == value && !revoke) return;
+    _devSearch = value;
+    if (revoke) _devSearchSelected = false;
+    notifyListeners();
+    await _preferences.setString(_devSearchKey, jsonEncode(value.toJson()));
+    if (revoke) {
+      await _preferences.setBool(_devSearchSelectedKey, false);
+    }
+  }
+
+  /// Selects the DEV search tool, or moves the selection back to the ordinary
+  /// engine when [selected] is false.
+  Future<void> setDevSearchSelected(bool selected) async {
+    // An unusable config cannot be selected: keep the ordinary engine.
+    final next =
+        selected && _devSearch.enabled && _devSearch.validate() == null;
+    if (_devSearchSelected == next) return;
+    _devSearchSelected = next;
+    notifyListeners();
+    await _preferences.setBool(_devSearchSelectedKey, next);
+  }
+
+  Future<void> setCustomTestTools(List<CustomTestTool> tools) async {
+    if (listEquals(_customTestTools, tools)) return;
+    _customTestTools = List<CustomTestTool>.unmodifiable(tools);
+    notifyListeners();
+    await _preferences.setString(
+      _customTestToolsKey,
+      jsonEncode([for (final tool in tools) tool.toJson()]),
+    );
+  }
+
+  /// Adds [tool] when its id is new, otherwise replaces the stored entry.
+  Future<void> upsertCustomTestTool(CustomTestTool tool) async {
+    final next = List<CustomTestTool>.of(_customTestTools);
+    final index = next.indexWhere((item) => item.id == tool.id);
+    if (index < 0) {
+      next.add(tool);
+    } else {
+      next[index] = tool;
+    }
+    await setCustomTestTools(next);
+  }
+
+  Future<void> deleteCustomTestTool(String id) async {
+    if (!_customTestTools.any((tool) => tool.id == id)) return;
+    await setCustomTestTools([
+      for (final tool in _customTestTools)
+        if (tool.id != id) tool,
+    ]);
+  }
+
+  Future<void> setCustomTestToolEnabled(String id, bool enabled) async {
+    final index = _customTestTools.indexWhere((tool) => tool.id == id);
+    if (index < 0 || _customTestTools[index].enabled == enabled) return;
+    final next = List<CustomTestTool>.of(_customTestTools);
+    next[index] = next[index].copyWith(enabled: enabled);
+    await setCustomTestTools(next);
   }
 
   // ===== User Font Settings =====
@@ -2377,6 +2841,21 @@ class SettingsProvider extends ChangeNotifier {
   String? _backupEncryptionPassword;
   bool get backupEncryptionEnabled => _backupEncryptionEnabled;
 
+  BackupEncryptionAlgorithm get backupEncryptionAlgorithm =>
+      BackupEncryptionAlgorithm.fromPreference(
+        _preferences.get(BackupEncryptionAlgorithm.preferenceKey),
+      );
+
+  Future<void> setBackupEncryptionAlgorithm(
+    BackupEncryptionAlgorithm algorithm,
+  ) async {
+    await _preferences.setString(
+      BackupEncryptionAlgorithm.preferenceKey,
+      algorithm.standardName,
+    );
+    notifyListeners();
+  }
+
   final BackupSecurePasswordStore backupPasswordStore;
   static const autoBackupEnabledKey = 'backup_auto_enabled_v1';
   bool get autoBackupEnabled =>
@@ -2771,7 +3250,7 @@ class SettingsProvider extends ChangeNotifier {
     bool changed = false;
     final knownKeys = _knownProviderKeys();
 
-    // Clean providers order: remove non-existing and dedupe, append new at end.
+    // Preserve the order of saved entries while adding missing presets.
     final nextOrder = <String>[];
     final seen = <String>{};
     for (final k in _providersOrder) {
@@ -2791,7 +3270,13 @@ class SettingsProvider extends ChangeNotifier {
     ];
     for (final k in mergedDefault) {
       if (knownKeys.contains(k) && seen.add(k)) {
-        nextOrder.add(k);
+        final previous = switch (k) {
+          'Sean AI' => nextOrder.indexOf('10dian-API'),
+          'Mumu API' => nextOrder.indexOf('随想AI中转站'),
+          '芯云' => nextOrder.indexOf('Mumu API'),
+          _ => -1,
+        };
+        nextOrder.insert(previous == -1 ? nextOrder.length : previous + 1, k);
         changed = true;
       }
     }
@@ -3537,6 +4022,7 @@ class SettingsProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(_mediaBalanceSubscription?.cancel());
     _balanceRefresh?.dispose();
     _backupEncryptionPassword = null;
     ProviderOAuthService.instance.unbind(this);
@@ -3722,7 +4208,11 @@ class SettingsProvider extends ChangeNotifier {
 
   Future<int> deleteModels(String providerKey, Set<String> modelIds) async {
     if (modelIds.isEmpty) return 0;
-    final old = _providerConfigs[providerKey];
+    final old =
+        _providerConfigs[providerKey] ??
+        (_builtInProviderKeys.contains(providerKey)
+            ? getProviderConfig(providerKey)
+            : null);
     if (old == null) return 0;
     final deletedModelIds = old.models
         .where((modelId) => modelIds.contains(modelId))
@@ -3744,10 +4234,16 @@ class SettingsProvider extends ChangeNotifier {
 
     await setProviderConfig(
       providerKey,
-      old.copyWith(models: nextModels, modelOverrides: nextOverrides),
+      old.copyWith(
+        models: nextModels,
+        modelOverrides: nextOverrides,
+        disabledModels: old.disabledModels.difference(deletedModelIds),
+      ),
     );
     for (final modelId in deletedModelIds) {
-      await clearSelectionsForModel(providerKey, modelId);
+      if (_providerConfigs[providerKey]?.models.contains(modelId) != true) {
+        await clearSelectionsForModel(providerKey, modelId);
+      }
     }
     return deletedCount;
   }
@@ -3891,7 +4387,7 @@ class SettingsProvider extends ChangeNotifier {
   /// Used when a provider is disabled or deleted.
   Future<void> clearSelectionsForProvider(String providerKey) async {
     final prefs = _preferences;
-    bool changed = false;
+    bool changed = await _clearCreationSelections(providerKey);
     if (_currentModelProvider == providerKey) {
       _currentModelProvider = null;
       _currentModelId = null;
@@ -3957,7 +4453,7 @@ class SettingsProvider extends ChangeNotifier {
     bool preserveModelPreferences = false,
   }) async {
     final prefs = _preferences;
-    bool changed = false;
+    bool changed = await _clearCreationSelections(providerKey, modelId);
     if (_currentModelProvider == providerKey && _currentModelId == modelId) {
       _currentModelProvider = null;
       _currentModelId = null;
@@ -4046,6 +4542,7 @@ class SettingsProvider extends ChangeNotifier {
 
     // Clear selections referencing this provider to avoid re-creating defaults
     final prefs = _preferences;
+    await _clearCreationSelections(key);
     if (_currentModelProvider == key) {
       _currentModelProvider = null;
       _currentModelId = null;
@@ -4174,6 +4671,69 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   // Title model and prompt
+  final _creationModelKeys = <CreationModelSlot, String>{};
+  String? creationModelKey(CreationModelSlot slot) => _creationModelKeys[slot];
+  ({String providerKey, String modelId})? creationModel(
+    CreationModelSlot slot,
+  ) {
+    final key = _creationModelKeys[slot];
+    if (key == null) return null;
+    final split = key.indexOf('::');
+    if (split <= 0 || split + 2 >= key.length) return null;
+    return (
+      providerKey: key.substring(0, split),
+      modelId: key.substring(split + 2),
+    );
+  }
+
+  Future<void> setCreationModel(
+    CreationModelSlot slot,
+    ({String providerKey, String modelId})? value,
+  ) async {
+    if (value == null) {
+      _creationModelKeys.remove(slot);
+      await _preferences.remove(slot.settingKey);
+    } else {
+      final key = '${value.providerKey}::${value.modelId}';
+      _creationModelKeys[slot] = key;
+      await _preferences.setString(slot.settingKey, key);
+    }
+    notifyListeners();
+  }
+
+  Future<bool> _clearCreationSelections(
+    String providerKey, [
+    String? modelId,
+  ]) async {
+    var changed = false;
+    for (final slot in CreationModelSlot.values) {
+      final selected = creationModel(slot);
+      if (selected?.providerKey == providerKey &&
+          (modelId == null || selected?.modelId == modelId)) {
+        _creationModelKeys.remove(slot);
+        await _preferences.remove(slot.settingKey);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  static const defaultPromptEnhancePrompt =
+      'Rewrite this prompt for an image or video generation model. Preserve the '
+      'user\'s intent, language, and any quoted text. Add useful visual details '
+      'without changing the subject. If reference images are included, use them '
+      'to clarify the description. Return only the rewritten prompt.\n\n{prompt}';
+
+  String _promptEnhancePrompt = defaultPromptEnhancePrompt;
+  String get promptEnhancePrompt => _promptEnhancePrompt;
+
+  Future<void> setPromptEnhancePrompt(String value) async {
+    final prompt = value.trim();
+    _promptEnhancePrompt = prompt.isEmpty ? defaultPromptEnhancePrompt : prompt;
+    await _preferences.setString(_promptEnhancePromptKey, _promptEnhancePrompt);
+    notifyListeners();
+  }
+
   String? _titleModelProvider;
   String? _titleModelId;
   bool _titleGenerationEnabled = true;
@@ -4265,6 +4825,132 @@ Please translate the <source_text> section:
   String get translatePrompt => _translatePrompt;
   String? _translateTargetLang;
   String? get translateTargetLang => _translateTargetLang;
+  int _translateTargetRevision = 0;
+
+  String? get _savedTranslateTargetLang {
+    final code = _preferences.getString(_translateTargetLangKey)?.trim();
+    return code == null || code.isEmpty ? null : code;
+  }
+
+  List<LanguageOption> _visibleTranslationLanguages = supportedLanguages;
+  List<LanguageOption> get visibleTranslationLanguages =>
+      _visibleTranslationLanguages;
+  List<LanguageOption> _customTranslationLanguages = const [];
+  List<LanguageOption> get customTranslationLanguages =>
+      _customTranslationLanguages;
+
+  static List<LanguageOption> _decodeCustomTranslationLanguages(Object? value) {
+    if (value is! String) return const [];
+    try {
+      final decoded = jsonDecode(value);
+      if (decoded is! Map<String, dynamic>) return const [];
+      return _normalizeCustomTranslationLanguages([
+        for (final entry in decoded.entries)
+          if (entry.value case {
+            'name': final String name,
+            'flag': final String flag,
+          })
+            LanguageOption.custom(name, flag: flag, code: entry.key)
+          else if (entry.value case final String flag)
+            // Preserve the saved code of entries created before names were editable.
+            LanguageOption.custom(
+              entry.key,
+              flag: flag,
+              code: 'custom:${entry.key.trim()}',
+            ),
+      ]);
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  static List<LanguageOption> _normalizeCustomTranslationLanguages(
+    Iterable<LanguageOption> options,
+  ) {
+    final usedNames = {
+      for (final language in supportedLanguages) ...[
+        language.displayName.toLowerCase(),
+        language.nativeName.toLowerCase(),
+      ],
+    };
+    final usedCodes = <String>{};
+    final languages = <LanguageOption>[];
+    for (final option in options) {
+      if (!option.isCustom) continue;
+      final language = LanguageOption.custom(
+        option.displayName,
+        flag: option.flag,
+        code: option.code,
+      );
+      final name = language.displayName.toLowerCase();
+      if (name.isEmpty ||
+          usedNames.contains(name) ||
+          !usedCodes.add(language.code)) {
+        continue;
+      }
+      usedNames.add(name);
+      languages.add(language);
+    }
+    return List.unmodifiable(languages);
+  }
+
+  static List<LanguageOption> _translationLanguagesForCodes(
+    Iterable<String> codes,
+    List<LanguageOption> customLanguages,
+  ) {
+    final byCode = {
+      for (final language in supportedLanguages) language.code: language,
+      for (final language in customLanguages) language.code: language,
+    };
+    return List.unmodifiable([
+      for (final code in codes.toSet())
+        if (byCode[code] case final language?) language,
+    ]);
+  }
+
+  static bool _isMissingCustomTranslationTarget(
+    String? code,
+    List<LanguageOption> customLanguages,
+  ) =>
+      (code?.startsWith('custom:') ?? false) &&
+      !customLanguages.any((language) => language.code == code);
+
+  Future<void> setTranslationLanguages({
+    required Iterable<String> visibleCodes,
+    required Iterable<LanguageOption> customLanguages,
+  }) async {
+    final custom = _normalizeCustomTranslationLanguages(customLanguages);
+    final languages = _translationLanguagesForCodes(visibleCodes, custom);
+    if (languages.isEmpty) return;
+    await loaded;
+    await _preferences.runExclusiveMutation(() async {
+      final savedTarget = _savedTranslateTargetLang;
+      final targetDeleted = _isMissingCustomTranslationTarget(
+        savedTarget,
+        custom,
+      );
+      await _preferences.setMany({
+        _translateCustomLanguagesKey: jsonEncode({
+          for (final language in custom)
+            language.code: {
+              'name': language.displayName,
+              'flag': language.flag,
+            },
+        }),
+        _translateVisibleLanguageCodesKey:
+            listEquals(languages, supportedLanguages)
+            ? const <String>[]
+            : [for (final language in languages) language.code],
+        if (targetDeleted) _translateTargetLangKey: '',
+      });
+      _customTranslationLanguages = custom;
+      _visibleTranslationLanguages = languages;
+      if (_isMissingCustomTranslationTarget(_translateTargetLang, custom)) {
+        _translateTargetLang = targetDeleted ? null : savedTarget;
+      }
+      notifyListeners();
+    });
+  }
 
   Future<void> setTranslateModel(String providerKey, String modelId) async {
     _translateModelProvider = providerKey;
@@ -4293,18 +4979,40 @@ Please translate the <source_text> section:
       setTranslatePrompt(defaultTranslatePrompt);
   Future<void> setTranslateTargetLang(String code) async {
     final trimmed = code.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty ||
+        _isMissingCustomTranslationTarget(
+          trimmed,
+          _customTranslationLanguages,
+        )) {
+      return;
+    }
     _translateTargetLang = trimmed;
+    final revision = ++_translateTargetRevision;
+    final write = _preferences.runExclusiveMutation(() async {
+      if (_isMissingCustomTranslationTarget(
+        trimmed,
+        _customTranslationLanguages,
+      )) {
+        if (revision == _translateTargetRevision) {
+          _translateTargetLang = _savedTranslateTargetLang;
+          notifyListeners();
+        }
+        return;
+      }
+      await _preferences.setString(_translateTargetLangKey, trimmed);
+    });
     notifyListeners();
-    final prefs = _preferences;
-    await prefs.setString(_translateTargetLangKey, trimmed);
+    await write;
   }
 
   Future<void> resetTranslateTargetLang() async {
     _translateTargetLang = null;
+    _translateTargetRevision++;
+    final write = _preferences.runExclusiveMutation(
+      () => _preferences.remove(_translateTargetLangKey),
+    );
     notifyListeners();
-    final prefs = _preferences;
-    await prefs.remove(_translateTargetLangKey);
+    await write;
   }
 
   // OCR model, prompt and toggle
@@ -5323,6 +6031,28 @@ Requirements:
     await prefs.setBool(_displayShowTokenStatsKey, v);
   }
 
+  TokenFooterPlacement _tokenFooterPlacement = TokenFooterPlacement.corner;
+  TokenFooterPlacement get tokenFooterPlacement => _tokenFooterPlacement;
+  Future<void> setTokenFooterPlacement(TokenFooterPlacement value) async {
+    if (_tokenFooterPlacement == value) return;
+    _tokenFooterPlacement = value;
+    notifyListeners();
+    await _preferences.setString(_tokenFooterPlacementKey, value.name);
+  }
+
+  Set<TokenFooterItem> _tokenFooterItems = const {TokenFooterItem.total};
+  Set<TokenFooterItem> get tokenFooterItems => _tokenFooterItems;
+  Future<void> toggleTokenFooterItem(TokenFooterItem item) async {
+    final items = {..._tokenFooterItems};
+    if (!items.add(item)) items.remove(item);
+    if (items.isEmpty) return;
+    _tokenFooterItems = Set.unmodifiable(items);
+    notifyListeners();
+    await _preferences.setStringList(_tokenFooterItemsKey, [
+      for (final item in items) item.name,
+    ]);
+  }
+
   // Display only: statistics always use the whole turn's usage.
   bool _showTotalTokens = false;
   bool get showTotalTokens => _showTotalTokens;
@@ -5331,6 +6061,22 @@ Requirements:
     _showTotalTokens = v;
     notifyListeners();
     await _preferences.setBool(_displayShowTotalTokensKey, v);
+  }
+
+  // Statistics: the currency costs are shown in, and its exchange rate.
+  UsageCurrency _usageCurrency = const UsageCurrency();
+  UsageCurrency get usageCurrency => _usageCurrency;
+  Future<void> setUsageCurrency(UsageCurrency value) async {
+    _usageCurrency = value;
+    UsageRecorder.instance.currency = value;
+    notifyListeners();
+    await _preferences.setString(_usageCurrencyKey, value.display);
+    final rate = value.cnyPerUsd;
+    if (rate == null) {
+      await _preferences.remove(_usageCnyPerUsdKey);
+    } else {
+      await _preferences.setDouble(_usageCnyPerUsdKey, rate);
+    }
   }
 
   // Display: show thinking-process cards in chat (default on)
@@ -5353,6 +6099,33 @@ Requirements:
     notifyListeners();
     final prefs = _preferences;
     await prefs.setBool(_displayShowToolCardsKey, v);
+  }
+
+  bool _inlineChatImages = false;
+  bool get inlineChatImages => _inlineChatImages;
+  Future<void> setInlineChatImages(bool value) async {
+    if (_inlineChatImages == value) return;
+    _inlineChatImages = value;
+    notifyListeners();
+    await _preferences.setBool(_inlineChatImagesKey, value);
+  }
+
+  bool _showChatImageInfo = true;
+  bool get showChatImageInfo => _showChatImageInfo;
+  Future<void> setShowChatImageInfo(bool value) async {
+    if (_showChatImageInfo == value) return;
+    _showChatImageInfo = value;
+    notifyListeners();
+    await _preferences.setBool(_showChatImageInfoKey, value);
+  }
+
+  bool _showChatImageLink = true;
+  bool get showChatImageLink => _showChatImageLink;
+  Future<void> setShowChatImageLink(bool value) async {
+    if (_showChatImageLink == value) return;
+    _showChatImageLink = value;
+    notifyListeners();
+    await _preferences.setBool(_showChatImageLinkKey, value);
   }
 
   // Display: files produced by tools at the bottom of assistant messages.
@@ -5605,6 +6378,20 @@ Requirements:
     await prefs.setInt(_displayLongPasteAsFileThresholdKey, next);
   }
 
+  int _textAttachmentLimitMiB = TextAttachmentLimit.defaultMiB;
+  int get textAttachmentLimitMiB => _textAttachmentLimitMiB;
+  int get textAttachmentLimitBytes =>
+      _textAttachmentLimitMiB * TextAttachmentLimit.bytesPerMiB;
+  Future<void> setTextAttachmentLimitMiB(int value) async {
+    if (!TextAttachmentLimit.isValidMiB(value) ||
+        value == _textAttachmentLimitMiB) {
+      return;
+    }
+    _textAttachmentLimitMiB = value;
+    notifyListeners();
+    await _preferences.setInt(_textAttachmentLimitMiBKey, value);
+  }
+
   // Desktop: send shortcut (Enter or Ctrl/Cmd+Enter)
   DesktopSendShortcut _desktopSendShortcut = DesktopSendShortcut.enter;
   DesktopSendShortcut get desktopSendShortcut => _desktopSendShortcut;
@@ -5824,6 +6611,15 @@ Requirements:
     await prefs.setBool(_displayEnableMathRenderingKey, v);
   }
 
+  ChatMathFont _chatMathFont = ChatMathFont.standard;
+  ChatMathFont get chatMathFont => _chatMathFont;
+  Future<void> setChatMathFont(ChatMathFont font) async {
+    if (_chatMathFont == font) return;
+    _chatMathFont = font;
+    notifyListeners();
+    await _preferences.setString(_chatMathFontKey, font.name);
+  }
+
   // Display: opt in to the previous inline code appearance.
   bool _useLegacyInlineCodeStyle = false;
   bool get useLegacyInlineCodeStyle => _useLegacyInlineCodeStyle;
@@ -5842,6 +6638,15 @@ Requirements:
     _useLegacyCodeBlockStyle = value;
     notifyListeners();
     await _preferences.setBool(_displayUseLegacyCodeBlockStyleKey, value);
+  }
+
+  bool _useLegacyDetailsBlockStyle = false;
+  bool get useLegacyDetailsBlockStyle => _useLegacyDetailsBlockStyle;
+  Future<void> setUseLegacyDetailsBlockStyle(bool value) async {
+    if (_useLegacyDetailsBlockStyle == value) return;
+    _useLegacyDetailsBlockStyle = value;
+    notifyListeners();
+    await _preferences.setBool(_displayUseLegacyDetailsBlockStyleKey, value);
   }
 
   // Display: render user messages with Markdown
@@ -6068,6 +6873,32 @@ Requirements:
     await prefs.setBool(_displayDesktopAutoSwitchTopicsKey, v);
   }
 
+  bool _desktopShowWindowPinButton = false;
+  bool get desktopShowWindowPinButton => _desktopShowWindowPinButton;
+  Future<void> setDesktopShowWindowPinButton(bool value) async {
+    if (_desktopShowWindowPinButton == value) return;
+    _desktopShowWindowPinButton = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(
+      BusinessKeyRegistry.desktopShowWindowPinButtonKey,
+      value,
+    );
+  }
+
+  bool _macosDockIconFollowsAppearance = false;
+  bool get macosDockIconFollowsAppearance => _macosDockIconFollowsAppearance;
+  Future<void> setMacosDockIconFollowsAppearance(bool value) async {
+    if (_macosDockIconFollowsAppearance == value) return;
+    _macosDockIconFollowsAppearance = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(
+      BusinessKeyRegistry.macosDockIconFollowsAppearanceKey,
+      value,
+    );
+  }
+
   bool _linuxHideTitleBar = false;
   bool get linuxHideTitleBar => _linuxHideTitleBar;
   Future<void> setLinuxHideTitleBar(bool value) async {
@@ -6194,6 +7025,65 @@ Requirements:
     await prefs.setBool(_displayKeepScreenOnDuringGenerationKey, v);
   }
 
+  // Display: open asynchronous / background tool execution
+  bool _backgroundExecutionEnabled = false;
+  bool get backgroundExecutionEnabled => _backgroundExecutionEnabled;
+  Future<void> setBackgroundExecutionEnabled(bool v) async {
+    if (_backgroundExecutionEnabled == v) return;
+    _backgroundExecutionEnabled = v;
+    notifyListeners();
+    final prefs = _preferences;
+    await prefs.setBool(_displayBackgroundExecutionKey, v);
+  }
+
+  // Display: run detached tools in the background when no parameter says otherwise
+  bool _defaultBackgroundExecution = false;
+  bool get defaultBackgroundExecution => _defaultBackgroundExecution;
+  Future<void> setDefaultBackgroundExecution(bool v) async {
+    if (_defaultBackgroundExecution == v) return;
+    _defaultBackgroundExecution = v;
+    notifyListeners();
+    final prefs = _preferences;
+    await prefs.setBool(_displayDefaultBackgroundExecutionKey, v);
+  }
+
+  // Display: keep images and tool results only for the last N turns
+  bool _contextSavingEnabled = false;
+  bool get contextSavingEnabled => _contextSavingEnabled;
+  Future<void> setContextSavingEnabled(bool v) async {
+    if (_contextSavingEnabled == v) return;
+    _contextSavingEnabled = v;
+    notifyListeners();
+    final prefs = _preferences;
+    await prefs.setBool(_displayContextSavingEnabledKey, v);
+  }
+
+  static int _clampContextSavingKeepTurns(int value) => value.clamp(1, 100);
+
+  static int _clampContextRecallMaxItems(int value) => value.clamp(1, 200);
+
+  int _contextSavingKeepTurns = 1;
+  int get contextSavingKeepTurns => _contextSavingKeepTurns;
+  Future<void> setContextSavingKeepTurns(int v) async {
+    final next = _clampContextSavingKeepTurns(v);
+    if (_contextSavingKeepTurns == next) return;
+    _contextSavingKeepTurns = next;
+    notifyListeners();
+    final prefs = _preferences;
+    await prefs.setInt(_displayContextSavingKeepTurnsKey, next);
+  }
+
+  int _contextRecallMaxItems = 20;
+  int get contextRecallMaxItems => _contextRecallMaxItems;
+  Future<void> setContextRecallMaxItems(int v) async {
+    final next = _clampContextRecallMaxItems(v);
+    if (_contextRecallMaxItems == next) return;
+    _contextRecallMaxItems = next;
+    notifyListeners();
+    final prefs = _preferences;
+    await prefs.setInt(_displayContextRecallMaxItemsKey, next);
+  }
+
   // Display: haptics on drawer open/close
   bool _hapticsOnDrawer = true;
   bool get hapticsOnDrawer => _hapticsOnDrawer;
@@ -6251,18 +7141,110 @@ Requirements:
     await prefs.setBool(_displayHapticsOnCardTapKey, v);
   }
 
-  // Display: show app updates notification
-  bool _showAppUpdates = true;
-  bool get showAppUpdates => _showAppUpdates;
-  Future<void> setShowAppUpdates(bool v) async {
-    if (_showAppUpdates == v) return;
-    _showAppUpdates = v;
+  // Check for a software update once at startup.
+  bool _autoCheckAppUpdates = true;
+  bool get autoCheckAppUpdates => _autoCheckAppUpdates;
+  Future<void> setAutoCheckAppUpdates(bool v) async {
+    if (_autoCheckAppUpdates == v) return;
+    _autoCheckAppUpdates = v;
     notifyListeners();
     final prefs = _preferences;
-    await prefs.setBool(_displayShowAppUpdatesKey, v);
+    await prefs.setBool(_autoCheckAppUpdatesKey, v);
   }
 
-  // Display: keep sidebar open when selecting assistant (mobile)
+  // Sidebar layout and entry preferences.
+  SidebarLayout _mobileSidebarLayout = SidebarPreset.current.layout;
+  SidebarLayout get mobileSidebarLayout => _mobileSidebarLayout;
+  Future<void> setMobileSidebarLayout(SidebarLayout layout) async {
+    if (layout.style == _mobileSidebarLayout.style &&
+        listEquals(layout.order, _mobileSidebarLayout.order)) {
+      return;
+    }
+    _mobileSidebarLayout = layout;
+    notifyListeners();
+    await _preferences.setMany({
+      BusinessKeyRegistry.mobileSidebarStyleKey: layout.style.name,
+      BusinessKeyRegistry.mobileSidebarBlockOrderKey: [
+        for (final block in layout.order) block.id,
+      ],
+    });
+  }
+
+  bool _centerMobileSidebarSearch = false;
+  bool get centerMobileSidebarSearch => _centerMobileSidebarSearch;
+  Future<void> setCenterMobileSidebarSearch(bool value) async {
+    if (value == _centerMobileSidebarSearch) return;
+    _centerMobileSidebarSearch = value;
+    notifyListeners();
+    await _preferences.setBool(
+      BusinessKeyRegistry.mobileSidebarCenterSearchKey,
+      value,
+    );
+  }
+
+  Map<SidebarEntry, SidebarVisibility> _mobileSidebarEntries =
+      defaultMobileSidebarEntries;
+  Map<SidebarEntry, SidebarVisibility> get mobileSidebarEntries =>
+      _mobileSidebarEntries;
+  Future<void> setMobileSidebarEntries(
+    Map<SidebarEntry, SidebarVisibility> entries,
+  ) async {
+    _mobileSidebarEntries = Map.unmodifiable(entries);
+    notifyListeners();
+    await _preferences.setString(
+      BusinessKeyRegistry.mobileSidebarEntriesKey,
+      encodeSidebarEntries(entries),
+    );
+  }
+
+  Map<SidebarEntry, SidebarVisibility> _desktopRailEntries =
+      defaultDesktopSidebarEntries;
+  Map<SidebarEntry, SidebarVisibility> get desktopRailEntries =>
+      _desktopRailEntries;
+  Future<void> setDesktopRailEntries(
+    Map<SidebarEntry, SidebarVisibility> entries,
+  ) async {
+    _desktopRailEntries = Map.unmodifiable(entries);
+    notifyListeners();
+    await _preferences.setString(
+      BusinessKeyRegistry.desktopRailEntriesKey,
+      encodeSidebarEntries(entries),
+    );
+  }
+
+  bool _mediaEntrySeen = false;
+  bool get mediaEntrySeen => _mediaEntrySeen;
+  Future<void> markMediaEntrySeen() async {
+    if (_mediaEntrySeen) return;
+    _mediaEntrySeen = true;
+    notifyListeners();
+    await _preferences.setBool(BusinessKeyRegistry.mediaEntrySeenKey, true);
+  }
+
+  bool _showSidebarCustomizeInMore = true;
+  bool get showSidebarCustomizeInMore => _showSidebarCustomizeInMore;
+  Future<void> setShowSidebarCustomizeInMore(bool value) async {
+    if (value == _showSidebarCustomizeInMore) return;
+    _showSidebarCustomizeInMore = value;
+    notifyListeners();
+    await _preferences.setBool(
+      BusinessKeyRegistry.mobileSidebarShowCustomizeKey,
+      value,
+    );
+  }
+
+  bool _hideSidebarSingleAssistant = false;
+  bool get hideSidebarSingleAssistant => _hideSidebarSingleAssistant;
+  Future<void> setHideSidebarSingleAssistant(bool value) async {
+    if (value == _hideSidebarSingleAssistant) return;
+    _hideSidebarSingleAssistant = value;
+    notifyListeners();
+    await _preferences.setBool(
+      BusinessKeyRegistry.mobileSidebarHideSingleAssistantKey,
+      value,
+    );
+  }
+
   bool _keepSidebarOpenOnAssistantTap = false;
   bool get keepSidebarOpenOnAssistantTap => _keepSidebarOpenOnAssistantTap;
   Future<void> setKeepSidebarOpenOnAssistantTap(bool v) async {
@@ -6537,9 +7519,13 @@ Requirements:
     copy._ttsTextSelectionMode = _ttsTextSelectionMode;
     copy._asrServices = _asrServices;
     copy._selectedAsrServiceId = _selectedAsrServiceId;
+    copy._imageGenProviders = _imageGenProviders;
     copy._imageGenServices = _imageGenServices;
     copy._imageGenConfirm = _imageGenConfirm;
     copy._toolAvailabilityProbe = _toolAvailabilityProbe;
+    copy._devSearch = _devSearch;
+    copy._devSearchSelected = _devSearchSelected;
+    copy._customTestTools = _customTestTools;
     // Copy other fields
     copy._backupEncryptionEnabled = _backupEncryptionEnabled;
     copy._backupEncryptionPassword = _backupEncryptionPassword;
@@ -6556,6 +7542,8 @@ Requirements:
     copy._currentModelProvider = _currentModelProvider;
     copy._currentModelId = _currentModelId;
     copy._perChatModelEnabled = _perChatModelEnabled;
+    copy._creationModelKeys.addAll(_creationModelKeys);
+    copy._promptEnhancePrompt = _promptEnhancePrompt;
     copy._titleModelProvider = _titleModelProvider;
     copy._titleModelId = _titleModelId;
     copy._titleGenerationEnabled = _titleGenerationEnabled;
@@ -6581,6 +7569,8 @@ Requirements:
     copy._translateModelId = _translateModelId;
     copy._translatePrompt = _translatePrompt;
     copy._translateTargetLang = _translateTargetLang;
+    copy._visibleTranslationLanguages = _visibleTranslationLanguages;
+    copy._customTranslationLanguages = _customTranslationLanguages;
     copy._ocrModelProvider = _ocrModelProvider;
     copy._ocrModelId = _ocrModelId;
     copy._ocrPrompt = _ocrPrompt;
@@ -6627,14 +7617,20 @@ Requirements:
     copy._showModelNameTimestamp = _showModelNameTimestamp;
     copy._showTokenStats = _showTokenStats;
     copy._showTotalTokens = _showTotalTokens;
+    copy._tokenFooterPlacement = _tokenFooterPlacement;
+    copy._tokenFooterItems = _tokenFooterItems;
     copy._showUserNameTimestamp = _showUserNameTimestamp;
     copy._showUserMessageActions = _showUserMessageActions;
     copy._showUserName = _showUserName;
     copy._showUserTimestamp = _showUserTimestamp;
     copy._showModelName = _showModelName;
     copy._showModelTimestamp = _showModelTimestamp;
+    copy._usageCurrency = _usageCurrency;
     copy._showThinkingCards = _showThinkingCards;
     copy._showToolCards = _showToolCards;
+    copy._inlineChatImages = _inlineChatImages;
+    copy._showChatImageInfo = _showChatImageInfo;
+    copy._showChatImageLink = _showChatImageLink;
     copy._showProducedFiles = _showProducedFiles;
     copy._showReasoningLevelBadge = _showReasoningLevelBadge;
     copy._iosNativeSelectionMenuEnabled = _iosNativeSelectionMenuEnabled;
@@ -6655,13 +7651,25 @@ Requirements:
     copy._showProviderInChatMessage = _showProviderInChatMessage;
     copy._hapticsOnGenerate = _hapticsOnGenerate;
     copy._keepScreenOnDuringGeneration = _keepScreenOnDuringGeneration;
+    copy._contextSavingEnabled = _contextSavingEnabled;
+    copy._contextSavingKeepTurns = _contextSavingKeepTurns;
+    copy._contextRecallMaxItems = _contextRecallMaxItems;
+    copy._backgroundExecutionEnabled = _backgroundExecutionEnabled;
+    copy._defaultBackgroundExecution = _defaultBackgroundExecution;
     copy._hapticsOnDrawer = _hapticsOnDrawer;
     copy._hapticsGlobalEnabled = _hapticsGlobalEnabled;
     copy._hapticsIosSwitch = _hapticsIosSwitch;
     copy._hapticsOnListItemTap = _hapticsOnListItemTap;
     copy._hapticsOnCardTap = _hapticsOnCardTap;
-    copy._showAppUpdates = _showAppUpdates;
+    copy._autoCheckAppUpdates = _autoCheckAppUpdates;
     copy._keepSidebarOpenOnAssistantTap = _keepSidebarOpenOnAssistantTap;
+    copy._mobileSidebarLayout = _mobileSidebarLayout;
+    copy._centerMobileSidebarSearch = _centerMobileSidebarSearch;
+    copy._mobileSidebarEntries = _mobileSidebarEntries;
+    copy._desktopRailEntries = _desktopRailEntries;
+    copy._mediaEntrySeen = _mediaEntrySeen;
+    copy._showSidebarCustomizeInMore = _showSidebarCustomizeInMore;
+    copy._hideSidebarSingleAssistant = _hideSidebarSingleAssistant;
     copy._keepSidebarOpenOnTopicTap = _keepSidebarOpenOnTopicTap;
     copy._keepAssistantListExpandedOnSidebarClose =
         _keepAssistantListExpandedOnSidebarClose;
@@ -6679,6 +7687,7 @@ Requirements:
     copy._newChatAfterDelete = _newChatAfterDelete;
     copy._longPasteAsFile = _longPasteAsFile;
     copy._longPasteAsFileThreshold = _longPasteAsFileThreshold;
+    copy._textAttachmentLimitMiB = _textAttachmentLimitMiB;
     copy._mobileBackground = _mobileBackground;
     copy._desktopSendShortcut = _desktopSendShortcut;
     copy._desktopMessageNavButtonsMode = _desktopMessageNavButtonsMode;
@@ -6686,8 +7695,10 @@ Requirements:
     copy._autoScrollEnabled = _autoScrollEnabled;
     copy._enableDollarLatex = _enableDollarLatex;
     copy._enableMathRendering = _enableMathRendering;
+    copy._chatMathFont = _chatMathFont;
     copy._useLegacyInlineCodeStyle = _useLegacyInlineCodeStyle;
     copy._useLegacyCodeBlockStyle = _useLegacyCodeBlockStyle;
+    copy._useLegacyDetailsBlockStyle = _useLegacyDetailsBlockStyle;
     copy._enableUserMarkdown = _enableUserMarkdown;
     copy._enableReasoningMarkdown = _enableReasoningMarkdown;
     copy._enableAssistantMarkdown = _enableAssistantMarkdown;
@@ -6699,6 +7710,8 @@ Requirements:
     copy._collapseLongUserMessageChars = _collapseLongUserMessageChars;
     copy._desktopAutoSwitchTopics = _desktopAutoSwitchTopics;
     copy._linuxHideTitleBar = _linuxHideTitleBar;
+    copy._macosDockIconFollowsAppearance = _macosDockIconFollowsAppearance;
+    copy._desktopShowWindowPinButton = _desktopShowWindowPinButton;
     copy._desktopAutostartEnabled = _desktopAutostartEnabled;
     copy._desktopAutostartSupported = _desktopAutostartSupported;
     copy._desktopAutostartHidden = _desktopAutostartHidden;
@@ -6952,6 +7965,22 @@ class ProviderConfig {
   final DateTime? oauthModelsSyncedAt;
   final String? oauthModelsClientVersion;
   bool get isOAuth => oauthProvider != null;
+  ProviderKind get kind => classify(id, explicitType: providerType);
+  bool get isFal => id == 'fal' || usesOfficialFalQueue;
+
+  // Shared configurations receive a new provider ID when imported.
+  late final bool usesOfficialFalQueue =
+      !isOAuth &&
+      (providerType == null || providerType == ProviderKind.openai) &&
+      _isOfficialFalOrigin(baseUrl);
+
+  static bool _isOfficialFalOrigin(String baseUrl) {
+    final base = Uri.tryParse(baseUrl);
+    return base?.scheme == 'https' &&
+        base?.host == 'queue.fal.run' &&
+        base?.port == 443;
+  }
+
   final String baseUrl;
   final bool autoVersionDisabled;
   final ProviderKind?
@@ -6959,6 +7988,11 @@ class ProviderConfig {
   final String? chatPath; // openai only
   final bool? useResponseApi; // openai only
   final bool promptCacheKeyEnabled; // openai only
+  // Statistics: what this provider bills against the model's list price, and
+  // what one unit of its credit cost, in the currency it was paid in.
+  final double priceRate;
+  final double? topUpRate;
+  final String? topUpCurrency;
   final bool? vertexAI; // google only
   final String? location; // google vertex ai only
   final String? projectId; // google vertex ai only
@@ -7039,6 +8073,10 @@ class ProviderConfig {
   // Nova: extra base URLs (chat endpoints chosen by latency, image endpoints).
   final List<ProviderEndpoint> extraEndpoints;
 
+  /// Nova: the image request shape an image service asked for
+  /// (`openai` / `openRouter`); null keeps the address-based judgement.
+  final String? imageProtocol;
+
   /// Whether this config points at DeepSeek, by endpoint host or by the user's
   /// own naming of the provider.
   static bool isDeepSeekConfig(ProviderConfig? config) {
@@ -7095,6 +8133,9 @@ class ProviderConfig {
     this.chatPath,
     this.useResponseApi,
     this.promptCacheKeyEnabled = false,
+    this.priceRate = 1,
+    this.topUpRate,
+    this.topUpCurrency,
     this.vertexAI,
     this.location,
     this.projectId,
@@ -7129,6 +8170,7 @@ class ProviderConfig {
     this.claudePromptCachingEnabled = false,
     this.claudePromptCachingTtl = claudePromptCachingTtl5m,
     this.extraEndpoints = const <ProviderEndpoint>[],
+    this.imageProtocol,
   });
 
   // Sentinel for copyWith nullability control (allow explicit null set)
@@ -7159,6 +8201,9 @@ class ProviderConfig {
     String? chatPath,
     bool? useResponseApi,
     bool? promptCacheKeyEnabled,
+    double? priceRate,
+    Object? topUpRate = _sentinel,
+    Object? topUpCurrency = _sentinel,
     bool? vertexAI,
     String? location,
     String? projectId,
@@ -7193,6 +8238,7 @@ class ProviderConfig {
     bool? claudePromptCachingEnabled,
     String? claudePromptCachingTtl,
     List<ProviderEndpoint>? extraEndpoints,
+    Object? imageProtocol = _sentinel,
   }) => ProviderConfig(
     id: id ?? this.id,
     enabled: enabled ?? this.enabled,
@@ -7212,6 +8258,13 @@ class ProviderConfig {
     chatPath: chatPath ?? this.chatPath,
     useResponseApi: useResponseApi ?? this.useResponseApi,
     promptCacheKeyEnabled: promptCacheKeyEnabled ?? this.promptCacheKeyEnabled,
+    priceRate: priceRate ?? this.priceRate,
+    topUpRate: identical(topUpRate, _sentinel)
+        ? this.topUpRate
+        : topUpRate as double?,
+    topUpCurrency: identical(topUpCurrency, _sentinel)
+        ? this.topUpCurrency
+        : topUpCurrency as String?,
     vertexAI: vertexAI ?? this.vertexAI,
     location: location ?? this.location,
     projectId: projectId ?? this.projectId,
@@ -7257,6 +8310,9 @@ class ProviderConfig {
     claudePromptCachingTtl:
         claudePromptCachingTtl ?? this.claudePromptCachingTtl,
     extraEndpoints: extraEndpoints ?? this.extraEndpoints,
+    imageProtocol: identical(imageProtocol, _sentinel)
+        ? this.imageProtocol
+        : imageProtocol as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -7277,6 +8333,9 @@ class ProviderConfig {
     'chatPath': chatPath,
     'useResponseApi': useResponseApi,
     'promptCacheKeyEnabled': promptCacheKeyEnabled,
+    if (priceRate != 1) 'priceRate': priceRate,
+    if (topUpRate != null) 'topUpRate': topUpRate,
+    if (topUpCurrency != null) 'topUpCurrency': topUpCurrency,
     'vertexAI': vertexAI,
     'location': location,
     'projectId': projectId,
@@ -7316,6 +8375,7 @@ class ProviderConfig {
     ),
     if (extraEndpoints.isNotEmpty)
       'extraEndpoints': [for (final e in extraEndpoints) e.toJson()],
+    if (imageProtocol != null) 'imageProtocol': imageProtocol,
   };
 
   factory ProviderConfig.fromJson(Map<String, dynamic> json) => ProviderConfig(
@@ -7346,6 +8406,9 @@ class ProviderConfig {
     chatPath: json['chatPath'] as String?,
     useResponseApi: json['useResponseApi'] as bool?,
     promptCacheKeyEnabled: json['promptCacheKeyEnabled'] as bool? ?? false,
+    priceRate: (json['priceRate'] as num?)?.toDouble() ?? 1,
+    topUpRate: (json['topUpRate'] as num?)?.toDouble(),
+    topUpCurrency: json['topUpCurrency'] as String?,
     vertexAI: json['vertexAI'] as bool?,
     location: json['location'] as String?,
     projectId: json['projectId'] as String?,
@@ -7410,6 +8473,7 @@ class ProviderConfig {
       json['claudePromptCachingTtl'] as String?,
     ),
     extraEndpoints: ProviderEndpoint.listFromJson(json['extraEndpoints']),
+    imageProtocol: json['imageProtocol'] as String?,
   );
 
   static List<Map<String, String>> _customRequestRowsFromJson(
@@ -7447,6 +8511,12 @@ class ProviderConfig {
 
   static String _defaultBase(String key) {
     final k = key.toLowerCase();
+    if (k == 'fal') return 'https://queue.fal.run';
+    if (k == 'modelscope') return 'https://api-inference.modelscope.cn/v1';
+    if (k == 'byteplus') {
+      return 'https://ark.ap-southeast.bytepluses.com/api/v3';
+    }
+    if (k == 'replicate') return 'https://api.replicate.com/v1';
     if (k.contains('tensdaq')) return 'https://tensdaq-api.x-aio.com/v1';
     if (k.contains('kelivoin')) return 'https://api.psycheas.top/v1';
     if (k.contains('openrouter')) return 'https://openrouter.ai/api/v1';
@@ -7454,6 +8524,9 @@ class ProviderConfig {
     if (k.contains('aihubmix')) return 'https://aihubmix.com/v1';
     if (k.contains('sta1n')) return 'https://sta1n.ai/v1';
     if (k.contains('10dian')) return 'https://api.10dianai.com/v1';
+    if (k == 'sean ai') return 'https://speed.toter.me/v1';
+    if (k == 'mumu api') return 'https://api.mutoken.top/v1';
+    if (k == '芯云') return 'https://xinyuntoken.com/v1';
     if (k.contains('随想')) return 'https://sui-xiang.com/v1';
     if (k.contains('marucode') || k.contains('muteki')) {
       return 'https://api.muteki.site/v1';
@@ -7469,8 +8542,8 @@ class ProviderConfig {
       return 'https://api.moonshot.cn/v1';
     }
     if (k.contains('silicon')) return 'https://api.siliconflow.cn/v1';
-    if (k.contains('grok') || k.contains('x.ai') || k.contains('xai')) {
-      return 'https://api.x.ai/v1';
+    if (k == 'grok' || k == 'x.ai' || k == 'xai') {
+      return OAuthProvider.grok.baseUrl;
     }
     if (k.contains('deepseek')) return 'https://api.deepseek.com/v1';
     if (RegExp(r'zhipu|智谱|glm').hasMatch(k)) {
@@ -7494,6 +8567,7 @@ class ProviderConfig {
       if (s.contains('silicon')) return true;
       if (s.contains('openrouter')) return true;
       if (s.contains('kelivoin')) return true;
+      if (s == 'sean ai') return true;
       return false; // others disabled by default
     }
 
@@ -7619,8 +8693,33 @@ class ProviderConfig {
           providerType: ProviderKind.openai,
           chatPath: '/chat/completions',
           useResponseApi: lowerKey == 'marucode',
-          models: const [],
-          modelOverrides: const {},
+          models: switch (lowerKey) {
+            'sean ai' => const [
+              'deepseek-v4.1-flash',
+              'deepseek-v4-pro',
+              'gemini-3.1-pro',
+              '入梦 Flash',
+            ],
+            'fal' => falModels.keys.toList(),
+            'modelscope' => modelScopeCreationModels,
+            'replicate' => [
+              for (final model in ReplicateMediaModel.values) model.id,
+            ],
+            _ => const [],
+          },
+          autoVersionDisabled: lowerKey == 'fal',
+          avatarType: lowerKey == 'fal' ? 'icon' : null,
+          avatarValue: lowerKey == 'fal' ? 'assets/icons/fal-color.svg' : null,
+          modelOverrides: lowerKey == 'sean ai'
+              ? const {
+                  '入梦 Flash': {
+                    'type': 'chat',
+                    'input': ['text', 'image'],
+                    'output': ['text'],
+                    'abilities': ['tool', 'reasoning'],
+                  },
+                }
+              : const {},
           proxyEnabled: false,
           proxyHost: '',
           proxyPort: '8080',

@@ -195,13 +195,21 @@ extension ChatContextOperations on ChatService {
       return operations;
     }
     final revision = contextRevision(id);
-    final operations = await _repo.readContextOperations(id);
-    final boundary = await _repo.contextBoundaryIndex(id, operations);
+    final result = await _timelineRepository.readTimelineContext(
+      id,
+      refresh: refresh,
+    );
+    if (getConversation(id) == null) return [];
+    final operations = result.operations;
     if (revision != contextRevision(id)) {
       return loadContextOperations(id, refresh: true);
     }
     _contextOperations[id] = operations;
-    _contextStartIndices[id] = boundary;
+    _contextStartIndices[id] = result.boundary;
+    if (result.pendingConversion) {
+      _contextStateVersions.remove(id);
+      return operations;
+    }
     _contextStateVersions[id] = contextRevision(id);
     final conversation = _conversationsCache[id];
     if (conversation != null) conversation.truncateIndex = -1;
@@ -287,10 +295,32 @@ extension ChatContextOperations on ChatService {
     required int limit,
     String? throughRevisionId,
     bool includeFollowingAssistant = false,
+    String? windowStartGroupId,
   }) async {
     if (!_initialized || limit <= 0) return [];
-    if (!_temporaryConversationIds.contains(conversationId) &&
-        !_draftConversations.containsKey(conversationId)) {
+    final persisted =
+        !_temporaryConversationIds.contains(conversationId) &&
+        !_draftConversations.containsKey(conversationId);
+    if (windowStartGroupId != null && throughRevisionId == null) {
+      if (persisted) {
+        await loadContextOperations(conversationId);
+        final windowed = await _repo.getWindowedContextMessages(
+          conversationId,
+          startGroupId: windowStartGroupId,
+          limit: limit,
+        );
+        await _cacheMessageArtifacts(
+          windowed
+              .where(
+                (m) =>
+                    !ContextOperation.isSummary(m) && !isCarriedMessageId(m.id),
+              )
+              .toList(),
+        );
+        return windowed;
+      }
+    }
+    if (persisted) {
       await loadContextOperations(conversationId);
       final messages = await _repo.getEffectiveContextMessages(
         conversationId,
@@ -313,6 +343,16 @@ extension ChatContextOperations on ChatService {
       conversationId,
       limit: 0x7fffffff,
     );
+    // A rolling window scopes a temporary conversation to the same anchor a
+    // persisted one uses. A missing anchor keeps the whole in-memory history.
+    final scoped = windowStartGroupId == null
+        ? raw
+        : () {
+            final index = raw.indexWhere(
+              (m) => ContextHistory.group(m) == windowStartGroupId,
+            );
+            return index < 0 ? raw : raw.sublist(index);
+          }();
     String? throughGroup;
     String? endGroup;
     if (throughRevisionId != null) {
@@ -322,19 +362,19 @@ extension ChatContextOperations on ChatService {
       if (target == null) return [];
       throughGroup = ContextHistory.group(target);
       endGroup = throughGroup;
-      final index = raw.indexWhere(
+      final index = scoped.indexWhere(
         (m) => ContextHistory.group(m) == throughGroup,
       );
       if (includeFollowingAssistant &&
           target.role == 'user' &&
           index >= 0 &&
-          index + 1 < raw.length &&
-          raw[index + 1].role == 'assistant') {
-        endGroup = ContextHistory.group(raw[index + 1]);
+          index + 1 < scoped.length &&
+          scoped[index + 1].role == 'assistant') {
+        endGroup = ContextHistory.group(scoped[index + 1]);
       }
     }
     return ContextHistory.resolve(
-      raw,
+      scoped,
       operations,
       limit: limit,
       throughGroupId: throughGroup,

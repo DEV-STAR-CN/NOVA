@@ -149,7 +149,7 @@ void main() {
     final l10n = AppLocalizations.of(
       tester.element(find.byType(ContextManagementSheet)),
     )!;
-    await tester.tap(find.text(l10n.imageContextTitle));
+    await tester.tap(find.text(l10n.recallContextTitle));
     await tester.tap(find.text(l10n.compressContext));
     await tester.tap(find.text(l10n.bottomToolsSheetClearContext));
     expect(imagesOpened, 1);

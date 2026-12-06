@@ -270,7 +270,7 @@ void main() {
             'chat_search',
             'shell',
             'edit_file',
-            'view_image',
+            'context_recall',
           ]),
         );
         expect(system, contains('/skills/proofread/SKILL.md'));

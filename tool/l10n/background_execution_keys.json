@@ -1,0 +1,38 @@
+{
+  "settingsBackgroundExecution": {
+    "en": "Background execution",
+    "zh": "后台执行",
+    "zh_Hans": "后台执行",
+    "zh_Hant": "後台執行"
+  },
+  "settingsBackgroundExecutionDesc": {
+    "en": "Let tools run in the background without blocking the conversation. The model controls each call with the wake-up / Foreground-Execution parameters.",
+    "zh": "允许工具在后台执行而不阻塞当前会话；模型可用 wake-up / Foreground-Execution 参数逐次控制。",
+    "zh_Hans": "允许工具在后台执行而不阻塞当前会话；模型可用 wake-up / Foreground-Execution 参数逐次控制。",
+    "zh_Hant": "允許工具在後台執行而不阻塞目前會話；模型可用 wake-up / Foreground-Execution 參數逐次控制。"
+  },
+  "settingsDefaultBackgroundExecution": {
+    "en": "Default to background execution",
+    "zh": "默认后台执行",
+    "zh_Hans": "默认后台执行",
+    "zh_Hant": "預設後台執行"
+  },
+  "settingsDefaultBackgroundExecutionDesc": {
+    "en": "Without parameters, tools run in the background and do not wake the assistant. When off, they run in the foreground and the assistant continues afterwards.",
+    "zh": "未指定参数时默认后台执行且不唤醒助手；关闭时默认前台执行并在完成后继续回复。",
+    "zh_Hans": "未指定参数时默认后台执行且不唤醒助手；关闭时默认前台执行并在完成后继续回复。",
+    "zh_Hant": "未指定參數時預設後台執行且不喚醒助手；關閉時預設前台執行並在完成後繼續回覆。"
+  },
+  "backgroundTaskNoticeCompleted": {
+    "en": "Background task complete",
+    "zh": "后台任务完成",
+    "zh_Hans": "后台任务完成",
+    "zh_Hant": "後台任務完成"
+  },
+  "backgroundTaskNoticeFailed": {
+    "en": "Background task failed",
+    "zh": "后台任务失败",
+    "zh_Hans": "后台任务失败",
+    "zh_Hant": "後台任務失敗"
+  }
+}

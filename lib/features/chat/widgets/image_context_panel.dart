@@ -8,8 +8,11 @@ import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../../core/models/image_context.dart';
+import '../../../core/models/context_recall_store.dart';
+import '../../../core/models/quote_ref.dart';
 import '../../../core/services/api/request_image_context.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/context/context_recall.dart';
 import '../../../desktop/widgets/desktop_form_dialog.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
@@ -19,21 +22,29 @@ import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/ios_text_button.dart';
 import '../../../shared/widgets/section_card.dart';
+import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/app_semantic_colors.dart';
 import '../../../utils/platform_utils.dart';
+import '../controllers/quote_editing_controller.dart' show QuoteInsertion;
 import '../../home/services/context_usage_service.dart';
 import '../../workspace/widgets/files/file_browser_ops.dart';
 import '../../workspace/widgets/files/workspace_file_thumbnail.dart';
+import 'package:uuid/uuid.dart';
+
+/// Inserts a recall reference into the composer; the result reports whether the
+/// quote was added, already present, or rejected by the quote limit.
+typedef QuickRefInsert = Future<QuoteInsertion> Function(QuoteRef quote);
 
 Future<void> showImageContextPanel(
   BuildContext context,
   String conversationId, {
   ValueChanged<String>? onAttach,
+  QuickRefInsert? onQuickRef,
 }) async {
   final chat = context.read<ChatService>();
   final usage = context.read<ContextUsageService>();
-  final title = AppLocalizations.of(context)!.imageContextTitle;
+  final title = AppLocalizations.of(context)!.recallContextTitle;
   // Desktop windows can be narrower than the tablet breakpoint. Width controls
   // density, not whether a desktop app opens a mobile bottom sheet.
   final desktop =
@@ -43,6 +54,7 @@ Future<void> showImageContextPanel(
     chat: chat,
     usage: usage,
     onAttach: onAttach,
+    onQuickRef: onQuickRef,
     scrollController: scroll,
   );
   if (desktop) {
@@ -89,20 +101,28 @@ class ImageContextPanel extends StatefulWidget {
     required this.chat,
     required this.usage,
     this.onAttach,
+    this.onQuickRef,
     this.scrollController,
   });
   final String conversationId;
   final ChatService chat;
   final ContextUsageService usage;
   final ValueChanged<String>? onAttach;
+  final QuickRefInsert? onQuickRef;
   final ScrollController? scrollController;
   @override
   State<ImageContextPanel> createState() => _ImageContextPanelState();
 }
 
 class _ImageContextPanelState extends State<ImageContextPanel> {
+  /// The panel never truncates its lists; this only bounds very long chats.
+  static const int _maxListedToolResults = 200;
+
   RequestImageContext? _request;
   List<ImageContextPreviewItem> _items = [];
+  List<ContextToolResult> _toolResults = [];
+  ContextRecallStore _recallStore = const ContextRecallStore();
+  bool _savingEnabled = false;
   String? _error;
   bool _busy = true;
 
@@ -118,10 +138,18 @@ class _ImageContextPanelState extends State<ImageContextPanel> {
         widget.conversationId,
       );
       final items = await request?.preview() ?? [];
+      final recall = await widget.usage.recallToolResults(
+        widget.conversationId,
+      );
       if (!mounted) return;
       setState(() {
         _request = request;
         _items = items;
+        _toolResults = recall.toolResults
+            .take(_maxListedToolResults)
+            .toList(growable: false);
+        _recallStore = recall.store;
+        _savingEnabled = recall.savingEnabled;
         _error = null;
         _busy = false;
       });
@@ -191,6 +219,60 @@ class _ImageContextPanelState extends State<ImageContextPanel> {
     }
   }
 
+  /// Pins or unpins one tool result in the conversation's recall store.
+  Future<void> _toggleToolPin(ContextToolResult result, bool pinned) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.chat.updateContextRecallStore(
+        widget.conversationId,
+        (store) => store.pinToolResult(result.id, pinned),
+      );
+      if (mounted) await _load();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = AppLocalizations.of(context)!.imageContextUpdateFailed;
+        _busy = false;
+      });
+    }
+  }
+
+  /// Quotes one recallable item into the composer: the reference keeps its
+  /// message exempt from omission, then the panel closes like re-attach does.
+  Future<void> _quickRef({
+    required String messageId,
+    required String label,
+    required DateTime createdAt,
+  }) async {
+    final insert = widget.onQuickRef;
+    if (insert == null) return;
+    final result = await insert(
+      QuoteRef(
+        id: const Uuid().v4(),
+        messageId: messageId,
+        start: 0,
+        end: 0,
+        text: label,
+        model: null,
+        createdAt: createdAt,
+        hasSourceRange: false,
+      ),
+    );
+    if (!mounted) return;
+    if (result == QuoteInsertion.limit) {
+      showAppSnackBar(
+        context,
+        message: AppLocalizations.of(context)!.quickRefLimitReached,
+        type: NotificationType.warning,
+      );
+      return;
+    }
+    Navigator.pop(context);
+  }
+
   Widget _settingCard({
     required String label,
     required String description,
@@ -242,6 +324,7 @@ class _ImageContextPanelState extends State<ImageContextPanel> {
     final cs = Theme.of(context).colorScheme;
     final settings = _request?.settings;
     final included = _items.where((item) => item.included).length;
+    final hasItems = _items.isNotEmpty || _toolResults.isNotEmpty;
     return LayoutBuilder(
       builder: (context, constraints) {
         final inset = constraints.maxWidth >= 520 ? 24.0 : 16.0;
@@ -255,7 +338,7 @@ class _ImageContextPanelState extends State<ImageContextPanel> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      l10n.imageContextDescription,
+                      l10n.recallContextDesc,
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.5,
@@ -346,7 +429,7 @@ class _ImageContextPanelState extends State<ImageContextPanel> {
                   child: Center(child: CupertinoActivityIndicator()),
                 ),
               )
-            else if (_items.isEmpty && _error == null)
+            else if (!hasItems && _error == null)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(inset, 48, inset, 36),
@@ -367,7 +450,7 @@ class _ImageContextPanelState extends State<ImageContextPanel> {
                       ),
                       const SizedBox(height: 18),
                       Text(
-                        l10n.imageContextEmpty,
+                        l10n.recallContextEmpty,
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: AppFontWeights.medium,
@@ -390,13 +473,190 @@ class _ImageContextPanelState extends State<ImageContextPanel> {
                   ),
                 ),
               ),
-            for (final source in ContextImageSource.values)
-              ..._imageGroup(context, source, inset),
+            if (!_busy || _request != null) ...[
+              if (hasItems && _items.isNotEmpty)
+                _sectionHeader(
+                  l10n.recallContextImages,
+                  _items.length,
+                  inset,
+                  Lucide.Image,
+                ),
+              for (final source in ContextImageSource.values)
+                ..._imageGroup(context, source, inset),
+              _sectionHeader(
+                l10n.recallContextToolResults,
+                _toolResults.length,
+                inset,
+                Lucide.Wrench,
+              ),
+              if (!_savingEnabled)
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(inset, 0, inset, 16),
+                  sliver: SliverToBoxAdapter(
+                    child: Text(
+                      l10n.recallContextSavingOffHint,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.5,
+                        color: cs.onSurface.withValues(alpha: 0.45),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                ..._toolResultRows(context, inset),
+            ],
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],
         );
       },
     );
+  }
+
+  /// Section title with its item count.
+  Widget _sectionHeader(
+    String title,
+    int count,
+    double inset,
+    IconData icon,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(inset + 2, 22, inset + 2, 10),
+      sliver: SliverToBoxAdapter(
+        child: Row(
+          children: [
+            Icon(icon, size: 14, color: cs.onSurface.withValues(alpha: 0.55)),
+            const SizedBox(width: 6),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: AppFontWeights.medium,
+                color: cs.onSurface.withValues(alpha: 0.55),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 12,
+                color: cs.onSurface.withValues(alpha: 0.35),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Omitted tool results, newest first: pin keeps one exposed to the model.
+  List<Widget> _toolResultRows(BuildContext context, double inset) {
+    if (_toolResults.isEmpty) return const [];
+    final l10n = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    return [
+      SliverPadding(
+        padding: EdgeInsets.symmetric(horizontal: inset),
+        sliver: SliverList(
+          delegate: SliverChildBuilderDelegate((context, index) {
+            final result = _toolResults[index];
+            final pinned = _recallStore.pinnedToolResults.contains(result.id);
+            final summary = _recallStore.summaryOf(result.id);
+            return Padding(
+              key: ValueKey(result.id),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SectionCard(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 36,
+                      child: Icon(
+                        Lucide.Wrench,
+                        size: 18,
+                        color: cs.onSurface.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            result.toolName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: AppFontWeights.medium,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              '${result.chars}',
+                              if (summary != null && summary.isNotEmpty)
+                                summary,
+                              if (pinned) l10n.recallContextPin,
+                            ].join(' · '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurface.withValues(alpha: 0.55),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IosIconButton(
+                      icon: pinned ? Lucide.PinOff : Lucide.Pin,
+                      size: 17,
+                      minSize: 36,
+                      color: pinned
+                          ? cs.primary
+                          : cs.onSurface.withValues(alpha: 0.55),
+                      tooltip: pinned
+                          ? l10n.recallContextUnpin
+                          : l10n.recallContextPin,
+                      enabled: !_busy,
+                      onTap: () => _toggleToolPin(result, !pinned),
+                    ),
+                    if (widget.onQuickRef != null)
+                      IosIconButton(
+                        icon: Lucide.Copy,
+                        size: 17,
+                        minSize: 36,
+                        color: cs.onSurface.withValues(alpha: 0.55),
+                        tooltip: l10n.recallContextQuickRef,
+                        enabled: !_busy,
+                        onTap: () => _quickRef(
+                          messageId: result.messageId,
+                          label:
+                              '[${l10n.recallContextToolResults} · ${result.toolName}]',
+                          createdAt: DateTime.fromMillisecondsSinceEpoch(
+                            result.createdAtMillis,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          }, childCount: _toolResults.length),
+        ),
+      ),
+    ];
+  }
+
+  /// Composer-visible label of an image quote; the handle is what the model
+  /// sees in the placeholder, so it stays readable next to the kind.
+  String _imageQuoteLabel(ChatContextImage image, AppLocalizations l10n) {
+    final kind = image.generated
+        ? l10n.recallContextGenerated
+        : l10n.recallContextImages;
+    return '[$kind ${image.handle}]';
   }
 
   List<Widget> _imageGroup(
@@ -487,10 +747,14 @@ class _ImageContextPanelState extends State<ImageContextPanel> {
                               fontWeight: AppFontWeights.medium,
                             ),
                           ),
-                          if ((item.bytes ?? 0) > 0 || pinned) ...[
+                          if ((item.bytes ?? 0) > 0 ||
+                              pinned ||
+                              image.generated) ...[
                             const SizedBox(height: 4),
                             Text(
                               [
+                                if (image.generated)
+                                  l10n.recallContextGenerated,
                                 if (item.sizeIsEstimate)
                                   l10n.imageContextSizeUnknown
                                 else if ((item.bytes ?? 0) > 0)
@@ -582,6 +846,24 @@ class _ImageContextPanelState extends State<ImageContextPanel> {
                         tooltip: l10n.imageContextAttachAgain,
                         enabled: !_busy && available,
                         onTap: () => _attach(image),
+                      ),
+                    if (widget.onQuickRef != null)
+                      IosIconButton(
+                        icon: Lucide.Copy,
+                        size: 17,
+                        minSize: 36,
+                        color: cs.onSurface.withValues(alpha: 0.55),
+                        tooltip: l10n.recallContextQuickRef,
+                        enabled: !_busy,
+                        onTap: () => _quickRef(
+                          messageId: image.identity.messageId,
+                          label: _imageQuoteLabel(image, l10n),
+                          createdAt: image.createdAtMillis == null
+                              ? DateTime.now()
+                              : DateTime.fromMillisecondsSinceEpoch(
+                                  image.createdAtMillis!,
+                                ),
+                        ),
                       ),
                   ],
                 ),

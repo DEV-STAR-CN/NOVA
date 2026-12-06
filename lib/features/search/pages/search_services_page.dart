@@ -15,6 +15,12 @@ import 'package:Kelivo/shared/widgets/option_sheet.dart';
 import 'package:Kelivo/shared/widgets/section_card.dart';
 import '../widgets/search_service_avatar.dart';
 import '../widgets/web_fetch_mode.dart';
+import '../../../shared/widgets/simulated_badge.dart';
+import '../../settings/pages/debug_page.dart';
+
+/// Row key of the developer-only DEV search entry in this list.
+@visibleForTesting
+const searchServicesDevSearchRowKey = Key('search_services_dev_search_row');
 
 class SearchServicesPage extends StatefulWidget {
   const SearchServicesPage({super.key});
@@ -152,6 +158,7 @@ class _SearchServicesPageState extends State<SearchServicesPage> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
+    final settings = context.watch<SettingsProvider>();
 
     return Scaffold(
       backgroundColor: cs.surface,
@@ -189,6 +196,10 @@ class _SearchServicesPageState extends State<SearchServicesPage> {
           ),
           SectionCard(
             children: [
+              if (settings.devSearch.enabled) ...[
+                _devSearchRow(context),
+                _iosDivider(context),
+              ],
               for (int i = 0; i < _services.length; i++) ...[
                 _iosProviderRow(context, index: i),
                 if (i != _services.length - 1) _iosDivider(context),
@@ -516,6 +527,80 @@ class _SearchServicesPageState extends State<SearchServicesPage> {
           },
         ),
       ],
+    );
+  }
+
+  /// Thin entry for the developer-only DEV search source.
+  ///
+  /// It is not an engine: it lives outside [_services], cannot be edited,
+  /// reordered or deleted here, and only routes to its Debug page settings.
+  Widget _devSearchRow(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final settings = context.watch<SettingsProvider>();
+    final missingModel = settings.devSearch.validate() != null;
+    return _TactileRow(
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const DebugPage())),
+      pressedScale: 1.00,
+      haptics: false,
+      builder: (pressed) {
+        final base = cs.onSurface.withValues(alpha: 0.9);
+        return _AnimatedPressColor(
+          pressed: pressed,
+          base: base,
+          builder: (c) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              child: Row(
+                key: searchServicesDevSearchRowKey,
+                children: [
+                  SizedBox(
+                    width: 36,
+                    child: Center(
+                      child: Icon(Lucide.Search, size: 20, color: cs.primary),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            l10n.devToolsSearchEntryTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: c,
+                              fontWeight: AppFontWeights.semibold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const SimulatedBadge(),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (missingModel)
+                    Text(
+                      l10n.devToolsErrorMissingModel,
+                      style: TextStyle(fontSize: 12, color: cs.error),
+                    ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    Lucide.ChevronRight,
+                    size: 18,
+                    color: cs.onSurface.withValues(alpha: 0.55),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

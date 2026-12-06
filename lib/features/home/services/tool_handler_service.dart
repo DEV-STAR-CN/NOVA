@@ -1,3 +1,5 @@
+import '../../../core/models/usage_event.dart';
+import '../../../utils/kelivo_file_uri.dart';
 import '../../../core/services/api/request_image_context.dart';
 import '../../../core/services/api/request_tool_declarations.dart';
 import 'package:Kelivo/core/services/conversation_tool_permissions.dart';
@@ -9,6 +11,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 import '../../../core/models/assistant.dart';
+import '../../../core/models/memory_entry.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/environment_provider.dart';
@@ -21,6 +24,9 @@ import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/builtin_tools.dart' as native_tools;
 import '../../../core/services/api/json_schema_utils.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
+import '../../../core/services/media/chat_image_generation_service.dart';
+import '../../../core/services/media/media_generation_runner.dart';
+import '../../../core/services/media/media_models.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/browser/browser_tools_service.dart';
 import '../../../core/services/mcp/mcp_tool_service.dart';
@@ -30,6 +36,14 @@ import '../../../core/services/search/search_tool_service.dart';
 import '../../../core/services/search/web_fetch_service.dart';
 import '../../../core/services/search/web_fetch_tool_service.dart';
 import '../../../core/services/tools/tool_schema_overrides.dart';
+import '../../../core/models/tool_policy.dart';
+import '../../../core/services/api/tool_request_policy.dart';
+import '../../../core/services/api/tool_call_cancellation.dart';
+import '../../../core/services/tools/virtual_tools/custom_test_tool.dart';
+import '../../../core/services/tools/virtual_tools/dev_search_config.dart';
+import '../../../core/services/tools/virtual_tools/virtual_tool_definitions.dart';
+import '../../../core/services/tools/virtual_tools/virtual_tool_executor.dart';
+import '../../../core/services/tools/virtual_tools/virtual_tool_state.dart';
 import '../../../core/services/tools/view_image_tool.dart';
 import '../../../core/services/skills/skills_service.dart';
 import '../../../core/services/workspace/tool_run_registry.dart';
@@ -37,8 +51,8 @@ import '../../../core/services/workspace/workspace_runtime.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
 import '../../../core/providers/workspace_provider.dart';
 import 'ask_user_interaction_service.dart';
+import 'background_execution.dart';
 import 'built_in_tool_names.dart';
-import 'image_generate_tool.dart';
 import 'local_tools_service.dart';
 import 'tool_approval_service.dart';
 
@@ -56,11 +70,32 @@ class ToolHandlerService {
 
   /// Names MCP servers must not take. An enabled tool availability probe adds
   /// its own read/write tools so an MCP tool cannot shadow them.
-  static Set<String> _reservedToolNames(SettingsProvider settings) {
-    final probe = settings.toolAvailabilityProbe;
-    return probe.enabled
-        ? {...BuiltInToolNames.all, probe.readToolName, probe.writeToolName}
-        : BuiltInToolNames.all;
+  static Set<String> _reservedToolNames(SettingsProvider? settings) {
+    final probe = settings?.toolAvailabilityProbe;
+    return {
+      ...BuiltInToolNames.all,
+      if (probe != null && probe.enabled) ...{
+        probe.readToolName,
+        probe.writeToolName,
+      },
+    };
+  }
+
+  /// Creation consumes generate_image results in the active tool round. The
+  /// provider-managed image_generation route never uses a client receipt.
+  static bool requiresInlineToolResult(String name) =>
+      name == LocalToolNames.generateImage ||
+      name == native_tools.BuiltInToolNames.imageGeneration;
+
+  /// Whether [name] is served by the app's own @kelivo/fetch server.
+  ///
+  /// The route decides, so a user MCP server that happens to expose a tool
+  /// named `kelivo_fetch` keeps working; without route information the name is
+  /// the only evidence there is.
+  static bool _isBuiltInFetchTool(String name, McpToolRouteSnapshot? routes) {
+    if (name != ToolFetchClassifier.builtInFetchServerToolName) return false;
+    if (routes == null) return true;
+    return routes.isBuiltInRoute(name);
   }
 
   WorkspaceToolsService _workspaceTools() {
@@ -271,18 +306,35 @@ class ToolHandlerService {
   // Tool Definitions Builder
   // ============================================================================
 
-  McpToolRouteSnapshot captureMcpToolRoutes(
+  Future<McpToolRouteSnapshot> captureMcpToolRoutes(
     Assistant? assistant, {
     String? conversationId,
-  }) {
-    return contextProvider.read<McpToolService>().captureRoutesForAssistant(
-      contextProvider.read<McpProvider>(),
-      contextProvider.read<AssistantProvider>(),
+    bool discoverWorkspaceTools = false,
+  }) async {
+    final service = contextProvider.read<McpToolService>();
+    final provider = contextProvider.read<McpProvider>();
+    final assistants = contextProvider.read<AssistantProvider>();
+    final reservedNames = _reservedToolNames(
+      contextProvider.read<SettingsProvider?>(),
+    );
+    final conversation = conversationId == null
+        ? null
+        : contextProvider.read<ChatService>().getConversation(conversationId);
+    if (discoverWorkspaceTools) {
+      return service.prepareRoutesForAssistant(
+        provider,
+        assistants,
+        assistantId: assistant?.id,
+        conversation: conversation,
+        reservedNames: reservedNames,
+      );
+    }
+    return service.captureRoutesForAssistant(
+      provider,
+      assistants,
       assistantId: assistant?.id,
-      conversation: conversationId == null
-          ? null
-          : contextProvider.read<ChatService>().getConversation(conversationId),
-      reservedNames: BuiltInToolNames.all,
+      conversation: conversation,
+      reservedNames: reservedNames,
     );
   }
 
@@ -316,21 +368,23 @@ class ToolHandlerService {
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
     String? conversationId,
+    ToolPolicySnapshot? toolPolicy,
   }) {
     final List<Map<String, dynamic>> toolDefs = <Map<String, dynamic>>[];
     final supportsTools = isToolModel(providerKey, modelId);
+    final requestPolicy = toolPolicy ?? ToolPolicies.chat();
     final model = ModelSpecResolver.instance.resolve(
       settings.getProviderConfig(providerKey),
       modelId,
     );
-    final canImageInput = model.spec.supportsImageInput;
 
     // Search tool (skip when Gemini built-in search is active)
     if (assistant?.searchEnabled == true &&
         !hasBuiltInSearch &&
         supportsTools) {
       toolDefs.add(SearchToolService.getToolDefinition());
-      if (settings.webFetchMode != WebFetchMode.off &&
+      if (requestPolicy.webFetchAllowed &&
+        settings.webFetchMode != WebFetchMode.off &&
           !native_tools.BuiltInToolsHelper.isBuiltInFetchEnabled(
             cfg: settings.getProviderConfig(providerKey),
             modelId: modelId,
@@ -359,17 +413,38 @@ class ToolHandlerService {
     }
 
     // Local tools
+    final imageModel =
+        conversationId != null &&
+            !_isTemporaryConversation(conversationId) &&
+            supportsTools &&
+            (assistant?.localToolIds.contains(LocalToolNames.generateImage) ??
+                false)
+        ? resolveDefaultImageModel(settings)
+        : null;
     toolDefs.addAll(
       LocalToolsService.buildToolDefinitions(
         assistant: assistant,
         supportsTools: supportsTools,
+        imageReferenceLimit: imageModel?.capabilities
+            .referenceLimits(const {})
+            .max,
+        minimumImageReferences:
+            imageModel?.capabilities.referenceLimits(const {}).min ?? 0,
       ).where(
         (definition) =>
             (definition['function'] as Map)['name'] !=
                 BrowserToolsService.toolName ||
-            conversationId != null,
+            (conversationId != null && requestPolicy.webFetchAllowed),
       ),
     );
+
+    // Nova: custom test tools are declared like built-in ones; the DEV marker
+    // lives in the UI only, never in the declaration the model receives.
+    if (supportsTools) {
+      for (final tool in enabledCustomTools(settings.customTestTools)) {
+        toolDefs.add(buildCustomToolDefinition(tool));
+      }
+    }
 
     // MCP tools
     final mcpTools = _buildMcpToolDefinitions(
@@ -381,30 +456,49 @@ class ToolHandlerService {
       mcpRouteSnapshot: mcpRouteSnapshot,
       conversationId: conversationId,
     );
-    toolDefs.addAll(mcpTools);
-
-    if (supportsTools && workspaceContext != null) {
-      toolDefs.addAll(
-        _workspaceTools()
-            .buildToolDefinitions(workspaceContext)
-            .where(
-              (definition) =>
-                  canImageInput ||
-                  (definition['function'] as Map)['name'] != 'view_image',
+    // Nova: page reading off removes the app's own fetch server only; every
+    // other MCP server keeps its tools.
+    toolDefs.addAll(
+      requestPolicy.webFetchAllowed
+          ? mcpTools
+          : mcpTools.where(
+              (tool) => !_isBuiltInFetchTool(
+                (tool['function'] as Map?)?['name']?.toString() ?? '',
+                mcpRouteSnapshot,
+              ),
             ),
-      );
+    );
+
+    Map<String, dynamic>? workspaceImageViewer;
+    if (supportsTools && workspaceContext != null) {
+      for (final definition in _workspaceTools().buildToolDefinitions(
+        workspaceContext,
+      )) {
+        final name = (definition['function'] as Map)['name'];
+        if (name == ViewImageTool.workspaceName) {
+          // The workspace path mode is folded into context_recall below.
+          workspaceImageViewer = definition;
+        } else {
+          toolDefs.add(definition);
+        }
+      }
     }
 
-    // Keep one candidate for images returned later in the tool loop. Each
-    // outgoing request gates conversation lookup independently of file access.
-    if (supportsTools && canImageInput && conversationId != null) {
+    // Keep one candidate for images and tool results returned later in the
+    // tool loop. Each outgoing request gates conversation recall independently
+    // of file access, and a text-only model still gets the tool: it lists and
+    // returns tool results, only without images.
+    if (supportsTools &&
+        (conversationId != null || workspaceImageViewer != null)) {
       final index = toolDefs.indexWhere(
-        (tool) => (tool['function'] as Map?)?['name'] == ViewImageTool.name,
+        (tool) => ViewImageTool.matches(
+          (tool['function'] as Map?)?['name']?.toString(),
+        ),
       );
       if (index < 0) {
-        toolDefs.add(ViewImageTool.withHistory());
+        toolDefs.add(ViewImageTool.withRecall(workspaceImageViewer));
       } else {
-        toolDefs[index] = ViewImageTool.withHistory(toolDefs[index]);
+        toolDefs[index] = ViewImageTool.withRecall(toolDefs[index]);
       }
     }
 
@@ -412,12 +506,20 @@ class ToolHandlerService {
     final applied = overrides.isEmpty
         ? toolDefs
         : ToolSchemaOverrides.apply(toolDefs, overrides);
-    // Nova: image_generate lists the image services after any custom
-    // description, and is left out while none is usable.
-    return ImageGenerateTool.withAvailableList(
-      applied,
-      settings.imageGenServices,
+    final policy = BackgroundExecutionPolicy(
+      enabled: settings.backgroundExecutionEnabled,
+      defaultBackground: settings.defaultBackgroundExecution,
     );
+    if (!policy.enabled) return applied;
+    return [
+      for (final definition in applied)
+        if (definition['function'] case {
+          'name': final String name,
+        } when !requiresInlineToolResult(name))
+          policy.injectParams([definition]).single
+        else
+          definition,
+    ];
   }
 
   /// Build MCP tool definitions from connected servers.
@@ -516,6 +618,10 @@ class ToolHandlerService {
     String? conversationId,
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
+    BackgroundExecutionTurnState? backgroundTurnState,
+    Future<void> Function(BackgroundToolOutcome outcome)? onBackgroundCompleted,
+    ToolPolicySnapshot? toolPolicy,
+    DevSearchConfig? devSearch,
   }) {
     final mcp = contextProvider.read<McpProvider>();
     final toolSvc = contextProvider.read<McpToolService>();
@@ -526,6 +632,16 @@ class ToolHandlerService {
     try {
       permissionChat = contextProvider.read<ChatService>();
     } catch (_) {}
+    final runner = contextProvider.read<MediaGenerationRunner?>();
+    final imageGeneration = runner == null || permissionChat == null
+        ? null
+        : ChatImageGenerationService(
+            runner: runner,
+            chat: permissionChat,
+            settings: settings,
+          );
+    final imageCalls = <(String, String), Future<ClientToolResult>>{};
+    final reservedNames = _reservedToolNames(settings);
     final routes =
         mcpRouteSnapshot ??
         toolSvc.captureRoutesForAssistant(
@@ -535,7 +651,7 @@ class ToolHandlerService {
           conversation: conversationId == null
               ? null
               : permissionChat?.getConversation(conversationId),
-          reservedNames: _reservedToolNames(settings),
+          reservedNames: reservedNames,
         );
 
     String approvalIdFor(String name, String? toolCallId) {
@@ -558,11 +674,24 @@ class ToolHandlerService {
                 ).read(conversationId)
               : ToolPermissionState(assistantId: assistant?.id),
         );
+    bool mcpNeedsApproval(String name) => toolSvc.toolNeedsApprovalForAssistant(
+      mcp,
+      assistantProvider,
+      assistantId: assistant?.id,
+      conversation: conversationId == null
+          ? null
+          : permissionChat?.getConversation(conversationId),
+      toolName: name,
+      routeSnapshot: routes,
+      reservedNames: reservedNames,
+    );
+
     Future<Object?> approveAndExecuteMcp(
       String name,
       Map<String, dynamic> args,
-      ToolCallPermission permission,
-    ) async {
+      ToolCallPermission permission, {
+      required bool detached,
+    }) async {
       void checkEnabled() {
         if (!toolSvc.isToolEnabledForAssistant(
           mcp,
@@ -581,22 +710,25 @@ class ToolHandlerService {
         }
       }
 
+      void checkDetachedApproval() {
+        if (detached && mcpNeedsApproval(name)) {
+          throw const ToolPermissionException(
+            'approval_required',
+            'The tool now needs approval. Run it in the foreground.',
+          );
+        }
+      }
+
       checkEnabled();
-      await permission.authorize(
-        needed: toolSvc.toolNeedsApprovalForAssistant(
-          mcp,
-          assistantProvider,
-          assistantId: assistant?.id,
-          conversation: conversationId == null
-              ? null
-              : permissionChat?.getConversation(conversationId),
-          toolName: name,
-          routeSnapshot: routes,
-          reservedNames: BuiltInToolNames.all,
-        ),
-        arguments: args,
-      );
+      checkDetachedApproval();
+      final needed = mcpNeedsApproval(name);
+      await permission.authorize(needed: needed, arguments: args);
       checkEnabled();
+      checkDetachedApproval();
+      if (!needed && mcpNeedsApproval(name)) {
+        await permission.authorize(needed: true, arguments: args);
+        checkEnabled();
+      }
       return toolSvc.callToolForAssistant(
         mcp,
         assistantProvider,
@@ -604,27 +736,155 @@ class ToolHandlerService {
         conversation: conversationId == null
             ? null
             : permissionChat?.getConversation(conversationId),
+        checkPermission: () {
+          checkDetachedApproval();
+          permission.checkAuthorized();
+        },
+        readConversation: () => conversationId == null
+            ? null
+            : permissionChat?.getConversation(conversationId),
         toolName: name,
         arguments: args,
         routeSnapshot: routes,
-        reservedNames: BuiltInToolNames.all,
+        reservedNames: reservedNames,
       );
     }
 
     final workspaceTools = workspaceContext == null ? null : _workspaceTools();
     final askUserEnabled =
         assistant?.localToolIds.contains(LocalToolNames.askUser) ?? false;
+    // Nova: one snapshot for the whole generation, so a settings change cannot
+    // turn a capability back on halfway through a tool loop.
+    final requestPolicy = toolPolicy ?? ToolPolicies.chat();
+    // Nova: a DEV search selected for this generation replaces the real search
+    // behind the native `search_web` declaration (same name, description and
+    // schema; nothing about DEV reaches the model). The config comes from the
+    // generation snapshot, never from the live setting.
+    final devSearchConfig = devSearch;
+    final devSearchActive = devSearchConfig != null;
+    // One admission state per generation: a batch may search once, a later
+    // assistant response may search again, and results accumulate across them.
+    final devSearchState = VirtualToolRoundState();
+    List<Map<String, dynamic>> devSearchResults =
+        const <Map<String, dynamic>>[];
+    var devSearchRequestSerial = 0;
 
-    return (name, args, {toolCallId}) async {
+    Object? blockedFetch(String name) => _toolError(
+      error: 'tool_disabled',
+      message: 'Reading web pages is turned off.',
+      tool: name,
+    );
+
+    return (name, rawArgs, {toolCallId}) async {
+      // A stale model call must not enter the MCP or background dispatch.
+      if (name == LocalToolNames.imageGenerate) {
+        return ClientToolResult(
+          _toolError(
+            error: 'tool_disabled',
+            message: 'This built-in tool is unavailable for this request.',
+            tool: name,
+          ),
+          metadata: {'toolPermissionError': 'tool_disabled'},
+        );
+      }
+      final policy = BackgroundExecutionPolicy(
+        enabled: settings.backgroundExecutionEnabled,
+        defaultBackground: settings.defaultBackgroundExecution,
+      );
+      final backgroundEligible =
+          policy.appliesTo(name) && !requiresInlineToolResult(name);
+      final args = policy.enabled ? policy.stripParams(rawArgs) : rawArgs;
+      bool? flag(String key) {
+        final value = rawArgs[key];
+        return value is bool ? value : null;
+      }
+
+      final needsLocalApproval = LocalToolNames.requiresUserApproval.contains(
+        name,
+      );
+      final isMcp = routes.containsExposedName(name);
+      final approvalRequired =
+          needsLocalApproval ||
+          (isMcp && mcpNeedsApproval(name)) ||
+          (workspaceContext != null &&
+              WorkspaceToolsService.toolNames.contains(name));
+
+      var background = backgroundEligible && !approvalRequired
+          ? policy.decide(
+              wakeUp: flag(BackgroundExecutionPolicy.wakeUpParam),
+              foreground: flag(BackgroundExecutionPolicy.foregroundParam),
+            )
+          : null;
+      if (background != null &&
+          (background.background || !background.wake) &&
+          (name == MemoryTools.memoryEdit ||
+              name == MemoryTools.memoryDelete) &&
+          (assistant == null ||
+              !assistant.enableMemory ||
+              settings.legacyMemoryMode ||
+              (permissionChat?.isTemporaryConversation(conversationId) ??
+                  false) ||
+              await _memoryWriteNeedsForeground(name, args, assistant.id))) {
+        background = null;
+      }
       final permission = permissionFor(name, toolCallId);
-      Future<Object?> execute() async {
+      Future<Object?> execute({required bool detached}) async {
         try {
-          if (name == ViewImageTool.name &&
-              (args['image_id'] != null || args['path'] == null)) {
-            if (args['path'] != null && args['image_id'] != null) {
+          if (name == LocalToolNames.generateImage) {
+            final imageContext = RequestImageContext.current;
+            final declarations = RequestToolDeclarations.current;
+            bool enabled() =>
+                assistant != null &&
+                (assistantProvider
+                        .getById(assistant.id)
+                        ?.localToolIds
+                        .contains(name) ??
+                    false);
+            if (imageGeneration == null ||
+                imageContext == null ||
+                conversationId == null ||
+                !enabled() ||
+                (declarations != null &&
+                    declarations.advertisedName(name) == null)) {
+              return ChatImageGenerationService.error(
+                'The image generation tool is unavailable.',
+              );
+            }
+            Future<ClientToolResult> run() => imageGeneration.run(
+              args,
+              conversationId: conversationId,
+              context: imageContext,
+              enabled: enabled,
+              toolCallId: toolCallId,
+            );
+            final id = toolCallId;
+            return id == null || id.isEmpty
+                ? await run()
+                : await imageCalls.putIfAbsent((
+                    imageContext.targetMessageId,
+                    id,
+                  ), run);
+          }
+          final itemId = args['item_id'] ?? args['image_id'];
+          final candidateHandle = ViewImageTool.matches(name)
+              ? ViewImageTool.imageIdFromPath(args['path'])
+              : null;
+          final handleInPath =
+              candidateHandle != null &&
+                  RequestImageContext.current?.isGeneratedHandle(
+                        candidateHandle,
+                      ) ==
+                      true
+              ? candidateHandle
+              : null;
+          if (ViewImageTool.matches(name) &&
+              (itemId != null ||
+                  args['path'] == null ||
+                  handleInPath != null)) {
+            if (args['path'] != null && itemId != null) {
               return _toolError(
                 error: 'invalid_arguments',
-                message: 'Supply either image_id or path, never both.',
+                message: 'Supply either item_id or path, never both.',
                 tool: name,
               );
             }
@@ -634,37 +894,66 @@ class ToolHandlerService {
                 conversationId == null ||
                 chat == null) {
               return const ClientToolResult(
-                'Image is unavailable in the current conversation context.',
+                'Context recall is unavailable in the current conversation.',
               );
             }
             final imageSettings = await chat.imageContextSettings(
               conversationId,
             );
-            if (!imageSettings.allowRecall) {
-              return const ClientToolResult(
-                'Image recall is disabled for this conversation. Ask the user to attach the image again if needed.',
-              );
-            }
             final allowed = await chat.imageContextHistory(
               conversationId,
               throughMessageId: imageContext.targetMessageId,
             );
-            return imageContext.readImage(
-              (args['image_id'] ?? '').toString(),
+            final currentAssistant = assistant == null
+                ? null
+                : assistantProvider.getById(assistant.id);
+            final handle = (itemId ?? handleInPath ?? '').toString();
+            final result = imageContext.readImage(
+              handle,
+              allowHistory:
+                  currentAssistant?.enableContextRecall == true ||
+                  imageSettings.allowRecall,
               allowedMessages: allowed.map((m) => m.id).toSet(),
               excluded: imageSettings.excluded,
               offset: args['offset'] is int ? args['offset'] as int : 0,
             );
+            final source = mcpResultImageUris(
+              readMcpResultMetadata(result.metadata),
+            ).firstOrNull;
+            if (source != null &&
+                KelivoFileUri.generationImageItemId(source) != null &&
+                (await chat.chatRepositoryOrNull?.mediaRepository.ownsImage(
+                          source,
+                        ) !=
+                        true ||
+                    await imageContext.localAttachmentPath(handle) == null)) {
+              return const ClientToolResult(
+                'This image was removed from Creation and is no longer available.',
+              );
+            }
+            return result;
           }
-          if (name == ViewImageTool.name && workspaceContext == null) {
-            return _toolError(
-              error: 'tool_disabled',
-              message:
-                  'File viewing requires an enabled workspace image viewer.',
-              tool: name,
+          if (ViewImageTool.matches(name) && args['path'] != null) {
+            // The workspace file viewer is folded into this tool's path mode.
+            if (workspaceContext == null || workspaceTools == null) {
+              return _toolError(
+                error: 'tool_disabled',
+                message:
+                    'File viewing requires an enabled workspace image viewer.',
+                tool: name,
+              );
+            }
+            return await workspaceTools.handle(
+              workspaceContext,
+              ViewImageTool.workspaceName,
+              args,
+              toolCallId: toolCallId ?? '',
+              approvalService: approvalService,
+              conversationId: conversationId,
             );
           }
           if (name == BrowserToolsService.toolName) {
+            if (!requestPolicy.webFetchAllowed) return blockedFetch(name);
             final current = assistant == null
                 ? null
                 : assistantProvider.getById(assistant.id);
@@ -699,17 +988,79 @@ class ToolHandlerService {
           }
 
           if (routes.containsExposedName(name)) {
-            return await approveAndExecuteMcp(name, args, permission);
+            if (!requestPolicy.webFetchAllowed &&
+                _isBuiltInFetchTool(name, routes)) {
+              return blockedFetch(name);
+            }
+            return await approveAndExecuteMcp(
+              name,
+              args,
+              permission,
+              detached: detached,
+            );
+          }
+
+          // Nova: a declared custom test tool runs its prepared result; it is
+          // unrelated to the DEV search and never touches the network alone.
+          final customTools = settings.customTestTools
+              .where(
+                (tool) =>
+                    tool.enabled &&
+                    tool.name == name &&
+                    tool.validate() == null,
+              )
+              .toList(growable: false);
+          if (customTools.isNotEmpty) {
+            return await _runCustomTestTool(
+              settings: settings,
+              tool: customTools.first,
+              arguments: args,
+              conversationId: conversationId,
+              requestSerial: devSearchRequestSerial++,
+              results: devSearchResults,
+            );
           }
 
           // Search tool
           if (name == SearchToolService.toolName &&
               assistant?.searchEnabled == true) {
+            if (devSearchActive) {
+              // Nova: the per-response limit exists only while the DEV search
+              // has no network; with the network switch on every call runs.
+              final batchId =
+                  RequestToolDeclarations.current?.searchBatchId ?? '';
+              return await _runDevSearch(
+                settings: settings,
+                config: devSearchConfig,
+                arguments: args,
+                conversationId: conversationId,
+                state: devSearchConfig.networkSearchEnabled
+                    ? null
+                    : devSearchState,
+                batchId: batchId,
+                results: devSearchResults,
+                requestSerial: devSearchRequestSerial++,
+                onResults: (items) => devSearchResults = items,
+              );
+            }
+            // Nova: one response may run one search. The claim is never
+            // released, so a failed first search still keeps its siblings busy;
+            // the next generation gets a fresh batch.
+            if (requestPolicy.searchBatchLimited &&
+                RequestToolDeclarations.current?.claimSearchBatch() == false) {
+              return _toolError(
+                error: 'tool_busy',
+                message:
+                    'Only one search runs in an assistant response. Call it again in a later turn.',
+                tool: name,
+              );
+            }
             final q = (args['query'] ?? '').toString();
             return await SearchToolService.executeSearch(q, settings);
           }
           if (name == WebFetchToolService.toolName &&
               assistant?.searchEnabled == true) {
+            if (!requestPolicy.webFetchAllowed) return blockedFetch(name);
             return await WebFetchToolService.executeFetch(args, settings);
           }
 
@@ -719,20 +1070,16 @@ class ToolHandlerService {
             args,
             assistant,
             conversationId: conversationId,
+            toolCallId: toolCallId,
+            approvalService: approvalService,
+            detached: detached,
           );
           if (memoryResult != null) {
             return memoryResult;
           }
 
           // Full access skips only the ordinary execution prompt.
-          // Nova: generating an image costs money, so it asks too unless the
-          // user turned that off in Settings → Image services.
-          final needsApproval =
-              LocalToolNames.requiresUserApproval.contains(name) ||
-              (name == LocalToolNames.imageGenerate &&
-                  settings.imageGenConfirm &&
-                  ImageGenerateTool.isGenerateCall(args));
-          if (needsApproval) {
+          if (needsLocalApproval) {
             final current = assistant == null
                 ? null
                 : assistantProvider.getById(assistant.id);
@@ -767,17 +1114,6 @@ class ToolHandlerService {
                 tool: name,
               );
             }
-          }
-
-          // Nova: image_generate needs the image services, so it is handled
-          // here rather than in LocalToolsService.
-          if (name == LocalToolNames.imageGenerate &&
-              assistant != null &&
-              assistant.localToolIds.contains(name)) {
-            return await ImageGenerateTool.handle(
-              args,
-              settings.imageGenServices,
-            );
           }
 
           // Local tools
@@ -873,7 +1209,38 @@ class ToolHandlerService {
         }
       }
 
-      final result = await execute();
+      final decision = background;
+      if (decision != null && decision.background) {
+        return await runWithBackgroundExecution(
+          run: () async {
+            final client = ClientToolResult.fromHandler(
+              await execute(detached: true),
+            );
+            if (!permission.byFullAccess) return client;
+            return ClientToolResult(
+              client.content,
+              metadata: {...?client.metadata, 'toolPermission': 'fullAccess'},
+            );
+          },
+          decision: decision,
+          toolName: name,
+          conversationId: conversationId ?? '',
+          toolArgs: args,
+          toolCallId: toolCallId,
+          turnState: backgroundTurnState,
+          onCompleted: onBackgroundCompleted,
+        );
+      }
+
+      final result = await execute(detached: false);
+      if (decision != null) {
+        backgroundTurnState?.noteForeground(wake: decision.wake);
+      } else if (policy.enabled) {
+        // A forced-foreground call (approval prompt, ask_user, image viewer)
+        // still continues the turn, so it must not let a neighboring no-wake
+        // call end it.
+        backgroundTurnState?.noteForeground(wake: true);
+      }
       if (!permission.byFullAccess) return result;
       final client = ClientToolResult.fromHandler(result);
       return ClientToolResult(
@@ -881,6 +1248,153 @@ class ToolHandlerService {
         metadata: {...?client.metadata, 'toolPermission': 'fullAccess'},
       );
     };
+  }
+
+  Future<bool> _memoryWriteNeedsForeground(
+    String name,
+    Map<String, dynamic> args,
+    String assistantId,
+  ) async {
+    final id = (args['id'] ?? '').toString().trim();
+    if (id.isEmpty ||
+        (name == MemoryTools.memoryEdit &&
+            (args['content'] ?? '').toString().trim().isEmpty)) {
+      return true;
+    }
+    try {
+      final entries = await contextProvider
+          .read<MemoryProviderV2>()
+          .chatRepository
+          .memoriesByIds([id]);
+      final entry = entries.firstOrNull;
+      // Match MemoryTools' target lookup. Delete accepts archived entries too.
+      if (entry == null ||
+          (name == MemoryTools.memoryEdit &&
+              entry.status != MemoryStatus.active) ||
+          (entry.scope != MemoryScope.global &&
+              entry.assistantId != assistantId)) {
+        return true;
+      }
+      return entry.locked;
+    } catch (_) {
+      // Let the normal foreground handler report lookup and provider errors.
+      return true;
+    }
+  }
+
+  /// Runs one custom test tool call.
+  Future<String> _runCustomTestTool({
+    required SettingsProvider settings,
+    required CustomTestTool tool,
+    required Map<String, dynamic> arguments,
+    required String? conversationId,
+    required int requestSerial,
+    required List<Map<String, dynamic>> results,
+  }) async {
+    final providerKey = (tool.modelProviderKey ?? '').trim();
+    final modelConfig = providerKey.isEmpty
+        ? null
+        : settings.getProviderConfig(providerKey);
+    final requestId =
+        'dev-tool:${conversationId ?? 'no-conversation'}:$requestSerial';
+    final cancellation = ToolCallCancellation.current;
+    final childRequestIds = <String>{};
+    final unregister = cancellation?.onCancel(() {
+      ChatApiService.cancelRequest(requestId);
+      for (final id in childRequestIds) {
+        ChatApiService.cancelRequest(id);
+      }
+    });
+    try {
+      final outcome = await VirtualToolExecutor().runCustomTool(
+        VirtualCustomToolRequest(
+          tool: tool,
+          arguments: arguments,
+          modelConfig: modelConfig,
+          roundResults: results,
+          isCancelled: () => cancellation?.isCancelled() ?? false,
+          requestId: requestId,
+          onChildRequestId: (id) {
+            if (id.trim().isEmpty) return;
+            childRequestIds.add(id);
+            if (cancellation?.isCancelled() ?? false) {
+              ChatApiService.cancelRequest(id);
+            }
+          },
+        ),
+      );
+      return outcome.content;
+    } finally {
+      unregister?.call();
+    }
+  }
+
+  /// Runs one DEV search call behind the native `search_web` declaration.
+  ///
+  /// The child model request gets its own id: the parent generation's request
+  /// id is the conversation id, and reusing it here would cancel the parent's
+  /// HTTP request. The child is cancelled together with the parent tool call.
+  Future<String> _runDevSearch({
+    required SettingsProvider settings,
+    required DevSearchConfig config,
+    required Map<String, dynamic> arguments,
+    required String? conversationId,
+    required VirtualToolRoundState? state,
+    required String batchId,
+    required List<Map<String, dynamic>> results,
+    required int requestSerial,
+    required void Function(List<Map<String, dynamic>>) onResults,
+  }) async {
+    final providerKey = (config.modelProviderKey ?? '').trim();
+    final modelConfig = providerKey.isEmpty
+        ? null
+        : settings.getProviderConfig(providerKey);
+    // The child model calls derive their ids from this one, so it must not be
+    // the conversation id (which the parent request registers itself under).
+    final requestId =
+        'dev-search:${conversationId ?? 'no-conversation'}:$requestSerial';
+    final cancellation = ToolCallCancellation.current;
+    final childRequestIds = <String>{};
+    void cancelAll() {
+      ChatApiService.cancelRequest(requestId);
+      for (final id in childRequestIds) {
+        ChatApiService.cancelRequest(id);
+      }
+    }
+
+    final unregister = cancellation?.onCancel(cancelAll);
+    try {
+      final outcome = await VirtualToolExecutor().runDevSearch(
+        VirtualDevSearchRequest(
+          config: config,
+          arguments: arguments,
+          services: settings.searchServices,
+          commonOptions: settings.searchCommonOptions,
+          locale: settings.effectiveLocale,
+          modelConfig: modelConfig,
+          state: state,
+          batchId: batchId,
+          roundResults: results,
+          isCancelled: () => cancellation?.isCancelled() ?? false,
+          requestId: requestId,
+          // A child announced after the parent was cancelled is cancelled at
+          // once instead of running to completion.
+          onChildRequestId: (id) {
+            if (id.trim().isEmpty) return;
+            childRequestIds.add(id);
+            if (cancellation?.isCancelled() ?? false) {
+              ChatApiService.cancelRequest(id);
+            }
+          },
+        ),
+      );
+      onResults(
+        state == null ? results : List<Map<String, dynamic>>.of(state.results),
+      );
+      return outcome.content;
+    } finally {
+      unregister?.call();
+    }
   }
 
   /// Handle memory tool calls (§10).
@@ -891,6 +1405,9 @@ class ToolHandlerService {
     Map<String, dynamic> args,
     Assistant? assistant, {
     String? conversationId,
+    String? toolCallId,
+    ToolApprovalService? approvalService,
+    required bool detached,
   }) async {
     final settings = contextProvider.read<SettingsProvider>();
     if (settings.legacyMemoryMode) {
@@ -925,6 +1442,11 @@ class ToolHandlerService {
           ? (assistant.reasoning ?? ReasoningRequest.auto)
           : ReasoningRequest.off;
       memoryLlmCall = (prompt) => ChatApiService.generateText(
+        attribution: UsageAttribution(
+          UsagePurpose.memory,
+          conversationId: conversationId,
+          assistantId: assistant.id,
+        ),
         conversationId: conversationId,
         config: cfg,
         modelId: mdlId,
@@ -955,7 +1477,50 @@ class ToolHandlerService {
       conversationTitle: conversationId == null
           ? null
           : chatService?.getConversation(conversationId)?.title,
+      // A memory may have been locked since the detach decision.
+      lockApproval: detached
+          ? null
+          : (request) => _requestMemoryLockApproval(
+              request,
+              toolName: name,
+              arguments: args,
+              assistantId: assistant.id,
+              conversationId: conversationId,
+              toolCallId: toolCallId,
+              approvalService: approvalService,
+            ),
     );
+  }
+
+  /// Suspend a locked-memory write until the user decides in the chat card.
+  Future<MemoryLockDecision> _requestMemoryLockApproval(
+    MemoryLockApprovalRequest request, {
+    required String toolName,
+    required Map<String, dynamic> arguments,
+    required String assistantId,
+    String? conversationId,
+    String? toolCallId,
+    ToolApprovalService? approvalService,
+  }) async {
+    if (approvalService == null) return MemoryLockDecision.denied;
+    final trimmed = toolCallId?.trim();
+    try {
+      final result = await approvalService.requestMemoryLockApproval(
+        toolCallId: trimmed != null && trimmed.isNotEmpty
+            ? trimmed
+            : '${toolName}_${DateTime.now().microsecondsSinceEpoch}',
+        toolName: toolName,
+        arguments: arguments,
+        conversationId: conversationId,
+        assistantId: assistantId,
+        memoryLock: request,
+      );
+      return result.approved
+          ? MemoryLockDecision.approved
+          : MemoryLockDecision.denied;
+    } catch (_) {
+      return MemoryLockDecision.denied;
+    }
   }
 
   /// Handle legacy create/edit/delete_memory calls via [MemoryProvider].

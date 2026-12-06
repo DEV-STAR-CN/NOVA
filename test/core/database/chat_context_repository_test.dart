@@ -1,10 +1,16 @@
 import 'package:Kelivo/core/database/chat_database_observer.dart';
 import 'package:Kelivo/core/models/compress_context_options.dart';
 import 'package:Kelivo/core/models/image_context.dart';
+import 'package:Kelivo/core/models/context_recall_store.dart';
+import 'package:Kelivo/core/services/context/context_recall.dart';
 import 'dart:io';
 import 'dart:convert';
 
+import 'package:drift/drift.dart'
+    show QueryExecutor, QueryInterceptor, ApplyInterceptor;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:Kelivo/core/database/app_database.dart';
 import 'package:Kelivo/core/models/request_budget.dart';
 import 'package:Kelivo/core/database/chat_database_repository.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
@@ -13,6 +19,44 @@ import 'package:Kelivo/core/models/context_operation.dart';
 import 'package:Kelivo/core/models/message_part.dart';
 import 'package:Kelivo/core/services/api/request_image_context.dart';
 import 'package:Kelivo/utils/mcp_structured_image.dart';
+
+class _AfterContextPayload extends QueryInterceptor {
+  _AfterContextPayload(this.deleteAnchor);
+  final Future<void> Function() deleteAnchor;
+  bool deleted = false;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    final rows = await super.runSelect(executor, statement, args);
+    if (!deleted && statement.contains('extension_entity_rows')) {
+      deleted = true;
+      await deleteAnchor();
+    }
+    return rows;
+  }
+}
+
+class _BeforeTimelineBodies extends ChatDatabaseRepository {
+  _BeforeTimelineBodies(super.db, this.beforeRead);
+  final Future<void> Function() beforeRead;
+  bool deleted = false;
+
+  @override
+  Future<List<ChatMessage>> getMessagesByIds(
+    List<String> ids, {
+    bool background = false,
+  }) async {
+    if (!deleted) {
+      deleted = true;
+      await beforeRead();
+    }
+    return super.getMessagesByIds(ids, background: background);
+  }
+}
 
 void main() {
   late Directory dir;
@@ -43,6 +87,60 @@ void main() {
     await repo.close();
     await dir.delete(recursive: true);
   });
+
+  Future<void> deleteFirstMessage() async {
+    await repo.deleteMessages(
+      conversationId: 'chat',
+      messageIds: {'u1'},
+      versionSelectionChanges: const {},
+    );
+  }
+
+  test(
+    'reads a clear operation and its anchor from one snapshot during deletion',
+    () async {
+      final chat = (await repo.getConversation('chat'))!..truncateIndex = 1;
+      await repo.putConversation(chat);
+      final clear = (await repo.readContextOperations('chat')).single;
+      final gate = _AfterContextPayload(deleteFirstMessage);
+      final db = AppDatabase(
+        NativeDatabase(
+          repo.databaseFile!,
+          enableMigrations: false,
+        ).interceptWith(gate),
+      );
+      addTearDown(db.close);
+      final reader = ChatDatabaseRepository(db);
+      final snapshot = await reader.readTimelineContext('chat');
+      expect(gate.deleted, isTrue);
+      expect(snapshot.operations.single.id, clear.id);
+      expect(snapshot.boundary, 1);
+      expect((await reader.readTimelineContext('chat')).boundary, -1);
+    },
+  );
+
+  test(
+    'loads selected revisions and bodies from one snapshot during deletion',
+    () async {
+      final db = TimelineReadDatabase(repo.databaseFile!.path);
+      addTearDown(db.close);
+      final reader = _BeforeTimelineBodies(db, deleteFirstMessage);
+      final (window, messages) = await reader.loadTimelineMessages(
+        conversationId: 'chat',
+        fromStart: false,
+        limit: 10,
+      );
+      expect(reader.deleted, isTrue);
+      expect(window.slots.first.revisionId, 'u1');
+      expect(messages.map((m) => m.id), window.slots.map((s) => s.revisionId));
+      final (current, _) = await reader.loadTimelineMessages(
+        conversationId: 'chat',
+        fromStart: false,
+        limit: 10,
+      );
+      expect(current.slots.first.revisionId, 'a1');
+    },
+  );
 
   for (final count in [0, 1, 3, 4, 13, 25]) {
     test(
@@ -1239,6 +1337,46 @@ void main() {
       );
       final revision = await repo.scheduledContextRevision('chat');
       expect(await repo.scheduledContextRevision('chat'), revision);
+    },
+  );
+
+  test(
+    'context recall store round-trips through the extension entity',
+    () async {
+      final store = ContextRecallStore(
+        summaries: {
+          'tr_0123456789abcdefabcd': ContextRecallSummaryEntry(
+            summary: 'Listed files.',
+            kind: ContextRecallKind.toolResult,
+            label: 'shell',
+            createdAtMillis: 5,
+          ),
+          'img_0123456789abcdefabcd': const ContextRecallSummaryEntry(
+            summary: '',
+            kind: ContextRecallKind.image,
+            label: 'Image 1',
+            createdAtMillis: 6,
+            failed: true,
+          ),
+        },
+        pinnedToolResults: const {'tr_11111111111111111111'},
+      );
+      await repo.saveContextRecallStore('chat', store);
+      final restored = await repo.readContextRecallStore('chat');
+      expect(restored.summaryOf('tr_0123456789abcdefabcd'), 'Listed files.');
+      expect(restored.summaries['img_0123456789abcdefabcd']?.failed, isTrue);
+      expect(restored.pinnedToolResults, {'tr_11111111111111111111'});
+      expect(jsonEncode(restored.toJson()), jsonEncode(store.toJson()));
+
+      await repo.saveContextRecallStore('missing', store);
+      expect(
+        await repo.readContextRecallStore('missing'),
+        isA<ContextRecallStore>().having(
+          (s) => s.summaries,
+          'summaries',
+          isEmpty,
+        ),
+      );
     },
   );
 }

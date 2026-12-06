@@ -93,8 +93,8 @@ class ContextManagementSheet extends StatelessWidget {
                     ),
                   if (onImages != null)
                     ContextActionRow(
-                      icon: Lucide.Image,
-                      label: l10n.imageContextTitle,
+                      icon: Lucide.Layers,
+                      label: l10n.recallContextTitle,
                       onTap: onImages,
                       showChevron: true,
                     ),

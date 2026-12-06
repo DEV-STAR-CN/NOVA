@@ -81,6 +81,61 @@ void main() {
     expect(resolved.modelId, 'conversation-model');
   });
 
+  test(
+    'a saved creation-only pin falls back while Gemini image chat stays available',
+    () async {
+      await settings.setPerChatModelEnabled(true);
+      final fallback = assistantWithModel(
+        providerKey: 'AssistantProvider',
+        modelId: 'assistant-model',
+      );
+      await settings.setProviderConfig(
+        'OpenAI',
+        ProviderConfig.defaultsFor('OpenAI').copyWith(
+          baseUrl: 'https://relay.example.test/v1',
+          models: ['gpt-image-2'],
+          modelOverrides: {
+            'gpt-image-2': {'type': 'image'},
+          },
+        ),
+      );
+      final oldPin = conversationWithModel(
+        providerKey: 'OpenAI',
+        modelId: 'gpt-image-2',
+      );
+      expect(
+        resolveChatModel(
+          settings,
+          conversation: oldPin,
+          assistant: fallback,
+        ).modelId,
+        'assistant-model',
+      );
+      expect(oldPin.chatModelId, 'gpt-image-2');
+      // A stale assistant choice falls back to the global chat default as well.
+      final oldAssistant = assistantWithModel(
+        providerKey: 'OpenAI',
+        modelId: 'gpt-image-2',
+      );
+      expect(
+        resolveChatModel(settings, assistant: oldAssistant).modelId,
+        'global-model',
+      );
+      expect(oldAssistant.chatModelId, 'gpt-image-2');
+      expect(
+        resolveChatModel(
+          settings,
+          conversation: conversationWithModel(
+            providerKey: 'Gemini',
+            modelId: 'gemini-2.5-flash-image',
+          ),
+          assistant: fallback,
+        ).modelId,
+        'gemini-2.5-flash-image',
+      );
+    },
+  );
+
   test('a conversation without an override follows the assistant', () {
     final resolved = resolveChatModel(
       settings,

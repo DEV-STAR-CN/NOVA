@@ -12,7 +12,13 @@ typedef AssistantToolHistory = ({
   String? reasoning,
 });
 
-AssistantToolHistory buildAssistantToolHistory(List<MessagePart> parts) {
+/// [resolveToolContent] lets the caller replace a result's model-visible text,
+/// for example when context saving swaps it for a placeholder.
+AssistantToolHistory buildAssistantToolHistory(
+  List<MessagePart> parts, {
+  String Function(String toolCallId, String toolName, Object? content)?
+  resolveToolContent,
+}) {
   final messages = <Map<String, dynamic>>[];
   var text = StringBuffer();
   var reasoning = StringBuffer();
@@ -53,7 +59,13 @@ AssistantToolHistory buildAssistantToolHistory(List<MessagePart> parts) {
           'role': 'tool',
           'tool_call_id': tool['id'],
           'name': tool['name'],
-          'content': toolResultContentForModel(tool['content'].toString()),
+          'content':
+              resolveToolContent?.call(
+                tool['id'].toString(),
+                tool['name'].toString(),
+                tool['content'],
+              ) ??
+              toolResultContentForModel(tool['content'].toString()),
           if (tool['metadata'] != null) 'metadata': tool['metadata'],
         });
       }

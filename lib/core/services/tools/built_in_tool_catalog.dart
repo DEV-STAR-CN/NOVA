@@ -4,6 +4,7 @@ import '../../services/search/search_tool_service.dart';
 import '../../services/search/web_fetch_tool_service.dart';
 import '../../../features/home/services/local_tools_service.dart';
 import '../workspace/workspace_tools_service.dart';
+import 'generate_image_tool.dart';
 import 'view_image_tool.dart';
 
 enum BuiltInToolGroup { search, images, memory, local, workspace }
@@ -50,11 +51,17 @@ abstract final class BuiltInToolCatalog {
       ),
       BuiltInToolCatalogEntry(
         name: ViewImageTool.name,
-        defaultDefinition: ViewImageTool.withHistory(
+        defaultDefinition: ViewImageTool.withRecall(
           WorkspaceToolsService.definitions().singleWhere(
-            (definition) => _toolName(definition) == ViewImageTool.name,
+            (definition) =>
+                _toolName(definition) == ViewImageTool.workspaceName,
           ),
         ),
+        group: BuiltInToolGroup.images,
+      ),
+      BuiltInToolCatalogEntry(
+        name: GenerateImageTool.name,
+        defaultDefinition: GenerateImageTool.definition(allowReferences: true),
         group: BuiltInToolGroup.images,
       ),
     ];
@@ -75,6 +82,7 @@ abstract final class BuiltInToolCatalog {
     }
 
     for (final name in LocalToolNames.all) {
+      if (name == GenerateImageTool.name) continue;
       if (!LocalToolsService.isAvailableOnThisPlatform(name)) continue;
       out.add(
         BuiltInToolCatalogEntry(
@@ -85,7 +93,7 @@ abstract final class BuiltInToolCatalog {
       );
     }
     for (final definition in WorkspaceToolsService.definitions()) {
-      if (_toolName(definition) == ViewImageTool.name) continue;
+      if (_toolName(definition) == ViewImageTool.workspaceName) continue;
       out.add(
         BuiltInToolCatalogEntry(
           name: _toolName(definition)!,

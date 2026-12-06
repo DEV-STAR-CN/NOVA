@@ -51,10 +51,15 @@ import '../../../shared/widgets/ios_switch.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../home/widgets/model_icon.dart';
+import '../../home/services/background_execution.dart';
 import '../utils/thinking_tag_parser.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import 'chat_message_widget.dart'
-    show ChatMessageWidget, ToolUIPart, ReasoningSegment;
+    show
+        ChatMessageWidget,
+        ToolUIPart,
+        ReasoningSegment,
+        backgroundTaskNoticeLabel;
 
 // Shared helpers
 String _guessImageMime(String path) {
@@ -120,12 +125,12 @@ _Parsed _imageExportPartsFromMessage(
   ChatMessage message, {
   String? textOverride,
 }) {
-  final images = <String>[];
+  final images = <ImagePart>[];
   final docs = <_DocRef>[];
   for (final part in message.parts) {
     if (part is ImagePart) {
       final uri = part.uri.trim();
-      if (uri.isNotEmpty) images.add(uri);
+      if (uri.isNotEmpty) images.add(part);
     } else if (part is FilePart) {
       docs.add(
         _DocRef(
@@ -146,6 +151,7 @@ Future<void> _writeExportBlocks(
   required bool includeThinking,
   required bool includeTools,
   required String thinkingLabel,
+  required String deletedImageLabel,
   required String Function(int) quoteMarker,
   required bool markdown,
   UiMessageText? uiText,
@@ -203,6 +209,9 @@ Future<void> _writeExportBlocks(
             : ordinary(start, end);
         if (body.isEmpty) continue;
         buf.writeln(body);
+        buf.writeln('');
+      case ImagePart() when part == ImagePart.deleted:
+        buf.writeln(deletedImageLabel);
         buf.writeln('');
       case ImagePart(:final uri):
         final trimmed = uri.trim();
@@ -285,6 +294,9 @@ Future<String> exportMessageBlocksForTesting(
     includeThinking: showThinkingAndToolCards,
     includeTools: showThinkingAndToolCards,
     thinkingLabel: 'Thinking',
+    deletedImageLabel: lookupAppLocalizations(
+      locale,
+    ).storageAttachmentImageDeleted,
     quoteMarker: lookupAppLocalizations(locale).selectionQuoteMarker,
     markdown: markdown,
     uiText: uiText,
@@ -942,6 +954,7 @@ Future<void> exportChatMessagesMarkdown(
         includeThinking: includeThinking,
         includeTools: showThinkingAndToolCards,
         thinkingLabel: thinkingLabel,
+        deletedImageLabel: l10n.storageAttachmentImageDeleted,
         quoteMarker: l10n.selectionQuoteMarker,
         uiText: captures.projections[msg.id],
         markdown: true,
@@ -1072,6 +1085,7 @@ Future<void> exportChatMessagesTxt(
         includeThinking: includeThinking,
         includeTools: showThinkingAndToolCards,
         thinkingLabel: thinkingLabel,
+        deletedImageLabel: l10n.storageAttachmentImageDeleted,
         quoteMarker: l10n.selectionQuoteMarker,
         uiText: captures.projections[msg.id],
         markdown: false,
@@ -2780,27 +2794,50 @@ class _ExportedBubble extends StatelessWidget {
     );
     final mdText = StringBuffer();
     if (parsed.text.isNotEmpty) mdText.writeln(_softBreakMd(parsed.text));
-    for (final p in parsed.images) {
-      mdText.writeln('\n![](${SandboxPathResolver.fix(p)})\n');
+    for (final image in parsed.images) {
+      final label = image == ImagePart.deleted
+          ? AppLocalizations.of(context)!.storageAttachmentImageDeleted
+          : '![](${SandboxPathResolver.fix(image.uri.trim())})';
+      mdText.writeln('\n$label\n');
     }
     for (final d in parsed.docs) {
       mdText.writeln('\n- ${d.fileName}  `(${d.mime})`');
     }
     final source = mdText.toString();
-    final Widget contentWidget = source.trim().isNotEmpty
-        ? DefaultTextStyle.merge(
-            style: TextStyle(fontSize: contentFontSize, height: 1.5),
-            child: QuoteRenderScope(
-              // Soft breaks and attachment captions change source offsets.
-              // Index the final render source so every token keeps its quote.
-              source: source,
-              quotes: messageForExport.quotes,
-              child: AppSelectionArea(
-                child: MarkdownWithCodeHighlight(text: source),
-              ),
-            ),
-          )
-        : Text('—', style: TextStyle(color: bubbleFg.withValues(alpha: 0.5)));
+    // A background notice is a status line, not typed text: export the same
+    // short label the chat capsule shows instead of the raw wake-up message.
+    final backgroundNotice = isAssistant
+        ? null
+        : BackgroundExecutionPolicy.noticeOf(messageForExport.content);
+    final Widget contentWidget;
+    if (backgroundNotice != null) {
+      contentWidget = Text(
+        backgroundTaskNoticeLabel(context, backgroundNotice),
+        style: TextStyle(
+          fontSize: contentFontSize,
+          height: 1.5,
+          color: bubbleFg,
+        ),
+      );
+    } else if (source.trim().isNotEmpty) {
+      contentWidget = DefaultTextStyle.merge(
+        style: TextStyle(fontSize: contentFontSize, height: 1.5),
+        child: QuoteRenderScope(
+          // Soft breaks and attachment captions change source offsets.
+          // Index the final render source so every token keeps its quote.
+          source: source,
+          quotes: messageForExport.quotes,
+          child: AppSelectionArea(
+            child: MarkdownWithCodeHighlight(text: source),
+          ),
+        ),
+      );
+    } else {
+      contentWidget = Text(
+        '—',
+        style: TextStyle(color: bubbleFg.withValues(alpha: 0.5)),
+      );
+    }
 
     if (isAssistant) {
       return Align(
@@ -2985,7 +3022,7 @@ Future<void> _runWithExportingOverlay(
 
 class _Parsed {
   final String text;
-  final List<String> images;
+  final List<ImagePart> images;
   final List<_DocRef> docs;
   _Parsed(this.text, this.images, this.docs);
 }

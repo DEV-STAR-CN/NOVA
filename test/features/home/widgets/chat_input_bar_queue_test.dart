@@ -1,9 +1,13 @@
 import 'dart:io';
+
 import 'package:Kelivo/shared/widgets/snackbar.dart';
 import 'package:Kelivo/features/home/services/composer_document_route.dart';
 import 'package:Kelivo/features/intelligent_ui/models/ui_context_attachment.dart';
+
 import "../../../support/business_test_harness.dart";
+
 import 'dart:async';
+
 import 'package:Kelivo/core/models/chat_input_data.dart';
 import 'package:Kelivo/core/models/quote_ref.dart';
 import 'package:Kelivo/features/chat/controllers/quote_editing_controller.dart';
@@ -472,6 +476,7 @@ void main() {
         workspaceFiles: true,
         nativePdf: false,
         sandboxData: false,
+        textLimitBytes: regularDocumentRoute.textLimitBytes,
       ));
       expect(_sendEnabled(tester), isTrue);
       expect(find.text('无法识别编码'), findsNothing);
@@ -485,11 +490,23 @@ void main() {
       expect(_sendEnabled(tester), isFalse);
       file.writeAsStringSync('a' * 100001);
       media.restoreInput(ChatInputData(text: '', documents: [attachment]));
+      await _waitForAttachment(tester, () => _sendEnabled(tester));
+      expect(find.text('将只发送开头'), findsNothing);
+      await mount((
+        workspaceBound: false,
+        workspaceFiles: false,
+        nativePdf: false,
+        sandboxData: false,
+        textLimitBytes: 1024,
+      ));
       await _waitForAttachment(
         tester,
         () => find.text('将只发送开头').evaluate().isNotEmpty,
       );
       expect(_sendEnabled(tester), isTrue);
+      await mount(regularDocumentRoute);
+      await _waitForAttachment(tester, () => _sendEnabled(tester));
+      expect(find.text('将只发送开头'), findsNothing);
       file.deleteSync();
       await tapSendButton(tester);
       expect(sends, 0);
@@ -591,57 +608,9 @@ void main() {
     focusNode.dispose();
   });
 
-  testWidgets('绘图模式胶囊可关闭并传递聊天接口路由', (tester) async {
-    final controller = TextEditingController(text: 'draw a cat');
-    final focusNode = FocusNode();
-    final mediaController = ChatInputBarController();
-    final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.setProviderConfig(
-      'OpenAITest',
-      ProviderConfig(
-        id: 'OpenAITest',
-        enabled: true,
-        name: 'OpenAITest',
-        apiKey: 'test-key',
-        baseUrl: 'https://example.com/v1',
-        providerType: ProviderKind.openai,
-      ),
-    );
-    await settings.setCurrentModel('OpenAITest', 'gpt-image-2');
-    ChatInputData? submitted;
-
-    await tester.pumpWidget(
-      buildHarness(
-        controller: controller,
-        focusNode: focusNode,
-        mediaController: mediaController,
-        settingsProvider: settings,
-        onSend: (input) async {
-          submitted = input;
-          return ChatInputSubmissionResult.rejected;
-        },
-      ),
-    );
-
-    expect(find.text('Image mode'), findsOneWidget);
-
-    await tester.tap(find.byIcon(Lucide.X));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Image mode'), findsNothing);
-    expect(mediaController.allowImagesApiRouting, isFalse);
-
-    await tapSendButton(tester);
-
-    expect(submitted?.text, 'draw a cat');
-    expect(submitted?.allowImagesApiRouting, isFalse);
-
-    controller.dispose();
-    focusNode.dispose();
-  });
-
-  // Nova: the pill opens the image parameter panel and shows the picks.
-  testWidgets('image mode pill opens the parameter panel', (tester) async {
+  testWidgets('legacy standalone model has no image parameter control', (
+    tester,
+  ) async {
     final controller = TextEditingController();
     final focusNode = FocusNode();
     final settings = SettingsProvider(createBusinessTestPreferences());
@@ -669,18 +638,10 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Image mode'));
-    await tester.pumpAndSettle();
-    expect(find.text('Image settings'), findsOneWidget);
-    await tester.tap(find.text('16:9'));
-    await tester.pumpAndSettle();
-    Navigator.of(tester.element(find.text('Image settings'))).pop();
-    await tester.pumpAndSettle();
-
-    expect(find.text('Image mode · 16:9'), findsOneWidget);
+    expect(find.text('Image settings'), findsNothing);
   });
 
-  testWidgets('Gemini image models get the pill without a close button', (
+  testWidgets('Gemini image-capable chat has no legacy parameters', (
     tester,
   ) async {
     final controller = TextEditingController();
@@ -709,14 +670,14 @@ void main() {
         onSend: (_) async => ChatInputSubmissionResult.rejected,
       ),
     );
-    expect(find.text('Image mode'), findsOneWidget);
+    expect(find.text('Image settings'), findsNothing);
     expect(find.byIcon(Lucide.X), findsNothing);
   });
 
-  testWidgets('draft persistence freezes image routing before navigation', (
+  testWidgets('a restored legacy draft stays with its pending submission', (
     tester,
   ) async {
-    final controller = TextEditingController(text: 'from A');
+    final controller = QuoteEditingController(nativeInputEnabled: false);
     final focusNode = FocusNode();
     final mediaController = ChatInputBarController();
     final settings = SettingsProvider(createBusinessTestPreferences());
@@ -727,18 +688,6 @@ void main() {
     addTearDown(focusNode.dispose);
     addTearDown(settings.dispose);
     addTearDown(assistants.dispose);
-    await settings.setProviderConfig(
-      'OpenAITest',
-      ProviderConfig(
-        id: 'OpenAITest',
-        enabled: true,
-        name: 'OpenAITest',
-        apiKey: 'test-key',
-        baseUrl: 'https://example.com/v1',
-        providerType: ProviderKind.openai,
-      ),
-    );
-    await settings.setCurrentModel('OpenAITest', 'gpt-image-2');
     final saved = Completer<DraftSubmission?>();
     ComposerDraftInput? snapshot;
     ChatInputData? submitted;
@@ -761,83 +710,42 @@ void main() {
       ),
     );
     await show('a');
-    await tester.tap(find.byIcon(Lucide.X));
+    final draft = ComposerDraftInput.fromJson({
+      ...const ComposerDraftInput(
+        text: 'from A',
+        selectionBase: 2,
+        selectionExtent: 2,
+      ).toJson(),
+      'allowImagesApiRouting': false,
+    });
+    mediaController.restoreDraft(draft);
     await tester.pump();
-    expect(mediaController.allowImagesApiRouting, isFalse);
+    expect(controller.text, 'from A');
+    expect(controller.selection, const TextSelection.collapsed(offset: 2));
     await tester.tap(find.byIcon(Lucide.ArrowUp));
     await tester.pump();
-    expect(snapshot!.allowImagesApiRouting, isFalse);
+    expect(snapshot?.text, 'from A');
+    expect(snapshot?.selectionBase, 2);
     expect(submitted, isNull);
 
-    controller.text = 'B draft';
     await show('b');
-    expect(mediaController.allowImagesApiRouting, isTrue);
+    mediaController.restoreDraft(const ComposerDraftInput(text: 'B draft'));
     saved.complete(
       const DraftSubmission(conversationId: 'a', id: 'submission-a'),
     );
     await tester.pumpAndSettle();
-    expect(submitted!.text, 'from A');
-    expect(submitted!.draftSubmission!.conversationId, 'a');
-    expect(submitted!.allowImagesApiRouting, isFalse);
+    expect(submitted?.text, 'from A');
+    expect(submitted?.draftSubmission?.conversationId, 'a');
     expect(controller.text, 'B draft');
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('绘图模式关闭后切换对话会重新显示', (tester) async {
-    final controller = TextEditingController(text: 'draw a cat');
-    final focusNode = FocusNode();
-    final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.setProviderConfig(
-      'OpenAITest',
-      ProviderConfig(
-        id: 'OpenAITest',
-        enabled: true,
-        name: 'OpenAITest',
-        apiKey: 'test-key',
-        baseUrl: 'https://example.com/v1',
-        providerType: ProviderKind.openai,
-      ),
-    );
-    await settings.setCurrentModel('OpenAITest', 'gpt-image-2');
-
-    await tester.pumpWidget(
-      buildHarness(
-        controller: controller,
-        focusNode: focusNode,
-        settingsProvider: settings,
-        conversationId: 'conversation-a',
-        onSend: (_) async => ChatInputSubmissionResult.rejected,
-      ),
-    );
-
-    expect(find.text('Image mode'), findsOneWidget);
-
-    await tester.tap(find.byIcon(Lucide.X));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Image mode'), findsNothing);
-
-    await tester.pumpWidget(
-      buildHarness(
-        controller: controller,
-        focusNode: focusNode,
-        settingsProvider: settings,
-        conversationId: 'conversation-b',
-        onSend: (_) async => ChatInputSubmissionResult.rejected,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Image mode'), findsOneWidget);
-
-    controller.dispose();
-    focusNode.dispose();
-  });
-
-  testWidgets('非绘图模型保持默认路由许可', (tester) async {
+  testWidgets('a text model has no image settings control', (tester) async {
     final controller = TextEditingController(text: 'hello');
     final focusNode = FocusNode();
     ChatInputData? submitted;
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
 
     await tester.pumpWidget(
       buildHarness(
@@ -850,14 +758,10 @@ void main() {
       ),
     );
 
-    expect(find.text('Image mode'), findsNothing);
-
+    expect(find.byTooltip('Image settings'), findsNothing);
     await tapSendButton(tester);
-
-    expect(submitted?.allowImagesApiRouting, isTrue);
-
-    controller.dispose();
-    focusNode.dispose();
+    expect(submitted?.text, 'hello');
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('输入框在亮色主题下有稳定底色', (tester) async {

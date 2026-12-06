@@ -1,0 +1,62 @@
+{
+  "memoryLock": {
+    "en": "Lock",
+    "zh": "上锁",
+    "zh_Hans": "上锁",
+    "zh_Hant": "上鎖"
+  },
+  "memoryUnlock": {
+    "en": "Unlock",
+    "zh": "解锁",
+    "zh_Hans": "解锁",
+    "zh_Hant": "解鎖"
+  },
+  "memoryLockedConfirmTitle": {
+    "en": "This memory is locked",
+    "zh": "该记忆已上锁",
+    "zh_Hans": "该记忆已上锁",
+    "zh_Hant": "該記憶已上鎖"
+  },
+  "memoryLockedConfirmBody": {
+    "en": "Continuing will unlock this memory first.",
+    "zh": "继续操作会先解锁这条记忆。",
+    "zh_Hans": "继续操作会先解锁这条记忆。",
+    "zh_Hant": "繼續操作會先解鎖這條記憶。"
+  },
+  "memoryLockedUnlockAndContinue": {
+    "en": "Unlock and continue",
+    "zh": "解锁并继续",
+    "zh_Hans": "解锁并继续",
+    "zh_Hant": "解鎖並繼續"
+  },
+  "memoryLockApprovalTitle": {
+    "en": "This memory is locked — your approval is needed",
+    "zh": "记忆已上锁，需要你的批准",
+    "zh_Hans": "记忆已上锁，需要你的批准",
+    "zh_Hant": "記憶已上鎖，需要你的批准"
+  },
+  "memoryLockApprovalEdit": {
+    "en": "Action: edit content",
+    "zh": "操作：修改内容",
+    "zh_Hans": "操作：修改内容",
+    "zh_Hant": "操作：修改內容"
+  },
+  "memoryLockApprovalArchive": {
+    "en": "Action: archive",
+    "zh": "操作：归档",
+    "zh_Hans": "操作：归档",
+    "zh_Hant": "操作：歸檔"
+  },
+  "memoryLockApprovalBefore": {
+    "en": "Current content",
+    "zh": "当前内容",
+    "zh_Hans": "当前内容",
+    "zh_Hant": "當前內容"
+  },
+  "memoryLockApprovalAfter": {
+    "en": "After the change",
+    "zh": "变更后",
+    "zh_Hans": "变更后",
+    "zh_Hant": "變更後"
+  }
+}

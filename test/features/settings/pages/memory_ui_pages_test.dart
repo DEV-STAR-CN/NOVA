@@ -76,12 +76,12 @@ Future<_MemoryHarness> _createHarness({
   );
 }
 
-Widget _wrap(_MemoryHarness h, Widget child) {
+Widget _wrap(_MemoryHarness h, Widget child, {MemoryProviderV2? memoryV2}) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: h.settings),
       ChangeNotifierProvider.value(value: h.assistants),
-      ChangeNotifierProvider.value(value: h.memoryV2),
+      ChangeNotifierProvider.value(value: memoryV2 ?? h.memoryV2),
       ChangeNotifierProvider.value(value: h.legacyMemory),
     ],
     child: MaterialApp(
@@ -766,6 +766,180 @@ void main() {
     expect(saved.scope, MemoryScope.assistant);
     expect(saved.assistantId, 'a1');
   });
+  testWidgets('locked edit unlocks only after the save succeeds', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final h = await _createHarness();
+    final entry = await h.memoryV2.create(
+      scope: MemoryScope.global,
+      type: MemoryType.identity,
+      content: 'Original fact',
+      source: MemorySource.manual,
+    );
+    await h.memoryV2.setLocked(entry.id, true);
+    await h.memoryV2.refreshAll();
+    final lockedEntry = h.memoryV2.entries.singleWhere((e) => e.id == entry.id);
+    expect(lockedEntry.locked, isTrue);
+
+    await tester.pumpWidget(
+      _wrap(
+        h,
+        MemoryEntryEditForm(title: 'Edit memory', existing: lockedEntry),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(MemoryEntryEditForm),
+        matching: find.byType(TextField),
+      ),
+      'Updated fact',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    // Nothing is written and the lock is still on while the prompt is open.
+    expect(find.text('This memory is locked'), findsOneWidget);
+    final pending = (await h.chatRepository.memoriesByIds([entry.id])).single;
+    expect(pending.content, 'Original fact');
+    expect(pending.locked, isTrue);
+
+    await tester.tap(find.text('Unlock and continue'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final saved = (await h.chatRepository.memoriesByIds([entry.id])).single;
+    expect(saved.content, 'Updated fact');
+    expect(saved.locked, isFalse);
+  });
+
+  testWidgets('cancelling the locked edit prompt keeps the lock', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final h = await _createHarness();
+    final entry = await h.memoryV2.create(
+      scope: MemoryScope.global,
+      type: MemoryType.identity,
+      content: 'Original fact',
+      source: MemorySource.manual,
+    );
+    await h.memoryV2.setLocked(entry.id, true);
+    await h.memoryV2.refreshAll();
+    final lockedEntry = h.memoryV2.entries.singleWhere((e) => e.id == entry.id);
+
+    await tester.pumpWidget(
+      _wrap(
+        h,
+        MemoryEntryEditForm(title: 'Edit memory', existing: lockedEntry),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(MemoryEntryEditForm),
+        matching: find.byType(TextField),
+      ),
+      'Updated fact',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Cancel'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final kept = (await h.chatRepository.memoriesByIds([entry.id])).single;
+    expect(kept.content, 'Original fact');
+    expect(kept.locked, isTrue);
+  });
+
+  testWidgets('the lock stays until the save write completes', (tester) async {
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final h = await _createHarness();
+    final entry = await h.memoryV2.create(
+      scope: MemoryScope.global,
+      type: MemoryType.identity,
+      content: 'Original fact',
+      source: MemorySource.manual,
+    );
+    await h.memoryV2.setLocked(entry.id, true);
+    await h.memoryV2.refreshAll();
+    final lockedEntry = h.memoryV2.entries.singleWhere((e) => e.id == entry.id);
+    // Park the content write so the save stays in flight; a save that never
+    // succeeds must leave the entry locked.
+    final gate = Completer<void>();
+    final saving = MemoryProviderV2(
+      repository: _GateOnContentRepo(h.preferences, gate: gate),
+      chatRepository: h.chatRepository,
+    );
+
+    await tester.pumpWidget(
+      _wrap(
+        h,
+        MemoryEntryEditForm(title: 'Edit memory', existing: lockedEntry),
+        memoryV2: saving,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(MemoryEntryEditForm),
+        matching: find.byType(TextField),
+      ),
+      'Updated fact',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unlock and continue'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+
+    // The write has not landed yet, so the lock is still in place.
+    final inFlight = (await h.chatRepository.memoriesByIds([entry.id])).single;
+    expect(inFlight.content, 'Original fact');
+    expect(inFlight.locked, isTrue);
+
+    gate.complete();
+    for (var i = 0; i < 20; i++) {
+      final current = (await h.chatRepository.memoriesByIds([entry.id])).single;
+      if (current.content == 'Updated fact' && !current.locked) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+
+    expect(tester.takeException(), isNull);
+    final saved = (await h.chatRepository.memoriesByIds([entry.id])).single;
+    expect(saved.content, 'Updated fact');
+    expect(saved.locked, isFalse);
+  });
 }
 
 class _GateOnContentRepo extends MemoryRepository {
@@ -774,8 +948,12 @@ class _GateOnContentRepo extends MemoryRepository {
   final Completer<void> gate;
 
   @override
-  Future<MemoryEntry?> updateContent(String id, String content) async {
+  Future<MemoryEntry?> updateContent(
+    String id,
+    String content, {
+    bool overrideLock = false,
+  }) async {
     await gate.future;
-    return super.updateContent(id, content);
+    return super.updateContent(id, content, overrideLock: overrideLock);
   }
 }

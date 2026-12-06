@@ -1,12 +1,18 @@
 import '../../../core/services/tools/view_image_tool.dart';
+import '../../../core/services/tools/generate_image_tool.dart';
 import '../../../core/models/native_compaction.dart';
 import '../../../core/models/compression_config.dart';
 import '../../../core/models/carried_original.dart';
 import '../../../core/services/api/native_compaction_context.dart';
 import '../../../core/services/api/providers/zhipu_layout_parsing.dart';
 import '../../../core/models/context_operation.dart';
+import '../../../core/models/context_recall_store.dart';
 import '../../../core/models/image_context.dart';
 import '../../../core/services/api/request_image_context.dart';
+import '../../../core/services/api/tool_request_policy.dart';
+import '../../../core/services/tools/virtual_tools/dev_search_config.dart';
+import '../../../core/models/tool_policy.dart';
+import '../../../core/services/context/context_recall.dart';
 import '../../intelligent_ui/host/ui_context_submission.dart';
 import 'package:Kelivo/core/providers/external_mounts_provider.dart';
 import 'dart:async';
@@ -44,12 +50,15 @@ import '../../../core/services/mcp/mcp_tool_service.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
 import '../../../core/utils/multimodal_input_utils.dart';
 import '../../../utils/sandbox_path_resolver.dart';
+import '../../../utils/kelivo_file_uri.dart';
 import '../../../utils/assistant_regex.dart';
 import '../../../core/models/assistant_regex.dart';
 import '../controllers/stream_controller.dart' as stream_ctrl;
 import '../controllers/generation_controller.dart';
 import 'ask_user_interaction_service.dart';
+import 'background_execution.dart';
 import 'context_assembly.dart';
+import 'context_summary_service.dart';
 import 'context_usage_service.dart';
 import 'message_builder_service.dart';
 import 'tool_approval_service.dart';
@@ -94,6 +103,8 @@ class UnprocessedRequestContext {
     required this.mcpRouteSnapshot,
     required this.workspaceAttachments,
     required this.cfg,
+    this.toolPolicy = ToolPolicySnapshot.chat,
+    this.devSearch,
   });
 
   final List<Map<String, dynamic>> apiMessages;
@@ -103,6 +114,13 @@ class UnprocessedRequestContext {
   final McpToolRouteSnapshot? mcpRouteSnapshot;
   final List<AttachmentInfo> workspaceAttachments;
   final ProviderConfig cfg;
+
+  /// The tool policy captured for this request; see [ToolPolicySnapshot].
+  final ToolPolicySnapshot toolPolicy;
+
+  /// The DEV search config this request routes to, or null when the real
+  /// search stays in place.
+  final DevSearchConfig? devSearch;
 }
 
 class PreparedGeneration {
@@ -119,6 +137,12 @@ class PreparedGeneration {
   /// is off.
   final String? probePayload;
 
+  /// The tool policy this generation declares, sends, and executes with.
+  final ToolPolicySnapshot toolPolicy;
+
+  /// The DEV search this generation routes `search_web` to, when selected.
+  final DevSearchConfig? devSearch;
+
   PreparedGeneration({
     required this.apiMessages,
     required this.toolDefs,
@@ -129,6 +153,8 @@ class PreparedGeneration {
     this.contextUsageRevision,
     this.imageContext,
     this.probePayload,
+    this.toolPolicy = ToolPolicySnapshot.chat,
+    this.devSearch,
   });
 }
 
@@ -155,6 +181,32 @@ class MessageGenerationService {
   final GenerationController generationController;
   final stream_ctrl.StreamController streamController;
   final BuildContext contextProvider;
+
+  /// Summarizes images and tool results the request replaces with placeholders.
+  final ContextSummaryService contextSummaryService = ContextSummaryService();
+
+  /// Context-saving configuration for this request.
+  ///
+  /// The policy is always built so the request keeps the recall gate: generated
+  /// images need it even while context saving itself is off.
+  ContextSavingPolicy _contextSavingPolicy({
+    required SettingsProvider settings,
+    required Assistant? assistant,
+    required ImageContextSettings imageSettings,
+  }) => ContextSavingPolicy(
+    enabled: settings.contextSavingEnabled,
+    keepTurns: settings.contextSavingKeepTurns,
+    maxItems: assistant?.contextRecallLimit ?? settings.contextRecallMaxItems,
+    // D5 gate: the assistant switch, or the legacy conversation switch.
+    recallEnabled:
+        assistant?.enableContextRecall == true || imageSettings.allowRecall,
+    summaryEnabled: assistant?.contextSummaryEnabled == true,
+  );
+
+  /// Pinned recall items in handle space: images, then pinned tool results.
+  Set<String> _pinnedRecallItems(ImageContextSettings imageSettings) => {
+    for (final key in imageSettings.pinned) imageItemId(key),
+  };
 
   // Callbacks for UI updates (set by home_page)
   OnMessagesChanged? onMessagesChanged;
@@ -194,7 +246,13 @@ class MessageGenerationService {
     Set<String> imageFilteredRevisions = const {},
     String? requiredAttachmentMessageId,
     bool syncWorkspaceAttachments = true,
+    bool discoverWorkspaceTools = false,
+    bool windowStartApplied = false,
     bool persistWorldBookActivation = true,
+    ContextSavingPolicy? contextSaving,
+    ContextRecallStore? recallStore,
+    Set<String> pinnedRecallItems = const {},
+    void Function(List<ContextRecallItem> omittedItems)? onOmitted,
     void Function(int before, int after)? onWorldBookActivationPersisted,
   }) async {
     WorkspaceProvider? workspaceProvider;
@@ -247,6 +305,10 @@ class MessageGenerationService {
       responsesScope: kind == ProviderKind.openai && cfg.useResponseApi == true
           ? responsesReplayScope(cfg, modelId)
           : null,
+      contextSaving: contextSaving,
+      recallStore: recallStore,
+      pinnedRecallItems: pinnedRecallItems,
+      onOmitted: onOmitted,
     );
 
     if (assistant != null && assistant.regexRules.isNotEmpty) {
@@ -283,7 +345,10 @@ class MessageGenerationService {
                   chatService.contextOperationsFor(currentConversation.id),
                 ) !=
                 null);
-    if (applyMessageLimit && !hasFixedStart) {
+    // Only a window that was actually applied to the read history may skip the
+    // legacy crop. Callers pass this explicitly; guessing from extras would
+    // re-crop a fresh window or skip the crop when nothing was applied.
+    if (applyMessageLimit && !hasFixedStart && !windowStartApplied) {
       messageBuilderService.applyContextLimit(apiMessages, assistant);
     }
 
@@ -383,19 +448,40 @@ class MessageGenerationService {
       afterNewSection: addedWorkspace || addedSkills,
     );
 
-    final mcpRouteSnapshot = generationController.captureMcpToolRoutes(
+    final mcpRouteSnapshot = await generationController.captureMcpToolRoutes(
       assistant,
       conversationId: currentConversation?.id,
+      discoverWorkspaceTools:
+          discoverWorkspaceTools &&
+          ModelSpecResolver.instance.spec(cfg, modelId).supportsTool,
     );
+    // The policy is captured once, before any tool is declared, so the
+    // declaration, the final body and the handler all read the same snapshot.
+    final devSearch = ToolPolicies.selectedDevSearch(settings);
+    final builtInFetchNames = <String>{
+      for (final name in mcpRouteSnapshot.exposedNames)
+        if (mcpRouteSnapshot.isBuiltInRoute(name)) name,
+    };
+    final toolPolicy = ToolPolicies.chat(
+      devSearch: devSearch,
+      // Pinning restores a declaration this request would carry: a model that
+      // takes no tools, or an assistant with search off, never gets one.
+      searchDeclared:
+          generationController.isToolModel(providerKey, modelId) &&
+          assistant?.searchEnabled == true,
+      builtInFetchToolNames: builtInFetchNames,
+    );
+    final declarableBuiltInSearch = devSearch == null && hasBuiltInSearch;
     final toolDefs = generationController.buildToolDefinitions(
       settings,
       assistant,
       providerKey,
       modelId,
-      hasBuiltInSearch,
+      declarableBuiltInSearch,
       mcpRouteSnapshot: mcpRouteSnapshot,
       workspaceContext: workspaceContext,
       conversationId: currentConversation?.id,
+      toolPolicy: toolPolicy,
     );
     return UnprocessedRequestContext(
       apiMessages: apiMessages,
@@ -405,6 +491,8 @@ class MessageGenerationService {
       mcpRouteSnapshot: mcpRouteSnapshot,
       workspaceAttachments: workspaceAttachments,
       cfg: cfg,
+      toolPolicy: toolPolicy,
+      devSearch: devSearch,
     );
   }
 
@@ -543,13 +631,24 @@ class MessageGenerationService {
       assistant = assistantId == null ? null : assistants.getById(assistantId);
     } catch (_) {}
     final conversation = chatService.getConversation(conversationId);
+    // Previews must agree with the request that will follow, so they share the
+    // rolling-window decision but never persist it; only a send commits.
+    final window = messagesOverride == null && applyMessageLimit
+        ? await chatService.resolveContextWindow(
+            conversationId,
+            assistant: assistant,
+          )
+        : null;
     final messages =
         messagesOverride ??
         await chatService.loadSelectedContextMessages(
           conversationId,
-          limit: applyMessageLimit && assistant?.limitContextMessages == true
-              ? assistant!.contextMessageSize
-              : 0x7fffffff,
+          limit:
+              window?.readLimit ??
+              (applyMessageLimit && assistant?.limitContextMessages == true
+                  ? assistant!.contextMessageSize
+                  : 0x7fffffff),
+          windowStartGroupId: window?.startGroupId,
         );
     final imageSettings = await chatService.imageContextSettings(
       conversationId,
@@ -559,11 +658,17 @@ class MessageGenerationService {
       imageSettings.excluded,
     );
     final requestMessages = excludedAttachments.messages;
+    final contextSaving = _contextSavingPolicy(
+      settings: settings,
+      assistant: assistant,
+      imageSettings: imageSettings,
+    );
     final packed = await assembleUnprocessedRequestContext(
       fixedContextStart: fixedContextStart,
       promptTime: promptTime,
       forceResponses: forceResponses,
       applyMessageLimit: applyMessageLimit,
+      windowStartApplied: window != null,
       messages: requestMessages,
       imageFilteredRevisions: excludedAttachments.affectedRevisions,
       versionSelections: chatService.getVersionSelections(conversationId),
@@ -575,6 +680,11 @@ class MessageGenerationService {
       modelId: modelId,
       syncWorkspaceAttachments: false,
       persistWorldBookActivation: persistWorldBookActivation,
+      contextSaving: contextSaving,
+      recallStore: contextSaving.enabled
+          ? await chatService.contextRecallStore(conversationId)
+          : const ContextRecallStore(),
+      pinnedRecallItems: _pinnedRecallItems(imageSettings),
     );
     // Reuse the send path to include the live memory snapshot and frozen user
     // prompts. Previewing must never freeze a draft, run OCR, or write extras.
@@ -595,9 +705,7 @@ class MessageGenerationService {
       messages,
       imageSettings.excluded,
     );
-    final imageContext =
-        ChatApiService.supportsOpenAIImagesApiRouting(packed.cfg, modelId) ||
-            shouldUseZhipuLayoutParsing(packed.cfg, modelId)
+    final imageContext = shouldUseZhipuLayoutParsing(packed.cfg, modelId)
         ? null
         : await _imageContext(
             conversationId,
@@ -606,6 +714,7 @@ class MessageGenerationService {
             settings,
             modelId,
             imageSettings: imageSettings,
+            assistant: assistant,
           );
     if (imageContext != null) {
       await imageContext.prepareMessages(
@@ -613,6 +722,9 @@ class MessageGenerationService {
         const [],
         parseMarkdownImages: settings.sendMarkdownImageLinksAsImages,
         allowRemoteImages: imageContext.allowsRemoteUserImages,
+        includeGeneratedReferences: packed.toolDefs.any(
+          GenerateImageTool.acceptsReferences,
+        ),
       );
     }
     final imagePreview = await imageContext?.preview();
@@ -645,6 +757,7 @@ class MessageGenerationService {
     SettingsProvider settings,
     String modelId, {
     required ImageContextSettings imageSettings,
+    Assistant? assistant,
     bool omitImages = false,
   }) async {
     final cfg = packed.cfg;
@@ -672,13 +785,33 @@ class MessageGenerationService {
         (kind == ProviderKind.google &&
             cfg.vertexAI == true &&
             modelId.toLowerCase().startsWith('claude-'));
+    // D5 gate: the assistant switch, or the legacy conversation switch.
+    final recallEnabled =
+        assistant?.enableContextRecall == true || imageSettings.allowRecall;
+    final recallStore = recallEnabled
+        ? await chatService.contextRecallStore(conversationId)
+        : const ContextRecallStore();
     return RequestImageContext(
       settings: imageSettings,
+      ownsCreationImage: (uri) async =>
+          await chatService.chatRepositoryOrNull?.mediaRepository.ownsImage(
+            uri,
+          ) ==
+          true,
+      assistantRecallEnabled: assistant?.enableContextRecall == true,
+      // Match the tool results in the actual request, including placeholders.
+      toolResults: recallEnabled
+          ? MessageBuilderService.requestToolResultsIn(chatService, messages)
+          : const [],
+      recallStore: recallStore,
+      maxRecallItems:
+          assistant?.contextRecallLimit ?? settings.contextRecallMaxItems,
       images: await RequestImageContext.collectHistory(
         history,
         parseMarkdownImages: settings.sendMarkdownImageLinksAsImages,
         allowRemoteImages: remoteImages,
         excluded: imageSettings.excluded,
+        indexGenerated: recallEnabled,
       ),
       userTurns: RequestImageContext.userTurnsFor(history),
       inlineRemoteUsers: kind == ProviderKind.google,
@@ -692,7 +825,7 @@ class MessageGenerationService {
       budget: cfg.requestBudgetForModel(modelId),
       historyBudget: cfg.defaultRequestBudget,
       canImageInput: spec.supportsImageInput,
-      canRecall: packed.toolDefs.any(ViewImageTool.supportsHistory),
+      canRecall: packed.toolDefs.any(ViewImageTool.supportsRecall),
       viewImageUris: packed.toolDefs.any(ViewImageTool.supportsFiles)
           ? {for (final file in packed.workspaceAttachments) file.sourceUri}
           : {},
@@ -716,6 +849,9 @@ class MessageGenerationService {
     AskUserInteractionService? askUserService,
     String? processingMessageId,
     String? requiredAttachmentMessageId,
+    BackgroundExecutionTurnState? backgroundTurnState,
+    Future<void> Function(BackgroundToolOutcome outcome)? onBackgroundCompleted,
+    bool windowStartApplied = false,
   }) async {
     var requestRevision = currentConversation == null
         ? null
@@ -754,8 +890,17 @@ class MessageGenerationService {
       imageSettings.excluded,
     );
     final requestMessages = excludedAttachments.messages;
+    final contextSaving = _contextSavingPolicy(
+      settings: settings,
+      assistant: assistant,
+      imageSettings: imageSettings,
+    );
+    final recallStore = !contextSaving.enabled || currentConversation == null
+        ? const ContextRecallStore()
+        : await chatService.contextRecallStore(currentConversation.id);
     final packed = await assembleUnprocessedRequestContext(
       messages: requestMessages,
+      discoverWorkspaceTools: true,
       imageFilteredRevisions: excludedAttachments.affectedRevisions,
       versionSelections: versionSelections,
       currentConversation: currentConversation,
@@ -765,6 +910,23 @@ class MessageGenerationService {
       providerKey: providerKey,
       modelId: modelId,
       requiredAttachmentMessageId: requiredAttachmentMessageId,
+      windowStartApplied: windowStartApplied,
+      contextSaving: contextSaving,
+      recallStore: recallStore,
+      pinnedRecallItems: _pinnedRecallItems(imageSettings),
+      onOmitted: (items) {
+        final id = currentConversation?.id;
+        if (id == null || assistant == null) return;
+        unawaited(
+          contextSummaryService.ensureSummaries(
+            conversationId: id,
+            items: items,
+            assistant: assistant,
+            settings: settings,
+            chatService: chatService,
+          ),
+        );
+      },
       onWorldBookActivationPersisted: (before, after) {
         // Accept only this preparation's own write. A history edit before or
         // during persistence invalidates provenance and must not be rebased.
@@ -853,9 +1015,7 @@ class MessageGenerationService {
     );
     RequestImageContext? imageContext;
     if (currentConversation != null &&
-        (omitImages ||
-            (!ChatApiService.supportsOpenAIImagesApiRouting(cfg, modelId) &&
-                !shouldUseZhipuLayoutParsing(cfg, modelId)))) {
+        (omitImages || !shouldUseZhipuLayoutParsing(cfg, modelId))) {
       imageContext = await _imageContext(
         currentConversation.id,
         messages,
@@ -863,6 +1023,7 @@ class MessageGenerationService {
         settings,
         modelId,
         imageSettings: imageSettings,
+        assistant: assistant,
         omitImages: omitImages,
       );
       lastUserImagePaths = await imageContext.prepareMessages(
@@ -870,6 +1031,9 @@ class MessageGenerationService {
         lastUserImagePaths,
         parseMarkdownImages: settings.sendMarkdownImageLinksAsImages,
         allowRemoteImages: imageContext.allowsRemoteUserImages,
+        includeGeneratedReferences: packed.toolDefs.any(
+          GenerateImageTool.acceptsReferences,
+        ),
       );
     } else {
       await messageBuilderService.inlineLocalImages(apiMessages);
@@ -904,12 +1068,22 @@ class MessageGenerationService {
             conversationId: currentConversation?.id,
             mcpRouteSnapshot: mcpRouteSnapshot,
             workspaceContext: workspaceContext,
+            backgroundTurnState: backgroundTurnState,
+            onBackgroundCompleted: onBackgroundCompleted,
+            toolPolicy: packed.toolPolicy,
+            devSearch: packed.devSearch,
           )
         : null;
 
+    final currentImageIds = imageContext?.currentGenerationReferenceIds;
     return PreparedGeneration(
       apiMessages: apiMessages,
-      toolDefs: toolDefs,
+      toolDefs: currentImageIds == null || currentImageIds.isEmpty
+          ? toolDefs
+          : [
+              for (final tool in toolDefs)
+                GenerateImageTool.withCurrentAttachments(tool, currentImageIds),
+            ],
       onToolCall: onToolCall,
       hasBuiltInSearch: hasBuiltInSearch,
       lastUserImagePaths: lastUserImagePaths,
@@ -917,6 +1091,8 @@ class MessageGenerationService {
       contextUsageRevision: requestRevision,
       imageContext: imageContext,
       probePayload: probe?.payload,
+      toolPolicy: packed.toolPolicy,
+      devSearch: packed.devSearch,
     );
   }
 
@@ -1115,9 +1291,11 @@ class MessageGenerationService {
 
     final parts = <MessagePart>[TextPart(processedUserText)];
     for (final path in input.imagePaths) {
+      final uri = SandboxPathResolver.canonicalize(path);
       parts.add(
         ImagePart(
-          uri: SandboxPathResolver.canonicalize(path),
+          uri: uri,
+          generationItemId: KelivoFileUri.generationImageItemId(uri),
           mime: await inferAttachmentMime(uri: path),
         ),
       );
@@ -1193,7 +1371,6 @@ class MessageGenerationService {
     required ChatMessage assistantMessage,
     required PreparedGeneration prepared,
     required List<String> userImagePaths,
-    required bool allowImagesApiRouting,
     required String providerKey,
     required String modelId,
     required Assistant? assistant,
@@ -1222,7 +1399,6 @@ class MessageGenerationService {
             allowRemoteImages: prepared.imageContext!.allowsRemoteUserImages,
           ) ??
           userImagePaths,
-      allowImagesApiRouting: allowImagesApiRouting,
       providerKey: providerKey,
       modelId: modelId,
       assistant: assistant,
@@ -1230,6 +1406,7 @@ class MessageGenerationService {
       config: settings.getProviderConfig(providerKey),
       toolDefs: prepared.toolDefs,
       onToolCall: prepared.onToolCall,
+      toolPolicy: prepared.toolPolicy,
       probePayload: prepared.probePayload,
       extraHeaders: buildConversationRequestHeaders(
         conversationId: assistantMessage.conversationId,

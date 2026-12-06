@@ -146,7 +146,10 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
                 icon: Lucide.MessagesSquare,
                 label: l10n.assistantEditContextMessagesTitle,
                 detailText: a.limitContextMessages
-                    ? a.contextMessageSize.toString()
+                    ? l10n.assistantEditContextWindowRange(
+                        _windowTargetValue(a),
+                        _windowLimitValue(a),
+                      )
                     : l10n.assistantEditParameterDisabled2,
                 onTap: () => _showContextMessagesSheet(context, a),
               ),
@@ -846,13 +849,6 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
             child: Builder(
               builder: (context) {
                 final cs = Theme.of(context).colorScheme;
-                final value = _clampContextMessages(
-                  context
-                          .watch<AssistantProvider>()
-                          .getById(widget.assistantId)
-                          ?.contextMessageSize ??
-                      20,
-                );
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -901,48 +897,13 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
                     ),
                     const SizedBox(height: 8),
                     if (a.limitContextMessages) ...[
-                      _SliderTileNew(
-                        value: value.toDouble(),
-                        min: _contextMessageMin.toDouble(),
-                        max: _contextMessageMax.toDouble(),
-                        divisions: _contextMessageMax - _contextMessageMin,
-                        label: value.toString(),
-                        customLabelStops: const <double>[
-                          1.0,
-                          64.0,
-                          128.0,
-                          256.0,
-                          512.0,
-                          1024.0,
-                          2048.0,
-                          4096.0,
-                        ],
-                        onLabelTap: () async {
-                          final assistantProvider = context
-                              .read<AssistantProvider>();
-                          final chosen = await _showContextMessageInputDialog(
-                            context,
-                            initialValue: value,
-                          );
-                          if (!context.mounted || chosen == null) return;
-                          await assistantProvider.updateAssistant(
-                            a.copyWith(contextMessageSize: chosen),
-                          );
-                        },
-                        onChanged: (v) =>
-                            context.read<AssistantProvider>().updateAssistant(
-                              a.copyWith(
-                                contextMessageSize: _clampContextMessages(v),
-                              ),
+                      ContextWindowEditor(
+                        assistantId: widget.assistantId,
+                        onExactInput: (initial) =>
+                            _showContextMessageInputDialog(
+                              context,
+                              initialValue: initial,
                             ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        l10n.assistantEditContextMessagesDescription,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: cs.onSurface.withValues(alpha: 0.6),
-                        ),
                       ),
                     ] else ...[
                       Padding(
@@ -1191,7 +1152,9 @@ class _SliderTileNew extends StatelessWidget {
     this.divisions,
     required this.label,
     required this.onChanged,
+    // ignore: unused_element_parameter
     this.customLabelStops,
+    // ignore: unused_element_parameter
     this.onLabelTap,
   });
 

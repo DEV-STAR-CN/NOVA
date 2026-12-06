@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../desktop/desktop_window_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/app_localizations_en.dart';
 import '../../../l10n/app_localizations_zh.dart';
@@ -12,8 +13,10 @@ enum SettingsSearchDestination {
   theme,
   themeAdvanced,
   chatDisplay,
+  tokenUsage,
   rendering,
   behavior,
+  contextProcessing,
   image,
   messageStyle,
   autoRetry,
@@ -52,10 +55,12 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.themeAdvanced => l.themeAdvancedSettingsPageTitle,
     SettingsSearchDestination.chatDisplay =>
       l.displaySettingsPageChatItemDisplayTitle,
+    SettingsSearchDestination.tokenUsage => l.tokenUsageDisplayTitle,
     SettingsSearchDestination.rendering =>
       l.displaySettingsPageRenderingSettingsTitle,
     SettingsSearchDestination.behavior =>
       l.displaySettingsPageBehaviorStartupTitle,
+    SettingsSearchDestination.contextProcessing => l.contextProcessingTitle,
     SettingsSearchDestination.image => l.imageSettingsPageTitle,
     SettingsSearchDestination.messageStyle => l.messageStyleSettingsPageTitle,
     SettingsSearchDestination.autoRetry => l.settingsPageAutoRetry,
@@ -94,8 +99,10 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.theme => LucideIcons.palette,
     SettingsSearchDestination.themeAdvanced => LucideIcons.layers,
     SettingsSearchDestination.chatDisplay => LucideIcons.messageCircle,
+    SettingsSearchDestination.tokenUsage => LucideIcons.calculator,
     SettingsSearchDestination.rendering => LucideIcons.textInitial,
     SettingsSearchDestination.behavior => LucideIcons.settings2,
+    SettingsSearchDestination.contextProcessing => LucideIcons.scissors,
     SettingsSearchDestination.image => LucideIcons.image,
     SettingsSearchDestination.messageStyle => LucideIcons.messageSquare,
     SettingsSearchDestination.autoRetry => LucideIcons.refreshCw,
@@ -130,8 +137,10 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.theme ||
     SettingsSearchDestination.themeAdvanced ||
     SettingsSearchDestination.chatDisplay ||
+    SettingsSearchDestination.tokenUsage ||
     SettingsSearchDestination.rendering ||
     SettingsSearchDestination.behavior ||
+    SettingsSearchDestination.contextProcessing ||
     SettingsSearchDestination.image ||
     SettingsSearchDestination.messageStyle ||
     SettingsSearchDestination.autoRetry ||
@@ -224,6 +233,8 @@ class SettingsSearchIndex {
           l.settingsPageDisplay,
         if (!desktop && destination == SettingsSearchDestination.themeAdvanced)
           l.displaySettingsPageThemeSettingsTitle,
+        if (!desktop && destination == SettingsSearchDestination.tokenUsage)
+          l.displaySettingsPageChatItemDisplayTitle,
         if (!page) destination.title(l),
       ];
       items.add(
@@ -293,8 +304,17 @@ class SettingsSearchIndex {
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageBehaviorStartupTitle,
       page: true,
-      keywords: 'startup behavior 启动 啟動 行为 行為 折叠 摺疊',
+      keywords: 'startup behavior 启动 啟動 行为 行為 折叠 摺疊 background 后台',
       targetLabel: desktop ? l.displaySettingsPageBehaviorStartupTitle : null,
+    );
+    add(
+      'contextProcessing',
+      SettingsSearchDestination.contextProcessing,
+      (l) => l.contextProcessingTitle,
+      page: true,
+      keywords:
+          'context saving recall omit placeholder 上下文 节省 節省 召回 占位 佔位',
+      targetLabel: desktop ? l.contextProcessingTitle : null,
     );
     add(
       'image',
@@ -510,6 +530,16 @@ class SettingsSearchIndex {
       page: true,
       keywords: 'about version update 关于 關於 版本 更新',
     );
+    add(
+      'appUpdateCheck',
+      SettingsSearchDestination.about,
+      (l) => l.appUpdateCheck,
+    );
+    add(
+      'appUpdateAuto',
+      SettingsSearchDestination.about,
+      (l) => l.appUpdateAuto,
+    );
     if (!desktop) {
       add(
         'sponsor',
@@ -624,9 +654,19 @@ class SettingsSearchIndex {
       keywords: 'token usage 令牌 消耗 用量',
     );
     add(
+      'tokenUsageDisplayTitle',
+      SettingsSearchDestination.tokenUsage,
+      (l) => l.tokenUsageDisplayTitle,
+      page: true,
+      targetLabel: desktop ? l.displaySettingsPageShowTokenStatsTitle : null,
+      keywords:
+          'token usage footer position cache speed cost requests 页脚 位置 缓存 速度 费用 请求次数',
+    );
+    add(
       'displaySettingsPageShowTotalTokensTitle',
-      SettingsSearchDestination.chatDisplay,
+      SettingsSearchDestination.tokenUsage,
       (l) => l.displaySettingsPageShowTotalTokensTitle,
+      targetLabel: desktop ? null : l.tokenUsageShowWholeTurn,
       keywords: 'token usage total API finish 累计 整轮 消耗 用量',
     );
     add(
@@ -638,6 +678,24 @@ class SettingsSearchIndex {
       'displaySettingsPageShowToolCardsTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowToolCardsTitle,
+    );
+    add(
+      'displayChatImagesAtToolCall',
+      SettingsSearchDestination.chatDisplay,
+      (l) => l.displayChatImagesAtToolCall,
+      keywords: 'image generation 图片 生图 创作 工具',
+    );
+    add(
+      'displayChatImageInfo',
+      SettingsSearchDestination.chatDisplay,
+      (l) => l.displayChatImageInfo,
+      keywords: 'image generation 图片 生图 创作 工具',
+    );
+    add(
+      'displayChatImageLink',
+      SettingsSearchDestination.chatDisplay,
+      (l) => l.displayChatImageLink,
+      keywords: 'image generation 图片 生图 创作 工具',
     );
     add(
       'displaySettingsPageShowProducedFilesTitle',
@@ -661,6 +719,12 @@ class SettingsSearchIndex {
       (l) => l.displaySettingsPageEnableMathTitle,
     );
     add(
+      'displaySettingsPageMathFontTitle',
+      SettingsSearchDestination.rendering,
+      (l) => l.displaySettingsPageMathFontTitle,
+      keywords: 'STIX Two Math LaTeX',
+    );
+    add(
       'displaySettingsPageUseLegacyInlineCodeStyleTitle',
       SettingsSearchDestination.rendering,
       (l) => l.displaySettingsPageUseLegacyInlineCodeStyleTitle,
@@ -671,6 +735,12 @@ class SettingsSearchIndex {
       SettingsSearchDestination.rendering,
       (l) => l.displaySettingsPageUseLegacyCodeBlockStyleTitle,
       keywords: 'code block legacy classic style 代码块 程式碼區塊 旧版 舊版 样式 樣式',
+    );
+    add(
+      'displaySettingsPageUseLegacyDetailsBlockStyleTitle',
+      SettingsSearchDestination.rendering,
+      (l) => l.displaySettingsPageUseLegacyDetailsBlockStyleTitle,
+      keywords: 'markdown details collapsible block legacy 折叠栏 摺疊欄 折叠块 摺疊區塊',
     );
     add(
       'displaySettingsPageEnableUserMarkdownTitle',
@@ -766,11 +836,6 @@ class SettingsSearchIndex {
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageEditAssistantKeepThinkingToolCardsTitle,
     );
-    add(
-      'displaySettingsPageShowUpdatesTitle',
-      SettingsSearchDestination.behavior,
-      (l) => l.displaySettingsPageShowUpdatesTitle,
-    );
     if (!desktop) {
       add(
         'displaySettingsPageKeepScreenOnDuringGenerationTitle',
@@ -837,6 +902,12 @@ class SettingsSearchIndex {
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageLongPasteAsFileTitle,
       keywords: 'paste clipboard threshold 粘贴 貼上 长文本 长文',
+    );
+    add(
+      'textAttachmentReadLimitTitle',
+      SettingsSearchDestination.behavior,
+      (l) => l.textAttachmentReadLimitTitle,
+      keywords: 'txt md markdown attachment file size limit 文本 附件 大小 上限',
     );
     if (!desktop) {
       add(
@@ -910,6 +981,22 @@ class SettingsSearchIndex {
         'desktopDisplaySettingsTopicPositionTitle',
         SettingsSearchDestination.display,
         (l) => l.desktopDisplaySettingsTopicPositionTitle,
+      );
+    }
+    if (DesktopWindowController.supportsWindowPin(platform)) {
+      add(
+        'desktopShowWindowPinButton',
+        SettingsSearchDestination.display,
+        (l) => l.desktopShowWindowPinButton,
+        keywords: 'always on top pin 置顶 置頂 图钉 圖釘',
+      );
+    }
+    if (!kIsWeb && platform == TargetPlatform.macOS) {
+      add(
+        'macosDockIconFollowsAppearance',
+        SettingsSearchDestination.display,
+        (l) => l.macosDockIconFollowsAppearance,
+        keywords: 'dock icon dark light 程序坞 程式塢 深色 浅色 淺色',
       );
     }
     if (!kIsWeb && platform == TargetPlatform.linux) {

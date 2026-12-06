@@ -12,6 +12,30 @@ class RequestToolDeclarations {
   Set<String> _names = const {};
   bool _claudeOAuth = false;
 
+  /// Identity of the assistant response whose tool calls are being executed.
+  ///
+  /// The round rotates it, so every call the response emits shares one token —
+  /// including Claude's streaming `ToolCallEnd`, which arrives one call at a
+  /// time and cannot be batched from a call list or from a clock. The HTTP
+  /// attempt does not rotate it, so a retried attempt stays in the same batch.
+  Object _batchToken = Object();
+  int _batchSerial = 0;
+  final Set<Object> _claimedSearches = <Object>{};
+
+  Object get searchBatchToken => _batchToken;
+
+  /// Stable string identity of the current assistant response.
+  ///
+  /// Handed to the virtual tools, whose per-batch admission is keyed by it.
+  String get searchBatchId => 'batch-$_batchSerial';
+
+  /// Claims the one search a response may run, when its policy limits it.
+  ///
+  /// Returns false when this response already claimed its search, whether that
+  /// call succeeded or failed: the remaining calls must stay busy rather than
+  /// retry the same search inside one response.
+  bool claimSearchBatch() => _claimedSearches.add(_batchToken);
+
   static Set<String> _functionNames(Object? tools) {
     final names = <String>{};
     if (tools is! List) return names;
@@ -67,6 +91,15 @@ class RequestToolDeclarations {
     }
     _names = names;
     _claudeOAuth = claudeOAuth;
+  }
+
+  /// Starts the next assistant response of this generation.
+  ///
+  /// Rotation belongs to the round, not to the HTTP attempt: a retried attempt
+  /// re-sends the same response and must not gain a second search.
+  void roundStarted() {
+    _batchSerial++;
+    _batchToken = Object();
   }
 
   String? advertisedName(String name) {

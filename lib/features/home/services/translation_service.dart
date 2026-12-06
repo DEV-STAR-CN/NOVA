@@ -1,6 +1,9 @@
+import '../../../core/models/usage_event.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/models/assistant.dart';
 import '../../../core/models/chat_message.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/settings_provider.dart';
@@ -9,6 +12,23 @@ import '../../../core/services/api/retry_policy.dart';
 import '../../../core/services/api/stream/stream_chunk.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../settings/widgets/language_select_sheet.dart';
+import '../../translate/services/translation_prompt.dart'
+    show buildTranslationPrompt;
+import '../utils/model_display_helper.dart';
+
+/// A dedicated translation model takes precedence over the assistant's chat
+/// default. Translation does not inherit a conversation-specific pin.
+({String? providerKey, String? modelId}) resolveTranslationModel(
+  SettingsProvider settings, {
+  Assistant? assistant,
+}) {
+  final providerKey = settings.translateModelProvider;
+  final modelId = settings.translateModelId;
+  if (providerKey != null && modelId != null) {
+    return (providerKey: providerKey, modelId: modelId);
+  }
+  return resolveChatModel(settings, assistant: assistant);
+}
 
 /// 翻译结果类型
 enum TranslationResultType {
@@ -101,7 +121,10 @@ class TranslationService {
     final assistant = context.read<AssistantProvider>().currentAssistant;
 
     // 显示语言选择器
-    final language = await showLanguageSelector(context);
+    final language = await showLanguageSelector(
+      context,
+      languages: translationTargetOptions(settings.visibleTranslationLanguages),
+    );
     if (language == null) {
       return TranslationResult(type: TranslationResultType.cancelled);
     }
@@ -118,15 +141,8 @@ class TranslationService {
       return TranslationResult(type: TranslationResultType.cleared);
     }
 
-    // 获取翻译模型配置，回退顺序：翻译专用 -> 助手模型 -> 全局默认
-    final translateProvider =
-        settings.translateModelProvider ??
-        assistant?.chatModelProvider ??
-        settings.currentModelProvider;
-    final translateModelId =
-        settings.translateModelId ??
-        assistant?.chatModelId ??
-        settings.currentModelId;
+    final (providerKey: translateProvider, modelId: translateModelId) =
+        resolveTranslationModel(settings, assistant: assistant);
 
     if (translateProvider == null || translateModelId == null) {
       return TranslationResult(type: TranslationResultType.noModelConfigured);
@@ -135,21 +151,27 @@ class TranslationService {
     // 用户已选择语言且模型配置有效，通知开始翻译
     onTranslationStarted();
 
-    // 提取要翻译的文本内容
-    String textToTranslate = message.content;
     final runToken = Object();
     _runs[message.id] = runToken;
 
     try {
       // 构建翻译 prompt
-      String prompt = settings.translatePrompt
-          .replaceAll('{source_text}', textToTranslate)
-          .replaceAll('{target_lang}', language.displayName);
+      final prompt = buildTranslationPrompt(
+        template: settings.translatePrompt,
+        sourceText: message.content,
+        targetCode: translationPromptTarget(language),
+      );
 
       // 创建翻译请求
       final provider = settings.getProviderConfig(translateProvider);
 
       final translationStream = ChatApiService.sendMessageStream(
+        attribution: UsageAttribution(
+          UsagePurpose.translate,
+          conversationId: message.conversationId,
+          assistantId: assistant?.id,
+          messageId: message.id,
+        ),
         conversationId: message.conversationId,
         config: provider,
         modelId: translateModelId,

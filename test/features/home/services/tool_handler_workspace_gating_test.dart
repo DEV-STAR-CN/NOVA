@@ -119,7 +119,12 @@ void main() {
       isToolModel: (_, __) => true,
       workspaceContext: context(),
     );
-    expect(withCtx.map(nameOf), containsAll(WorkspaceToolsService.toolNames));
+    final workspaceNames = {
+      ...WorkspaceToolsService.toolNames,
+      ViewImageTool.name,
+    }..remove(ViewImageTool.workspaceName);
+    expect(withCtx.map(nameOf), containsAll(workspaceNames));
+    expect(withCtx.map(nameOf), isNot(contains(ViewImageTool.workspaceName)));
 
     final withHistory = service.buildToolDefinitions(
       settings,
@@ -131,9 +136,9 @@ void main() {
       conversationId: 'chat',
     );
     final chatImage = withHistory.singleWhere(
-      (tool) => nameOf(tool) == 'view_image',
+      (tool) => nameOf(tool) == ViewImageTool.name,
     );
-    expect(ViewImageTool.supportsHistory(chatImage), isTrue);
+    expect(ViewImageTool.supportsRecall(chatImage), isTrue);
     expect(ViewImageTool.supportsFiles(chatImage), isFalse);
     expect(withHistory.map(nameOf), isNot(contains('read_chat_image')));
 
@@ -147,8 +152,10 @@ void main() {
       conversationId: 'chat',
       workspaceContext: context(),
     );
-    final viewer = combined.singleWhere((tool) => nameOf(tool) == 'view_image');
-    expect(ViewImageTool.supportsHistory(viewer), isTrue);
+    final viewer = combined.singleWhere(
+      (tool) => nameOf(tool) == ViewImageTool.name,
+    );
+    expect(ViewImageTool.supportsRecall(viewer), isTrue);
     expect(ViewImageTool.supportsFiles(viewer), isTrue);
 
     final textOnly = service.buildToolDefinitions(
@@ -160,7 +167,9 @@ void main() {
       isToolModel: (_, __) => true,
       workspaceContext: context(),
     );
-    expect(textOnly.map(nameOf), isNot(contains('view_image')));
+    // A model without vision keeps the tool: it can still recall tool results.
+    expect(textOnly.map(nameOf), contains(ViewImageTool.name));
+    expect(textOnly.map(nameOf), isNot(contains(ViewImageTool.workspaceName)));
     expect(textOnly.map(nameOf), contains('read_file'));
 
     final noTools = service.buildToolDefinitions(

@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:Kelivo/core/database/chat_database_repository.dart';
 import 'package:Kelivo/core/models/conversation_mcp_settings.dart';
+import 'package:Kelivo/core/models/memory_entry.dart';
 import 'package:Kelivo/core/models/conversation.dart';
 import 'package:Kelivo/core/models/tool_permission_mode.dart';
+import 'package:Kelivo/core/models/tool_availability_probe_config.dart';
 import 'package:Kelivo/core/models/image_context.dart';
 import 'package:Kelivo/core/services/api/request_image_context.dart';
 import 'package:Kelivo/core/services/api/tool_call_cancellation.dart';
@@ -17,10 +20,14 @@ import 'package:Kelivo/core/models/assistant.dart';
 import 'package:Kelivo/core/models/tool_schema_override.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/mcp_provider.dart';
+import 'package:Kelivo/core/providers/memory_provider_v2.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/mcp/mcp_tool_service.dart';
+import 'package:Kelivo/core/services/memory/memory_repository.dart';
+import 'package:Kelivo/core/services/memory/memory_tools.dart';
 import 'package:Kelivo/core/services/search/search_tool_service.dart';
 import 'package:Kelivo/utils/mcp_structured_image.dart';
+import 'package:Kelivo/features/home/services/background_execution.dart';
 import 'package:Kelivo/features/home/services/local_tools_service.dart';
 import 'package:Kelivo/features/home/services/tool_approval_service.dart';
 import 'package:Kelivo/features/home/services/tool_handler_service.dart';
@@ -83,7 +90,7 @@ void main() {
           final before = ClientToolResult.fromHandler(
             await handler('view_image', {}),
           );
-          expect(before.content, contains('"images"'));
+          expect(before.content, contains('"items"'));
           await chat.setImageContextSettings(
             'chat',
             const ImageContextSettings(allowRecall: false),
@@ -104,6 +111,355 @@ void main() {
       );
     },
   );
+
+  testWidgets('a background call answers with a receipt at once', (
+    tester,
+  ) async {
+    final assistants = AssistantProvider(
+      preferences: createBusinessTestPreferences(),
+    );
+    final mcpProvider = McpProvider(
+      preferences: createBusinessTestPreferences(),
+    );
+    final toolSvc = McpToolService();
+    final settings = SettingsProvider(createBusinessTestPreferences());
+    addTearDown(assistants.dispose);
+    addTearDown(mcpProvider.dispose);
+    addTearDown(toolSvc.dispose);
+    addTearDown(settings.dispose);
+    await settings.loaded;
+    await assistants.loaded;
+    // The policy is built from the live setting, so the master switch must be
+    // on before the handler is created.
+    await settings.setBackgroundExecutionEnabled(true);
+    const assistant = Assistant(
+      id: 'assistant',
+      name: 'Assistant',
+      localToolIds: [LocalToolNames.calculate],
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AssistantProvider>.value(value: assistants),
+          ChangeNotifierProvider<McpProvider>.value(value: mcpProvider),
+          ChangeNotifierProvider<McpToolService>.value(value: toolSvc),
+          ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+        ],
+        child: const SizedBox.shrink(),
+      ),
+    );
+
+    await tester.runAsync(() async {
+      // Created inside runAsync on purpose: a Completer built in the test's
+      // fake async zone schedules its notifications on that zone's microtask
+      // queue, which never drains here, so awaiting it would hang forever.
+      final completed = Completer<BackgroundToolOutcome>();
+      final handler =
+          ToolHandlerService(
+            contextProvider: tester.element(find.byType(SizedBox)),
+          ).buildToolCallHandler(
+            settings,
+            assistant,
+            conversationId: 'chat',
+            backgroundTurnState: BackgroundExecutionTurnState(),
+            onBackgroundCompleted: (outcome) async {
+              completed.complete(outcome);
+            },
+          )!;
+
+      final receipt = ClientToolResult.fromHandler(
+        await handler('calculate', {
+          'expression': '1 + 1',
+          'wake-up': false,
+        }, toolCallId: 'call_bg'),
+      );
+      expect(receipt.content, contains('"type":"background_task"'));
+      expect(receipt.content, contains('"task_id":"call_bg"'));
+
+      // The cap keeps a regression in the detached path from hanging the suite.
+      final outcome = await completed.future.timeout(
+        const Duration(seconds: 5),
+      );
+      expect(outcome.toolCallId, 'call_bg');
+      expect(outcome.content, contains('"expression":"1 + 1"'));
+      // The control parameters never reach the tool.
+      expect(outcome.args.containsKey('wake-up'), isFalse);
+      expect(outcome.args.containsKey('Foreground-Execution'), isFalse);
+      expect(outcome.isError, isFalse);
+      expect(outcome.wake, isFalse);
+    });
+  });
+
+  testWidgets('an approval-gated call never runs in the background', (
+    tester,
+  ) async {
+    final assistants = AssistantProvider(
+      preferences: createBusinessTestPreferences(),
+    );
+    final mcpProvider = McpProvider(
+      preferences: createBusinessTestPreferences(),
+    );
+    final toolSvc = McpToolService();
+    final settings = SettingsProvider(createBusinessTestPreferences());
+    addTearDown(assistants.dispose);
+    addTearDown(mcpProvider.dispose);
+    addTearDown(toolSvc.dispose);
+    addTearDown(settings.dispose);
+    await settings.loaded;
+    await assistants.loaded;
+    // Default background makes an unparameterized call detach on its own, so
+    // only the approval gate can keep the gated call inline.
+    await settings.setBackgroundExecutionEnabled(true);
+    await settings.setDefaultBackgroundExecution(true);
+    const assistant = Assistant(
+      id: 'assistant',
+      name: 'Assistant',
+      localToolIds: [LocalToolNames.calculate, LocalToolNames.calendarCreate],
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AssistantProvider>.value(value: assistants),
+          ChangeNotifierProvider<McpProvider>.value(value: mcpProvider),
+          ChangeNotifierProvider<McpToolService>.value(value: toolSvc),
+          ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+        ],
+        child: const SizedBox.shrink(),
+      ),
+    );
+
+    await tester.runAsync(() async {
+      final completed = Completer<BackgroundToolOutcome>();
+      final handler =
+          ToolHandlerService(
+            contextProvider: tester.element(find.byType(SizedBox)),
+          ).buildToolCallHandler(
+            settings,
+            assistant,
+            conversationId: 'chat',
+            backgroundTurnState: BackgroundExecutionTurnState(),
+            onBackgroundCompleted: (outcome) async {
+              completed.complete(outcome);
+            },
+          )!;
+
+      // Requires user approval: the prompt belongs to this turn, so the call
+      // runs inline and returns its own result, never the receipt.
+      final gated = ClientToolResult.fromHandler(
+        await handler(LocalToolNames.calendarCreate, {
+          'title': 'standup',
+        }, toolCallId: 'call_gated'),
+      );
+      expect(gated.content, isNot(contains('"background_task"')));
+      // Its own tool result (a gated tool_error in this harness), not a receipt.
+      expect(gated.content, contains('"type":"tool_error"'));
+      expect(completed.isCompleted, isFalse);
+
+      // Control: the same settings do detach a tool without an approval gate.
+      final detached = ClientToolResult.fromHandler(
+        await handler('calculate', {
+          'expression': '1 + 1',
+        }, toolCallId: 'call_plain'),
+      );
+      expect(detached.content, contains('"type":"background_task"'));
+
+      final outcome = await completed.future.timeout(
+        const Duration(seconds: 5),
+      );
+      expect(outcome.toolCallId, 'call_plain');
+      expect(outcome.wake, isFalse);
+    });
+  });
+
+  group('memory write background dispatch', () {
+    for (final name in [MemoryTools.memoryEdit, MemoryTools.memoryDelete]) {
+      final edit = name == MemoryTools.memoryEdit;
+      final action = edit ? 'EDIT' : 'ARCHIVE';
+      for (final lockPoint in _MemoryLockPoint.values) {
+        testWidgets('$name with lock point ${lockPoint.name}', (tester) async {
+          // Create the SQLite-backed preference queue in a real async zone,
+          // so writes from the handler can await it without a widget pump.
+          final (
+            :settings,
+            :assistants,
+            :mcp,
+            :toolSvc,
+            :approval,
+            :repository,
+            :reads,
+            :memory,
+          ) = (await tester.runAsync(() async {
+            final harness = await BusinessTestHarness.create();
+            addTearDown(
+              () => tester.runAsync(() async {
+                try {
+                  await harness.preferences.close();
+                } finally {
+                  await harness.close();
+                }
+              }),
+            );
+            final settings = SettingsProvider(harness.preferences);
+            final assistants = AssistantProvider(
+              preferences: harness.preferences,
+            );
+            final mcp = McpProvider(preferences: harness.preferences);
+            final toolSvc = McpToolService();
+            final approval = ToolApprovalService();
+            final repository = _LockAtWriteMemoryRepository(
+              harness.preferences,
+            );
+            final reads = _LockAfterReadChatRepository(harness.database);
+            final memory = MemoryProviderV2(
+              repository: repository,
+              chatRepository: reads,
+            );
+            addTearDown(settings.dispose);
+            addTearDown(assistants.dispose);
+            addTearDown(mcp.dispose);
+            addTearDown(toolSvc.dispose);
+            addTearDown(approval.dispose);
+            addTearDown(memory.dispose);
+            await Future.wait([settings.loaded, assistants.loaded, mcp.loaded]);
+            await settings.setBackgroundExecutionEnabled(true);
+            await settings.setDefaultBackgroundExecution(true);
+            return (
+              settings: settings,
+              assistants: assistants,
+              mcp: mcp,
+              toolSvc: toolSvc,
+              approval: approval,
+              repository: repository,
+              reads: reads,
+              memory: memory,
+            );
+          }))!;
+
+          const assistant = Assistant(
+            id: 'assistant',
+            name: 'Assistant',
+            enableMemory: true,
+          );
+          await tester.pumpWidget(
+            MultiProvider(
+              providers: [
+                ChangeNotifierProvider<AssistantProvider>.value(
+                  value: assistants,
+                ),
+                ChangeNotifierProvider<McpProvider>.value(value: mcp),
+                ChangeNotifierProvider<McpToolService>.value(value: toolSvc),
+                ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+                ChangeNotifierProvider<MemoryProviderV2>.value(value: memory),
+              ],
+              child: const SizedBox.shrink(),
+            ),
+          );
+          await tester.runAsync(() async {
+            const timeout = Duration(seconds: 5);
+            const callId = 'memory-call';
+            const conversationId = 'chat';
+            const before = 'Original memory';
+            const after = 'Edited memory';
+            final entry = await repository.create(
+              scope: MemoryScope.global,
+              type: MemoryType.identity,
+              content: before,
+              source: MemorySource.manual,
+            );
+            const lockedFirst = _MemoryLockPoint.beforeDispatch;
+            if (lockPoint == lockedFirst) {
+              await repository.setLocked(entry.id, true);
+            } else if (lockPoint == _MemoryLockPoint.afterDispatchRead) {
+              reads.afterNextRead = () async {
+                await repository.setLocked(entry.id, true);
+              };
+            } else if (lockPoint == _MemoryLockPoint.beforeWrite) {
+              repository.lockNextWrite = true;
+            }
+
+            final asked = Completer<ToolApprovalRequest>();
+            approval.addListener(() {
+              if (approval.hasPending && !asked.isCompleted) {
+                asked.complete(approval.pendingRequests.single);
+                if (lockPoint != lockedFirst) {
+                  // Unblock a broken detached approval path so it fails fast.
+                  approval.deny(callId, conversationId: conversationId);
+                }
+              }
+            });
+            final completed = Completer<BackgroundToolOutcome>();
+            final handler =
+                ToolHandlerService(
+                  contextProvider: tester.element(find.byType(SizedBox)),
+                ).buildToolCallHandler(
+                  settings,
+                  assistant,
+                  approvalService: approval,
+                  conversationId: conversationId,
+                  onBackgroundCompleted: (outcome) async {
+                    completed.complete(outcome);
+                  },
+                )!;
+            final call = handler(name, {
+              'id': ' ${entry.id} ',
+              if (edit) 'content': after,
+              if (lockPoint != _MemoryLockPoint.never) 'wake-up': false,
+            }, toolCallId: callId);
+
+            if (lockPoint == lockedFirst) {
+              final request = await Future.any<Object?>([
+                asked.future,
+                call,
+              ]).timeout(timeout);
+              expect(request, isA<ToolApprovalRequest>());
+              final pending = request as ToolApprovalRequest;
+              expect(pending.toolCallId, callId);
+              expect(pending.conversationId, conversationId);
+              expect(pending.memoryLock?.operation, action);
+              expect(pending.memoryLock?.entry.id, entry.id);
+              approval.approve(callId, conversationId: conversationId);
+            }
+
+            final result = ClientToolResult.fromHandler(
+              await call.timeout(timeout),
+            );
+            final response = jsonDecode(result.content) as Map<String, dynamic>;
+            if (lockPoint == lockedFirst) {
+              expect(response['action'], action);
+              expect(completed.isCompleted, isFalse);
+            } else {
+              expect(response['type'], 'background_task');
+              expect(response['task_id'], callId);
+              final outcome = await completed.future.timeout(timeout);
+              final payload =
+                  jsonDecode(outcome.content!) as Map<String, dynamic>;
+              if (lockPoint == _MemoryLockPoint.afterDispatchRead) {
+                expect(payload['action'], 'DENIED');
+                expect(payload['reason'], 'locked_no_approval');
+              } else if (lockPoint == _MemoryLockPoint.beforeWrite) {
+                expect(payload['error'], 'memory_execution_error');
+                expect(payload['message'], contains('MemoryLockedException'));
+              } else {
+                expect(payload['action'], action);
+              }
+              expect(asked.isCompleted, isFalse);
+            }
+
+            expect(approval.hasPending, isFalse);
+            final stored = (await reads.memoriesByIds([entry.id])).single;
+            final mutated =
+                lockPoint == _MemoryLockPoint.never || lockPoint == lockedFirst;
+            expect(stored.content, mutated && edit ? after : before);
+            expect(
+              stored.status,
+              mutated && !edit ? MemoryStatus.archived : MemoryStatus.active,
+            );
+            expect(stored.locked, lockPoint != _MemoryLockPoint.never);
+          });
+        });
+      }
+    }
+  });
 
   group('ToolHandlerService tool schema sanitization', () {
     for (final kind in const [ProviderKind.openai, ProviderKind.claude]) {
@@ -582,7 +938,7 @@ void main() {
               tools: [McpToolConfig(enabled: true, name: bare)],
             ),
           );
-          final routes = service.captureMcpToolRoutes(assistant);
+          final routes = await service.captureMcpToolRoutes(assistant);
           final definitions = service.buildToolDefinitions(
             settings,
             assistant,
@@ -638,6 +994,7 @@ void main() {
               transport: McpTransportType.http,
               tools: [
                 McpToolConfig(enabled: true, name: 'echo', needsApproval: true),
+                McpToolConfig(enabled: true, name: 'probe_read'),
               ],
             ),
           ]);
@@ -655,6 +1012,15 @@ void main() {
 
           await assistants.loaded;
           await settings.loaded;
+          await settings.setBackgroundExecutionEnabled(true);
+          await settings.setDefaultBackgroundExecution(true);
+          await settings.setToolAvailabilityProbe(
+            const ToolAvailabilityProbeConfig(
+              enabled: true,
+              readToolName: 'probe_read',
+              writeToolName: 'probe_write',
+            ),
+          );
           final assistantId = await assistants.addAssistant(name: 'Test');
           await assistants.updateAssistant(
             assistants
@@ -686,6 +1052,7 @@ void main() {
             MultiProvider(
               providers: [
                 ChangeNotifierProvider<ChatService>.value(value: chat),
+                ChangeNotifierProvider<SettingsProvider>.value(value: settings),
                 ChangeNotifierProvider<AssistantProvider>.value(
                   value: assistants,
                 ),
@@ -699,11 +1066,19 @@ void main() {
           final service = ToolHandlerService(
             contextProvider: tester.element(find.byType(SizedBox)),
           );
-          final snapshot = service.captureMcpToolRoutes(
+          final snapshot = await service.captureMcpToolRoutes(
             assistants.getById(assistantId),
             conversationId: 'conv-1',
           );
           expect(snapshot.containsExposedName('echo'), isTrue);
+          expect(snapshot.containsExposedName('probe_read'), isFalse);
+          final discovered = await service.captureMcpToolRoutes(
+            assistants.getById(assistantId),
+            conversationId: 'conv-1',
+            discoverWorkspaceTools: true,
+          );
+          expect(discovered.containsExposedName('echo'), isTrue);
+          expect(discovered.containsExposedName('probe_read'), isFalse);
           final handler = service.buildToolCallHandler(
             settings,
             assistants.getById(assistantId),
@@ -715,6 +1090,7 @@ void main() {
 
           final future = handler!('echo', <String, dynamic>{
             'city': 'Seattle',
+            'wake-up': false,
           }, toolCallId: 'provider-call-99');
           await tester.pump();
 
@@ -725,6 +1101,7 @@ void main() {
           if (!full) {
             expect(pending, isNotNull);
             expect(pending!.toolName, 'echo');
+            expect(pending.arguments, {'city': 'Seattle'});
             expect(pending.conversationId, 'conv-1');
             expect(mcpProvider.calls, isEmpty);
 
@@ -844,6 +1221,51 @@ void main() {
       },
     );
   });
+}
+
+enum _MemoryLockPoint { never, beforeDispatch, afterDispatchRead, beforeWrite }
+
+class _LockAfterReadChatRepository extends ChatDatabaseRepository {
+  _LockAfterReadChatRepository(super.database);
+
+  Future<void> Function()? afterNextRead;
+
+  @override
+  Future<List<MemoryEntry>> memoriesByIds(List<String> ids) async {
+    final entries = await super.memoriesByIds(ids);
+    final hook = afterNextRead;
+    afterNextRead = null;
+    await hook?.call();
+    return entries;
+  }
+}
+
+class _LockAtWriteMemoryRepository extends MemoryRepository {
+  _LockAtWriteMemoryRepository(super.preferences);
+
+  bool lockNextWrite = false;
+
+  Future<void> _lockIfArmed(String id) async {
+    if (!lockNextWrite) return;
+    lockNextWrite = false;
+    await setLocked(id, true);
+  }
+
+  @override
+  Future<MemoryEntry?> updateContent(
+    String id,
+    String content, {
+    bool overrideLock = false,
+  }) async {
+    await _lockIfArmed(id);
+    return super.updateContent(id, content, overrideLock: overrideLock);
+  }
+
+  @override
+  Future<bool> archive(String id, {bool overrideLock = false}) async {
+    await _lockIfArmed(id);
+    return super.archive(id, overrideLock: overrideLock);
+  }
 }
 
 class _RecordingMcpProvider extends McpProvider {

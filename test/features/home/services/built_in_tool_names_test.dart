@@ -18,11 +18,19 @@ void main() {
       ]),
     );
     expect(SearchToolService.toolName, 'search_web');
+    expect(BuiltInToolNames.all, contains('image_generation'));
+    expect(BuiltInToolNames.all, contains(LocalToolNames.imageGenerate));
+    expect(
+      BuiltInToolNames.functions,
+      isNot(contains(LocalToolNames.imageGenerate)),
+    );
+    expect(BuiltInToolNames.functions, isNot(contains('image_generation')));
     expect(
       BuiltInToolNames.all,
       containsAll(const ['create_memory', 'edit_memory', 'delete_memory']),
     );
     expect(LocalToolNames.all, [
+      LocalToolNames.generateImage,
       LocalToolNames.timeInfo,
       LocalToolNames.clipboard,
       LocalToolNames.textToSpeech,
@@ -34,7 +42,6 @@ void main() {
       LocalToolNames.currentLocation,
       LocalToolNames.phoneControl,
       LocalToolNames.browser,
-      LocalToolNames.imageGenerate, // Nova
       LocalToolNames.weather,
       LocalToolNames.healthSummary,
       LocalToolNames.remindersQuery,

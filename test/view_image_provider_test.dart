@@ -442,7 +442,7 @@ void main() {
             },
           );
           final candidates = [
-            ViewImageTool.withHistory(_imageTools('view_image').single),
+            ViewImageTool.withRecall(_imageTools('view_image').single),
           ];
           final original = jsonEncode(candidates);
           for (final allowRecall in [true, false]) {
@@ -495,7 +495,7 @@ void main() {
             messages: const [
               {'role': 'user', 'content': 'Hello'},
             ],
-            tools: [ViewImageTool.withHistory()],
+            tools: [ViewImageTool.withRecall()],
             imageContext: RequestImageContext(
               settings: const ImageContextSettings(),
               images: [],

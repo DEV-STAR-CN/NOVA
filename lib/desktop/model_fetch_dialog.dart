@@ -115,7 +115,18 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context)!;
-    final settingsWatch = context.watch<SettingsProvider>();
+    // Selection lives in settings; select the model list so a change elsewhere
+    // repaints the dialog and clicking never works from a stale copy.
+    final selected = context
+        .select<SettingsProvider, List<String>>(
+          (settings) => settings
+              .getProviderConfig(
+                widget.providerKey,
+                defaultName: widget.providerDisplayName,
+              )
+              .models,
+        )
+        .toSet();
 
     // Compute header filtered list and selection state for toggle icon
     final headerQuery = _searchCtrl.text.trim().toLowerCase();
@@ -126,16 +137,9 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
             m.displayName.toLowerCase().contains(headerQuery))
           m,
     ];
-    final headerSelectedSet = settingsWatch
-        .getProviderConfig(
-          widget.providerKey,
-          defaultName: widget.providerDisplayName,
-        )
-        .models
-        .toSet();
     final bool allHeaderFilteredSelected =
         headerFiltered.isNotEmpty &&
-        headerFiltered.every((m) => headerSelectedSet.contains(m.id));
+        headerFiltered.every((m) => selected.contains(m.id));
 
     final dialog = Center(
       child: ConstrainedBox(
@@ -268,50 +272,31 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
                                                 defaultName:
                                                     widget.providerDisplayName,
                                               );
-                                          final q = _searchCtrl.text
-                                              .trim()
-                                              .toLowerCase();
-                                          final filtered = <ModelSpec>[
-                                            for (final m in _items)
-                                              if (q.isEmpty ||
-                                                  m.id.toLowerCase().contains(
-                                                    q,
-                                                  ) ||
-                                                  m.displayName
-                                                      .toLowerCase()
-                                                      .contains(q))
-                                                m,
-                                          ];
-                                          if (filtered.isEmpty) return;
+                                          if (headerFiltered.isEmpty) return;
+                                          final List<String> next;
                                           if (allHeaderFilteredSelected) {
                                             // Deselect all filtered
-                                            final toRemove = filtered
+                                            final toRemove = headerFiltered
                                                 .map((m) => m.id)
                                                 .toSet();
-                                            final next = cfg.models
+                                            next = cfg.models
                                                 .where(
                                                   (id) =>
                                                       !toRemove.contains(id),
                                                 )
                                                 .toList();
-                                            await settings.setProviderConfig(
-                                              widget.providerKey,
-                                              cfg.copyWith(models: next),
-                                            );
                                           } else {
                                             // Select all filtered
                                             final setIds = cfg.models.toSet();
                                             setIds.addAll(
-                                              filtered.map((m) => m.id),
+                                              headerFiltered.map((m) => m.id),
                                             );
-                                            await settings.setProviderConfig(
-                                              widget.providerKey,
-                                              cfg.copyWith(
-                                                models: setIds.toList(),
-                                              ),
-                                            );
+                                            next = setIds.toList();
                                           }
-                                          if (mounted) setState(() {});
+                                          await settings.setProviderConfig(
+                                            widget.providerKey,
+                                            cfg.copyWith(models: next),
+                                          );
                                         },
                                       ),
                                     ),
@@ -339,36 +324,20 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
                                           defaultName:
                                               widget.providerDisplayName,
                                         );
-                                        final q = _searchCtrl.text
-                                            .trim()
-                                            .toLowerCase();
-                                        final filtered = <ModelSpec>[
-                                          for (final m in _items)
-                                            if (q.isEmpty ||
-                                                m.id.toLowerCase().contains(
-                                                  q,
-                                                ) ||
-                                                m.displayName
-                                                    .toLowerCase()
-                                                    .contains(q))
-                                              m,
-                                        ];
-                                        if (filtered.isEmpty) return;
+                                        if (headerFiltered.isEmpty) return;
                                         final current = cfg.models.toSet();
-                                        for (final m in filtered) {
+                                        for (final m in headerFiltered) {
                                           if (current.contains(m.id)) {
                                             current.remove(m.id);
                                           } else {
                                             current.add(m.id);
                                           }
                                         }
+                                        final next = current.toList();
                                         await settings.setProviderConfig(
                                           widget.providerKey,
-                                          cfg.copyWith(
-                                            models: current.toList(),
-                                          ),
+                                          cfg.copyWith(models: next),
                                         );
-                                        if (mounted) setState(() {});
                                       },
                                     ),
                                   ),
@@ -409,7 +378,7 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
                                     style: TextStyle(color: cs.error),
                                   ),
                                 )
-                              : _buildList(context),
+                              : _buildList(context, selected),
                         ),
                       ],
                     ),
@@ -425,17 +394,7 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
     return Material(type: MaterialType.transparency, child: dialog);
   }
 
-  Widget _buildList(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final settings = context.watch<SettingsProvider>();
-    final selected = settings
-        .getProviderConfig(
-          widget.providerKey,
-          defaultName: widget.providerDisplayName,
-        )
-        .models
-        .toSet();
-
+  Widget _buildList(BuildContext context, Set<String> selected) {
     final q = _searchCtrl.text.trim().toLowerCase();
     final filtered = <ModelSpec>[
       for (final m in _items)
@@ -457,150 +416,132 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
       return const Center(child: Text(''));
     }
 
-    return ListView(
+    // Group headers and model rows share one flat index so the list stays
+    // lazy: only the rows inside the viewport are built.
+    final entries = <Object>[];
+    for (final g in groupKeys) {
+      entries.add(g);
+      if (_collapsed[g] != true) entries.addAll(grouped[g]!);
+    }
+
+    return ListView.builder(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-      children: [
-        for (final g in groupKeys) ...[
-          // Group header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
-            child: _TactileRow(
-              onTap: () =>
-                  setState(() => _collapsed[g] = !(_collapsed[g] == true)),
-              builder: (_) {
-                final allAdded = grouped[g]!.every(
-                  (m) => selected.contains(m.id),
-                );
-                return Container(
-                  decoration: BoxDecoration(
-                    color: context.appColors.surfaceFill,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 28,
-                          child: Center(
-                            child: AnimatedRotation(
-                              turns: (_collapsed[g] == true) ? 0.0 : 0.25,
-                              duration: const Duration(milliseconds: 200),
-                              curve: Curves.easeOutCubic,
-                              child: Icon(
-                                lucide.Lucide.ChevronRight,
-                                size: 18,
-                                color: cs.onSurface.withValues(alpha: 0.7),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            g,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: AppFontWeights.emphasis,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          tooltip: allAdded
-                              ? AppLocalizations.of(
-                                  context,
-                                )!.providerDetailPageRemoveGroupTooltip
-                              : AppLocalizations.of(
-                                  context,
-                                )!.providerDetailPageAddGroupTooltip,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 40,
-                            minHeight: 36,
-                          ),
-                          icon: Icon(
-                            allAdded ? lucide.Lucide.Minus : lucide.Lucide.Plus,
-                            size: 18,
-                            color: cs.onSurface.withValues(alpha: 0.75),
-                          ),
-                          onPressed: () async {
-                            final old = context
-                                .read<SettingsProvider>()
-                                .getProviderConfig(
-                                  widget.providerKey,
-                                  defaultName: widget.providerDisplayName,
-                                );
-                            if (allAdded) {
-                              final toRemove = grouped[g]!
-                                  .map((m) => m.id)
-                                  .toSet();
-                              final list = old.models
-                                  .where((id) => !toRemove.contains(id))
-                                  .toList();
-                              await context
-                                  .read<SettingsProvider>()
-                                  .setProviderConfig(
-                                    widget.providerKey,
-                                    old.copyWith(models: list),
-                                  );
-                            } else {
-                              final toAdd = grouped[g]!
-                                  .where((m) => !selected.contains(m.id))
-                                  .map((m) => m.id)
-                                  .toList();
-                              if (toAdd.isNotEmpty) {
-                                final set = old.models.toSet()..addAll(toAdd);
-                                await context
-                                    .read<SettingsProvider>()
-                                    .setProviderConfig(
-                                      widget.providerKey,
-                                      old.copyWith(models: set.toList()),
-                                    );
-                              }
-                            }
-                            if (mounted) setState(() {});
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            child: (_collapsed[g] == true)
-                ? const SizedBox.shrink()
-                : Column(
-                    children: [
-                      for (final m in grouped[g]!) _modelRow(context, m),
-                    ],
-                  ),
-          ),
-        ],
-      ],
+      itemCount: entries.length,
+      itemBuilder: (context, index) {
+        final entry = entries[index];
+        if (entry is String) {
+          return _groupHeader(context, entry, grouped[entry]!, selected);
+        }
+        final model = entry as ModelSpec;
+        return _modelRow(context, model, added: selected.contains(model.id));
+      },
     );
   }
 
-  Widget _modelRow(BuildContext context, ModelSpec m) {
+  /// Collapsible group header with the add/remove-all action.
+  Widget _groupHeader(
+    BuildContext context,
+    String group,
+    List<ModelSpec> models,
+    Set<String> selected,
+  ) {
     final cs = Theme.of(context).colorScheme;
-    final settings = context.read<SettingsProvider>();
-    final selected = settings
-        .getProviderConfig(
-          widget.providerKey,
-          defaultName: widget.providerDisplayName,
-        )
-        .models
-        .toSet();
-    final added = selected.contains(m.id);
+    final l10n = AppLocalizations.of(context)!;
+    final allAdded = models.every((m) => selected.contains(m.id));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+      child: _TactileRow(
+        onTap: () =>
+            setState(() => _collapsed[group] = !(_collapsed[group] == true)),
+        builder: (_) {
+          return Container(
+            decoration: BoxDecoration(
+              color: context.appColors.surfaceFill,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 28,
+                    child: Center(
+                      child: AnimatedRotation(
+                        turns: (_collapsed[group] == true) ? 0.0 : 0.25,
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        child: Icon(
+                          lucide.Lucide.ChevronRight,
+                          size: 18,
+                          color: cs.onSurface.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      group,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: AppFontWeights.emphasis,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: allAdded
+                        ? l10n.providerDetailPageRemoveGroupTooltip
+                        : l10n.providerDetailPageAddGroupTooltip,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 36,
+                    ),
+                    icon: Icon(
+                      allAdded ? lucide.Lucide.Minus : lucide.Lucide.Plus,
+                      size: 18,
+                      color: cs.onSurface.withValues(alpha: 0.75),
+                    ),
+                    onPressed: () async {
+                      final settings = context.read<SettingsProvider>();
+                      final old = settings.getProviderConfig(
+                        widget.providerKey,
+                        defaultName: widget.providerDisplayName,
+                      );
+                      final List<String> next;
+                      if (allAdded) {
+                        final toRemove = models.map((m) => m.id).toSet();
+                        next = old.models
+                            .where((id) => !toRemove.contains(id))
+                            .toList();
+                      } else {
+                        // A set keeps a double click before the rebuild from
+                        // duplicating ids.
+                        next =
+                            (old.models.toSet()
+                                  ..addAll(models.map((m) => m.id)))
+                                .toList();
+                      }
+                      await settings.setProviderConfig(
+                        widget.providerKey,
+                        old.copyWith(models: next),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _modelRow(BuildContext context, ModelSpec m, {required bool added}) {
+    final cs = Theme.of(context).colorScheme;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
@@ -634,23 +575,18 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
                     minHeight: 36,
                   ),
                   onPressed: () async {
-                    final old = context
-                        .read<SettingsProvider>()
-                        .getProviderConfig(
-                          widget.providerKey,
-                          defaultName: widget.providerDisplayName,
-                        );
-                    final list = old.models.toList();
-                    if (added) {
-                      list.removeWhere((e) => e == m.id);
-                    } else {
-                      list.add(m.id);
-                    }
-                    await context.read<SettingsProvider>().setProviderConfig(
+                    final settings = context.read<SettingsProvider>();
+                    final old = settings.getProviderConfig(
                       widget.providerKey,
-                      old.copyWith(models: list),
+                      defaultName: widget.providerDisplayName,
                     );
-                    if (mounted) setState(() {});
+                    // Decide on the newest saved list, not the build snapshot.
+                    final models = old.models.toSet();
+                    if (!models.remove(m.id)) models.add(m.id);
+                    await settings.setProviderConfig(
+                      widget.providerKey,
+                      old.copyWith(models: models.toList()),
+                    );
                   },
                   icon: Icon(
                     added ? lucide.Lucide.Minus : lucide.Lucide.Plus,

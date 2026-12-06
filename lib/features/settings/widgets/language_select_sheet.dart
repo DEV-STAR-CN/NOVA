@@ -1,131 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
-import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../../core/models/translation_language.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../core/services/haptics.dart';
 import '../../../desktop/desktop_context_menu.dart';
 import '../../../desktop/menu_anchor.dart';
+
 import 'package:Kelivo/theme/app_font_weights.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
+
 import '../../../shared/widgets/section_card.dart';
 
-class LanguageOption {
-  final String code;
-  final String displayName;
-  final String displayNameZh;
-  final String flag;
-  final String? flagAsset;
+/// The shared language model is the single list every picker, the language
+/// manager and the resolve helpers below agree on.
+export '../../../core/models/translation_language.dart' show supportedLanguages;
 
-  const LanguageOption({
-    required this.code,
-    required this.displayName,
-    required this.displayNameZh,
-    required this.flag,
-    this.flagAsset,
-  });
-}
-
-const List<LanguageOption> supportedLanguages = [
-  LanguageOption(
-    code: 'zh-CN',
-    displayName: 'Simplified Chinese',
-    displayNameZh: '简体中文',
-    flag: '🇨🇳',
-  ),
-  LanguageOption(
-    code: 'en',
-    displayName: 'English',
-    displayNameZh: 'English',
-    flag: '🇺🇸',
-  ),
-  LanguageOption(
-    code: 'zh-TW',
-    displayName: 'Traditional Chinese',
-    displayNameZh: '繁體中文',
-    flag: '🇨🇳',
-  ),
-  LanguageOption(
-    code: 'ja',
-    displayName: 'Japanese',
-    displayNameZh: '日本語',
-    flag: '🇯🇵',
-  ),
-  LanguageOption(
-    code: 'ko',
-    displayName: 'Korean',
-    displayNameZh: '한국어',
-    flag: '🇰🇷',
-  ),
-  LanguageOption(
-    code: 'fr',
-    displayName: 'French',
-    displayNameZh: 'Français',
-    flag: '🇫🇷',
-  ),
-  LanguageOption(
-    code: 'de',
-    displayName: 'German',
-    displayNameZh: 'Deutsch',
-    flag: '🇩🇪',
-  ),
-  LanguageOption(
-    code: 'it',
-    displayName: 'Italian',
-    displayNameZh: 'Italiano',
-    flag: '🇮🇹',
-  ),
-  LanguageOption(
-    code: 'es',
-    displayName: 'Spanish',
-    displayNameZh: 'Español',
-    flag: '🇪🇸',
-  ),
-  // LanguageOption(code: 'pt', displayName: 'Portuguese', displayNameZh: 'Português', flag: '🇵🇹'),
-  LanguageOption(
-    code: 'ru',
-    displayName: 'Russian',
-    displayNameZh: 'Русский',
-    flag: '🇷🇺',
-  ),
-  LanguageOption(
-    code: 'tr',
-    displayName: 'Turkish',
-    displayNameZh: 'Türkçe',
-    flag: '🇹🇷',
-  ),
-  LanguageOption(
-    code: 'bn',
-    displayName: 'Bangla',
-    displayNameZh: 'বাংলা',
-    flag: '🇧🇩',
-    flagAsset: 'assets/icons/bangladesh-flag.svg',
-  ),
-  // LanguageOption(code: 'ar', displayName: 'Arabic', displayNameZh: 'العربية', flag: '🇸🇦'),
-  // LanguageOption(code: 'hi', displayName: 'Hindi', displayNameZh: 'हिन्दी', flag: '🇮🇳'),
-  // LanguageOption(code: 'th', displayName: 'Thai', displayNameZh: 'ไทย', flag: '🇹🇭'),
-  // LanguageOption(code: 'vi', displayName: 'Vietnamese', displayNameZh: 'Tiếng Việt', flag: '🇻🇳'),
-];
-
-Widget buildLanguageFlag(
-  LanguageOption language, {
-  required double size,
-  double? lineHeight,
-}) {
-  final asset = language.flagAsset;
-  if (asset != null) {
-    return SvgPicture.asset(asset, width: size, height: size);
-  }
-  return Text(
-    language.flag,
-    style: TextStyle(fontSize: size, height: lineHeight),
-  );
-}
-
-String languageDisplayName(AppLocalizations l10n, String languageCode) {
-  switch (languageCode) {
+String languageDisplayName(AppLocalizations l10n, LanguageOption language) {
+  switch (language.code) {
+    case translateAutoTargetCode:
+      return l10n.translateTargetAuto;
     case 'zh-CN':
       return l10n.languageDisplaySimplifiedChinese;
     case 'en':
@@ -142,6 +39,8 @@ String languageDisplayName(AppLocalizations l10n, String languageCode) {
       return l10n.languageDisplayTurkish;
     case 'bn':
       return l10n.languageDisplayBangla;
+    case 'ar':
+      return l10n.languageDisplayArabic;
     case 'fr':
       return l10n.languageDisplayFrench;
     case 'de':
@@ -151,11 +50,107 @@ String languageDisplayName(AppLocalizations l10n, String languageCode) {
     case 'es':
       return l10n.languageDisplaySpanish;
     default:
-      return languageCode;
+      return language.displayName;
   }
 }
 
-Future<LanguageOption?> showLanguageSelector(BuildContext context) async {
+/// Target choices shared by every in-app translate entry point: the automatic
+/// Chinese/English pair first, then the languages the user keeps visible.
+List<LanguageOption> translationTargetOptions(List<LanguageOption> visible) => [
+  translateAutoTargetLanguage,
+  for (final language in visible)
+    if (language.code != translateAutoTargetCode) language,
+];
+
+/// Normalises the stored `translate_target_lang_v1` value to a language code.
+///
+/// Missing, empty and unknown values fall back to the automatic pair. Values
+/// written by older builds may hold a display name or a native name instead of
+/// a code, so those are matched against the shared language list first.
+String resolveTranslateTargetCode(String? stored) {
+  final value = stored?.trim();
+  if (value == null || value.isEmpty) return translateAutoTargetCode;
+  for (final language in supportedLanguages) {
+    if (language.code == value ||
+        language.displayName == value ||
+        language.nativeName == value) {
+      return language.code;
+    }
+  }
+  return translateAutoTargetCode;
+}
+
+/// Resolves a stored target against the options a picker actually offers.
+///
+/// A code that is still offered wins; a stored value that is no longer offered
+/// — hidden in the language manager or dropped by an older build — falls back
+/// to the locale language, then English, as the release build did. Only when
+/// nothing was stored at all does the automatic pair take over.
+LanguageOption resolveTranslationTargetLanguage(
+  List<LanguageOption> options,
+  String? storedCode, {
+  String? localeLanguageCode,
+}) {
+  final value = storedCode?.trim();
+  if (value == null || value.isEmpty) return options.first;
+  // A user-defined language is only known to [options], never to the shared
+  // list, so its code is matched before any normalisation happens.
+  for (final option in options) {
+    if (option.code == value) return option;
+  }
+  final normalized = resolveTranslateTargetCode(value);
+  for (final option in options) {
+    if (option.code == normalized) return option;
+  }
+  final locale = (localeLanguageCode ?? '').trim().toLowerCase();
+  if (locale.isNotEmpty) {
+    final preferred = locale.startsWith('zh') ? 'zh-CN' : locale;
+    for (final option in options) {
+      if (option.code == preferred) return option;
+    }
+    for (final option in options) {
+      if (option.code == 'en') return option;
+    }
+  }
+  return options.first;
+}
+
+/// Finds the option behind a code or a model-facing label — the in-app message
+/// translate action and the selection panel hand a display name to the shared
+/// request callback, and user-defined languages carry no code there.
+LanguageOption languageOptionForLabel(
+  List<LanguageOption> options,
+  String label,
+) {
+  final value = label.trim();
+  for (final option in options) {
+    if (option.code == value ||
+        option.displayName == value ||
+        option.nativeName == value) {
+      return option;
+    }
+  }
+  return resolveTranslationTargetLanguage(options, value);
+}
+
+/// Value every translate entry point hands to `buildTranslationPrompt` as
+/// `targetCode`. Fixed languages keep their code so the shared builder names
+/// them itself; a user-defined language sends the name the user typed, because
+/// its `custom:` code means nothing to a model.
+String translationPromptTarget(LanguageOption target) =>
+    target.isCustom ? target.displayName : target.code;
+
+const _clearTranslation = LanguageOption(
+  code: '__clear__',
+  displayName: 'Clear Translation',
+  nativeName: '清空翻译',
+  flag: '',
+);
+
+Future<LanguageOption?> showLanguageSelector(
+  BuildContext context, {
+  required List<LanguageOption> languages,
+}) async {
   final isDesktop =
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.windows ||
@@ -168,7 +163,7 @@ Future<LanguageOption?> showLanguageSelector(BuildContext context) async {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => const _LanguageSelectSheet(),
+      builder: (ctx) => _LanguageSelectSheet(languages: languages),
     );
   }
 
@@ -176,24 +171,17 @@ Future<LanguageOption?> showLanguageSelector(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
   LanguageOption? selected;
   final items = [
-    ...supportedLanguages.map((lang) {
-      final name = languageDisplayName(l10n, lang.code);
-      return DesktopContextMenuItem(
-        svgAsset: lang.flagAsset,
-        tintSvg: false,
-        label: lang.flagAsset == null ? '${lang.flag} $name' : name,
+    ...languages.map(
+      (lang) => DesktopContextMenuItem(
+        icon: null,
+        label: '${lang.flag} ${languageDisplayName(l10n, lang)}',
         onTap: () => selected = lang,
-      );
-    }),
+      ),
+    ),
     DesktopContextMenuItem(
       icon: Lucide.X,
       label: l10n.languageSelectSheetClearButton,
-      onTap: () => selected = const LanguageOption(
-        code: '__clear__',
-        displayName: 'Clear Translation',
-        displayNameZh: '清空翻译',
-        flag: '',
-      ),
+      onTap: () => selected = _clearTranslation,
       danger: true,
     ),
   ];
@@ -205,14 +193,11 @@ Future<LanguageOption?> showLanguageSelector(BuildContext context) async {
   return selected;
 }
 
-class _LanguageSelectSheet extends StatefulWidget {
-  const _LanguageSelectSheet();
+class _LanguageSelectSheet extends StatelessWidget {
+  const _LanguageSelectSheet({required this.languages});
 
-  @override
-  State<_LanguageSelectSheet> createState() => _LanguageSelectSheetState();
-}
+  final List<LanguageOption> languages;
 
-class _LanguageSelectSheetState extends State<_LanguageSelectSheet> {
   // Auto height with a max constraint; no draggable sheet.
 
   @override
@@ -254,7 +239,7 @@ class _LanguageSelectSheetState extends State<_LanguageSelectSheet> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ...supportedLanguages.map(
+                      ...languages.map(
                         (lang) => _languageOption(context, lang),
                       ),
                       const SizedBox(height: 8),
@@ -267,14 +252,7 @@ class _LanguageSelectSheetState extends State<_LanguageSelectSheet> {
                           duration: const Duration(milliseconds: 260),
                           onTap: () {
                             Haptics.light();
-                            Navigator.of(context).pop(
-                              const LanguageOption(
-                                code: '__clear__',
-                                displayName: 'Clear Translation',
-                                displayNameZh: '清空翻译',
-                                flag: '',
-                              ),
-                            );
+                            Navigator.of(context).pop(_clearTranslation);
                           },
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Row(
@@ -327,11 +305,12 @@ class _LanguageSelectSheetState extends State<_LanguageSelectSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
-              buildLanguageFlag(lang, size: 20),
+              // Flag only
+              Text(lang.flag, style: const TextStyle(fontSize: 20)),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  _getLanguageDisplayName(l10n, lang.code),
+                  languageDisplayName(l10n, lang),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: AppFontWeights.medium,
@@ -343,9 +322,5 @@ class _LanguageSelectSheetState extends State<_LanguageSelectSheet> {
         ),
       ),
     );
-  }
-
-  String _getLanguageDisplayName(AppLocalizations l10n, String languageCode) {
-    return languageDisplayName(l10n, languageCode);
   }
 }

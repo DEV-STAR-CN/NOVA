@@ -16,6 +16,8 @@ import 'package:Kelivo/core/models/environment_variable.dart';
 import 'package:Kelivo/core/providers/environment_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
+import 'package:Kelivo/core/services/context/context_recall.dart';
+import 'package:Kelivo/core/models/context_recall_store.dart';
 import 'package:Kelivo/core/services/logging/context_logger.dart';
 import 'package:Kelivo/core/services/workspace/workspace_paths.dart';
 import 'package:Kelivo/core/services/workspace/workspace_runtime.dart';
@@ -68,6 +70,7 @@ class _PackedGenerationService extends MessageGenerationService {
     DateTime? promptTime,
     bool forceResponses = false,
     bool applyMessageLimit = true,
+    bool windowStartApplied = false,
     required List<ChatMessage> messages,
     required Map<String, int> versionSelections,
     required Conversation? currentConversation,
@@ -79,7 +82,12 @@ class _PackedGenerationService extends MessageGenerationService {
     Set<String> imageFilteredRevisions = const {},
     String? requiredAttachmentMessageId,
     bool syncWorkspaceAttachments = true,
+    bool discoverWorkspaceTools = false,
     bool persistWorldBookActivation = true,
+    ContextSavingPolicy? contextSaving,
+    ContextRecallStore? recallStore,
+    Set<String> pinnedRecallItems = const {},
+    void Function(List<ContextRecallItem> omittedItems)? onOmitted,
     void Function(int before, int after)? onWorldBookActivationPersisted,
   }) async => packed;
 }

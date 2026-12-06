@@ -101,6 +101,7 @@ Future<List<StreamChunk>> _send(
     {'role': 'user', 'content': 'a cat'},
   ],
   userImagePaths: images,
+  allowImagesApiRouting: true,
   stream: false,
 ).toList();
 

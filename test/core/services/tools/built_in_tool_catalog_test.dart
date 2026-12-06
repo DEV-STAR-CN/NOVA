@@ -15,6 +15,21 @@ void main() {
   setUp(DeviceLocalTools.debugResetIosCapabilities);
 
   test(
+    'only Creation publishes an editable client image generation schema',
+    () {
+      final entries = BuiltInToolCatalog.entries(
+        lang: MemoryPromptLang.en,
+        legacyMemoryMode: false,
+      ).map((entry) => entry.name);
+      expect(
+        entries.where((name) => name == LocalToolNames.generateImage),
+        hasLength(1),
+      );
+      expect(entries, isNot(contains(LocalToolNames.imageGenerate)));
+    },
+  );
+
+  test(
     'workspace catalog includes every executable schema and accepts overrides',
     () {
       final entries =
@@ -30,19 +45,34 @@ void main() {
               .toList();
       expect(
         entries.map((e) => e.name).toSet(),
-        WorkspaceToolsService.toolNames,
+        {
+          ...WorkspaceToolsService.toolNames,
+          ViewImageTool.name,
+          LocalToolNames.generateImage,
+        }..remove(ViewImageTool.workspaceName),
       );
-      final image = entries.singleWhere((entry) => entry.name == 'view_image');
+      final image = entries.singleWhere(
+        (entry) => entry.name == ViewImageTool.name,
+      );
       expect(image.group, BuiltInToolGroup.images);
+      expect(image.defaultDefinition['function']['name'], 'context_recall');
       expect(ViewImageTool.supportsFiles(image.defaultDefinition), isTrue);
-      expect(ViewImageTool.supportsHistory(image.defaultDefinition), isTrue);
+      expect(ViewImageTool.supportsRecall(image.defaultDefinition), isTrue);
+      expect(
+        entries
+            .where((entry) => entry.group == BuiltInToolGroup.images)
+            .map((entry) => entry.name),
+        ['context_recall', LocalToolNames.generateImage],
+      );
+      expect(ViewImageTool.matches('view_image'), isTrue);
+      expect(entries.map((entry) => entry.name), isNot(contains('view_image')));
       expect(
         entries.map((entry) => entry.name),
         isNot(contains('read_chat_image')),
       );
       for (final definition in WorkspaceToolsService.definitions()) {
         final name = definition['function']['name'];
-        if (name == 'view_image') continue;
+        if (name == ViewImageTool.workspaceName) continue;
         expect(
           entries.singleWhere((entry) => entry.name == name).defaultDefinition,
           definition,

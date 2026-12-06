@@ -25,6 +25,7 @@ import 'package:Kelivo/core/services/tts/tts_playback_models.dart';
 import 'package:Kelivo/features/assistant/pages/assistant_settings_edit_page.dart';
 import 'package:Kelivo/features/settings/pages/memory_settings_page.dart';
 import 'package:Kelivo/features/settings/widgets/memory_ui.dart';
+import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/shared/widgets/tip_icon.dart';
 import 'package:Kelivo/shared/widgets/ios_checkbox.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
@@ -463,6 +464,19 @@ void main() {
     expect(find.text('Use long-term memory'), findsOneWidget);
     expect(find.text('Auto-organize memory'), findsOneWidget);
     expect(find.byType(TipIcon), findsWidgets);
+    // The context summary description lives on the info icon, not in a
+    // subtitle line.
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    expect(find.text(l10n.assistantContextSummaryDesc), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TipIcon &&
+            widget.message == l10n.assistantContextSummaryDesc,
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Lucide.BadgeInfo), findsWidgets);
   });
 
   testWidgets(
@@ -687,6 +701,53 @@ void main() {
     await tester.tap(settingsRow);
     await tester.pumpAndSettle();
     expect(find.byType(MemorySettingsPage), findsOneWidget);
+  });
+
+  testWidgets('context recall rows persist and clear back to the global limit', (
+    tester,
+  ) async {
+    final (ap, chat, memoryV2, pipeline) = await _createProviders(tester);
+    _setLargeSurface(tester);
+
+    await tester.pumpWidget(
+      _buildHarness(
+        assistantProvider: ap,
+        chatService: chat,
+        memoryV2: memoryV2,
+        pipeline: pipeline,
+        child: const AssistantSettingsEditPage(assistantId: _assistantId),
+      ),
+    );
+    await _openMemoryTab(tester);
+
+    // Both rows work without the memory switch.
+    expect(ap.getById(_assistantId)!.enableMemory, isFalse);
+    expect(find.text('Image / tool result summaries'), findsOneWidget);
+    expect(find.text('Follow global setting'), findsOneWidget);
+
+    await _tapSwitchNearLabel(tester, 'Image / tool result summaries');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(ap.getById(_assistantId)!.contextSummaryEnabled, isTrue);
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    final limitRow = find.text('Recall items').hitTestable();
+    await tester.ensureVisible(limitRow);
+    await tester.tap(limitRow);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '50');
+    await tester.tap(find.text(l10n.userProfileSave));
+    await tester.pumpAndSettle();
+    expect(ap.getById(_assistantId)!.contextRecallLimit, 50);
+    expect(find.text('50'), findsOneWidget);
+
+    await tester.tap(limitRow);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '');
+    await tester.tap(find.text(l10n.userProfileSave));
+    await tester.pumpAndSettle();
+    expect(ap.getById(_assistantId)!.contextRecallLimit, isNull);
+    expect(find.text('Follow global setting'), findsOneWidget);
   });
 
   testWidgets('legacy memory mode hides new-only rows', (tester) async {

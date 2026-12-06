@@ -3,6 +3,8 @@ import '../utils/provider_test_failure.dart';
 import '../widgets/provider_test_details.dart';
 import '../utils/provider_url_editor.dart';
 import '../widgets/provider_input_row.dart';
+import '../widgets/fal_catalog_notice.dart';
+import '../widgets/fal_model_picker.dart';
 import '../widgets/provider_base_url_field.dart';
 import '../widgets/provider_icon_picker.dart';
 import '../widgets/provider_sponsor_card.dart';
@@ -37,12 +39,11 @@ import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../shared/widgets/model_tag_wrap.dart';
 import '../../../shared/widgets/ios_checkbox.dart';
+import '../../../shared/widgets/ios_settings_rows.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import 'multi_key_manager_page.dart';
 import 'provider_balance_page.dart';
-import 'provider_custom_request_page.dart';
-import 'provider_network_page.dart';
-import '../widgets/request_budget_settings.dart';
+import 'provider_more_page.dart';
 import '../../../core/services/haptics.dart';
 import '../../provider/widgets/provider_balance_badge.dart';
 import '../../provider/widgets/provider_avatar.dart';
@@ -118,7 +119,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     _baseCtrl.text = _cfg.baseUrl;
     _baseEditor = ProviderUrlEditor(
       _baseCtrl,
-      autoVersionDisabled: _cfg.autoVersionDisabled,
+      autoVersionDisabled: _cfg.isFal || _cfg.autoVersionDisabled,
     );
     _pathCtrl.text = _cfg.chatPath ?? '/chat/completions';
     _useResp = _cfg.useResponseApi ?? false;
@@ -153,30 +154,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    bool isUserAdded(String key) {
-      const fixed = {
-        'KelivoIN',
-        'OpenAI',
-        'STA1N API',
-        '10dian-API',
-        'Gemini',
-        'SiliconFlow',
-        'OpenRouter',
-        'Vercel',
-        'DeepSeek',
-        'Tensdaq',
-        'AIhubmix',
-        '随想AI中转站',
-        'MaruCode',
-        '砂糖酒馆',
-        'Aliyun',
-        'Zhipu AI',
-        'Claude',
-        'Grok',
-        'ByteDance',
-      };
-      return !fixed.contains(key);
-    }
+    bool isUserAdded(String key) => !SettingsProvider.isBuiltInProvider(key);
 
     final page = Scaffold(
       appBar: AppBar(
@@ -767,7 +745,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
         // Top iOS-style section card for key settings
         SectionCard(
           children: [
-            if (widget.keyName.toLowerCase() != 'kelivoin')
+            if (!_cfg.isFal && widget.keyName.toLowerCase() != 'kelivoin')
               _providerKindRow(context),
             _providerGroupRow(context, groupName: groupName),
             _iosRow(
@@ -842,7 +820,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                   );
                 },
               ),
-            if (_kind == ProviderKind.openai)
+            if (_kind == ProviderKind.openai && !_cfg.isFal)
               _iosRow(
                 context,
                 label: l10n.providerDetailPageResponseApiTitle,
@@ -854,7 +832,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                   },
                 ),
               ),
-            if (_kind == ProviderKind.openai && !_cfg.isOAuth)
+            if (_kind == ProviderKind.openai && !_cfg.isOAuth && !_cfg.isFal)
               _iosRowWithHelp(
                 context,
                 label: l10n.providerDetailPagePromptCacheKeyTitle,
@@ -927,94 +905,16 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                   },
                 ),
               ),
-            ProviderRequestBudgetRow(providerId: widget.keyName),
-            _TactileRow(
-              onTap: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ProviderNetworkPage(
-                      providerKey: widget.keyName,
-                      providerDisplayName: widget.displayName,
-                    ),
+            IosNavRow(
+              label: l10n.providerDetailPageMore,
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => ProviderMorePage(
+                    providerKey: widget.keyName,
+                    providerDisplayName: widget.displayName,
                   ),
-                );
-              },
-              builder: (pressed) {
-                final cs2 = Theme.of(context).colorScheme;
-                final base = cs2.onSurface;
-                final target = pressed
-                    ? (Color.lerp(base, cs2.surface, 0.55) ?? base)
-                    : base;
-                return TweenAnimationBuilder<Color?>(
-                  tween: ColorTween(end: target),
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, color, _) {
-                    final c = color ?? base;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.providerDetailPageNetworkTab,
-                              style: TextStyle(fontSize: 15, color: c),
-                            ),
-                          ),
-                          Icon(Lucide.ChevronRight, size: 16, color: c),
-                        ],
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
-            _TactileRow(
-              onTap: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ProviderCustomRequestPage(
-                      providerKey: widget.keyName,
-                      providerDisplayName: widget.displayName,
-                    ),
-                  ),
-                );
-              },
-              builder: (pressed) {
-                final cs2 = Theme.of(context).colorScheme;
-                final base = cs2.onSurface;
-                final target = pressed
-                    ? (Color.lerp(base, cs2.surface, 0.55) ?? base)
-                    : base;
-                return TweenAnimationBuilder<Color?>(
-                  tween: ColorTween(end: target),
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, color, _) {
-                    final c = color ?? base;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.providerDetailPageCustomRequestTitle,
-                              style: TextStyle(fontSize: 15, color: c),
-                            ),
-                          ),
-                          Icon(Lucide.ChevronRight, size: 16, color: c),
-                        ],
-                      ),
-                    );
-                  },
-                );
-              },
+                ),
+              ),
             ),
           ],
         ),
@@ -1035,7 +935,9 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
               context,
               label: l10n.multiKeyPageKey,
               controller: _keyCtrl,
-              hint: l10n.providerDetailPageApiKeyExample,
+              hint: _cfg.isFal
+                  ? l10n.creationFalKeyHint
+                  : l10n.providerDetailPageApiKeyExample,
               obscure: !_showApiKey,
               enableSuggestions: false,
               mono: _showApiKey,
@@ -1073,6 +975,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
           ProviderEndpointList(providerKey: widget.keyName),
         ],
         if (_kind == ProviderKind.openai &&
+            !_cfg.isFal &&
             widget.keyName.toLowerCase() != 'kelivoin' &&
             !_useResp) ...[
           const SizedBox(height: 12),
@@ -1134,9 +1037,8 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             ),
           ],
         ],
-        const SizedBox(height: 12),
         if (widget.keyName.toLowerCase() == 'siliconflow') ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 18),
           Center(
             child: Image.asset(
               Theme.of(context).brightness == Brightness.dark
@@ -1178,6 +1080,13 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     final hasFailedDetectedModels = _failedDetectedModels(models).isNotEmpty;
     return Stack(
       children: [
+        if (models.isEmpty && cfg.isFal)
+          const Positioned(
+            top: 16,
+            left: 16,
+            right: 16,
+            child: FalCatalogNotice(),
+          ),
         if (models.isEmpty)
           Center(
             child: Column(
@@ -1198,6 +1107,12 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
           )
         else
           ReorderableListView.builder(
+            header: cfg.isFal
+                ? const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: FalCatalogNotice(),
+                  )
+                : null,
             padding: EdgeInsets.fromLTRB(
               16,
               16,
@@ -1467,8 +1382,6 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
       ],
     );
   }
-
-  // Legacy network tab removed (replaced by ProviderNetworkPage)
 
   Widget _inputRow(
     BuildContext context, {
@@ -3078,9 +2991,14 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
       widget.keyName,
       defaultName: widget.displayName,
     );
+    if (cfg.isFal) {
+      await showFalModelPicker(context, cfg, desktop: false);
+      return;
+    }
     final controller = TextEditingController();
     List<dynamic> items = const [];
     bool loading = true;
+    bool requestStarted = false;
     String error = '';
     // Collapsed state per group in the selector dialog
     final Map<String, bool> collapsed = <String, bool>{};
@@ -3103,11 +3021,13 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                   widget.keyName,
                   cfg,
                 );
+                if (!ctx.mounted) return;
                 setLocal(() {
                   items = list;
                   loading = false;
                 });
               } catch (e) {
+                if (!ctx.mounted) return;
                 setLocal(() {
                   items = const [];
                   loading = false;
@@ -3116,8 +3036,10 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
               }
             }
 
-            if (loading) {
-              // kick off loading once
+            // The sheet rebuilds while it is dragged or animated; only the
+            // first build may start the request.
+            if (!requestStarted) {
+              requestStarted = true;
               Future.microtask(loadModels);
             }
 
@@ -3153,6 +3075,13 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             }
             final groupKeys = grouped.keys.toList()
               ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+            // Headers and rows share one flat index so the sheet stays lazy:
+            // only rows inside the viewport are built.
+            final entries = <Object>[];
+            for (final g in groupKeys) {
+              entries.add(g);
+              if (collapsed[g] != true) entries.addAll(grouped[g]!);
+            }
 
             return SafeArea(
               top: false,
@@ -3354,369 +3283,85 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                                     style: TextStyle(color: cs.error),
                                   ),
                                 )
-                              : ListView(
+                              : ListView.builder(
                                   controller: scrollController,
                                   padding: EdgeInsets.only(
                                     bottom: bottomPadding,
                                   ),
-                                  children: [
-                                    for (final g in groupKeys) ...[
-                                      // Group header with actions
-                                      Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          12,
-                                          6,
-                                          12,
-                                          6,
+                                  itemCount: entries.length,
+                                  itemBuilder: (listContext, index) {
+                                    final entry = entries[index];
+                                    if (entry is String) {
+                                      final models = grouped[entry]!;
+                                      return _ModelPickerGroupHeader(
+                                        group: entry,
+                                        l10n: l10n,
+                                        collapsed: collapsed[entry] == true,
+                                        allAdded: models.every(
+                                          (m) => selected.contains(m.id),
                                         ),
-                                        child: _TactileRow(
-                                          pressedScale: 0.98,
-                                          haptics: false,
-                                          onTap: () => setLocal(() {
-                                            collapsed[g] =
-                                                !(collapsed[g] == true);
-                                          }),
-                                          builder: (_) {
-                                            return Container(
-                                              decoration: BoxDecoration(
-                                                color: context
-                                                    .appColors
-                                                    .surfaceFill,
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                              ),
-                                              child: Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 16,
-                                                      vertical: 6,
-                                                    ),
-                                                child: Row(
-                                                  children: [
-                                                    SizedBox(
-                                                      width: 28,
-                                                      child: Center(
-                                                        child: AnimatedRotation(
-                                                          turns:
-                                                              (collapsed[g] ==
-                                                                  true)
-                                                              ? 0.0
-                                                              : 0.25,
-                                                          duration:
-                                                              const Duration(
-                                                                milliseconds:
-                                                                    220,
-                                                              ),
-                                                          curve: Curves
-                                                              .easeOutCubic,
-                                                          child: Icon(
-                                                            Lucide.ChevronRight,
-                                                            size: 20,
-                                                            color: cs.onSurface
-                                                                .withValues(
-                                                                  alpha: 0.7,
-                                                                ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 16),
-                                                    Expanded(
-                                                      child: Text(
-                                                        g,
-                                                        style: TextStyle(
-                                                          fontSize: 14,
-                                                          fontWeight:
-                                                              AppFontWeights
-                                                                  .semibold,
-                                                        ),
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Builder(
-                                                      builder: (ctx2) {
-                                                        final allAdded =
-                                                            grouped[g]!.every(
-                                                              (m) => selected
-                                                                  .contains(
-                                                                    m.id,
-                                                                  ),
-                                                            );
-                                                        return IconButton(
-                                                          padding:
-                                                              EdgeInsets.zero,
-                                                          constraints:
-                                                              const BoxConstraints(
-                                                                minWidth: 48,
-                                                                minHeight: 40,
-                                                              ),
-                                                          tooltip: allAdded
-                                                              ? l10n.providerDetailPageRemoveGroupTooltip
-                                                              : l10n.providerDetailPageAddGroupTooltip,
-                                                          icon: Icon(
-                                                            allAdded
-                                                                ? Lucide.Minus
-                                                                : Lucide.Plus,
-                                                            size: 24,
-                                                            color: allAdded
-                                                                ? cs.onSurface
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.7,
-                                                                      )
-                                                                : cs.onSurface
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.7,
-                                                                      ),
-                                                          ),
-                                                          onPressed: () async {
-                                                            final old = settings
-                                                                .getProviderConfig(
-                                                                  widget
-                                                                      .keyName,
-                                                                  defaultName:
-                                                                      widget
-                                                                          .displayName,
-                                                                );
-                                                            if (allAdded) {
-                                                              final toRemove =
-                                                                  grouped[g]!
-                                                                      .map(
-                                                                        (m) => m
-                                                                            .id,
-                                                                      )
-                                                                      .toSet();
-                                                              final list = old
-                                                                  .models
-                                                                  .where(
-                                                                    (
-                                                                      id,
-                                                                    ) => !toRemove
-                                                                        .contains(
-                                                                          id,
-                                                                        ),
-                                                                  )
-                                                                  .toList();
-                                                              await settings
-                                                                  .setProviderConfig(
-                                                                    widget
-                                                                        .keyName,
-                                                                    old.copyWith(
-                                                                      models:
-                                                                          list,
-                                                                    ),
-                                                                  );
-                                                            } else {
-                                                              final toAdd = grouped[g]!
-                                                                  .where(
-                                                                    (
-                                                                      m,
-                                                                    ) => !selected
-                                                                        .contains(
-                                                                          m.id,
-                                                                        ),
-                                                                  )
-                                                                  .map(
-                                                                    (m) => m.id,
-                                                                  )
-                                                                  .toList();
-                                                              if (toAdd
-                                                                  .isEmpty) {
-                                                                return;
-                                                              }
-                                                              final set =
-                                                                  old.models
-                                                                      .toSet()
-                                                                    ..addAll(
-                                                                      toAdd,
-                                                                    );
-                                                              await settings
-                                                                  .setProviderConfig(
-                                                                    widget
-                                                                        .keyName,
-                                                                    old.copyWith(
-                                                                      models: set
-                                                                          .toList(),
-                                                                    ),
-                                                                  );
-                                                            }
-                                                            setLocal(() {});
-                                                          },
-                                                        );
-                                                      },
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            );
-                                          },
+                                        onToggleCollapsed: () => setLocal(
+                                          () => collapsed[entry] =
+                                              !(collapsed[entry] == true),
                                         ),
-                                      ),
-                                      AnimatedSize(
-                                        duration: const Duration(
-                                          milliseconds: 220,
-                                        ),
-                                        curve: Curves.easeOutCubic,
-                                        child: (collapsed[g] == true)
-                                            ? const SizedBox.shrink()
-                                            : Column(
-                                                children: [
-                                                  for (final m in grouped[g]!)
-                                                    Builder(
-                                                      builder: (c2) {
-                                                        final added = selected
-                                                            .contains(m.id);
-                                                        return Padding(
-                                                          padding:
-                                                              const EdgeInsets.fromLTRB(
-                                                                12,
-                                                                6,
-                                                                12,
-                                                                6,
-                                                              ),
-                                                          child: _TactileRow(
-                                                            pressedScale: 0.98,
-                                                            haptics: false,
-                                                            onTap: () {},
-                                                            builder: (_) {
-                                                              return Container(
-                                                                decoration:
-                                                                    BoxDecoration(
-                                                                      borderRadius:
-                                                                          BorderRadius.circular(
-                                                                            12,
-                                                                          ),
-                                                                    ),
-                                                                child: Padding(
-                                                                  padding:
-                                                                      const EdgeInsets.symmetric(
-                                                                        horizontal:
-                                                                            16,
-                                                                        vertical:
-                                                                            10,
-                                                                      ),
-                                                                  child: Row(
-                                                                    children: [
-                                                                      SizedBox(
-                                                                        width:
-                                                                            28,
-                                                                        child: Center(
-                                                                          child: CurrentModelIcon(
-                                                                            providerKey:
-                                                                                widget.keyName,
-                                                                            modelId:
-                                                                                m.id,
-                                                                            size:
-                                                                                28,
-                                                                            iconScale:
-                                                                                .62,
-                                                                          ),
-                                                                        ),
-                                                                      ),
-                                                                      const SizedBox(
-                                                                        width:
-                                                                            16,
-                                                                      ),
-                                                                      Expanded(
-                                                                        child: Column(
-                                                                          crossAxisAlignment:
-                                                                              CrossAxisAlignment.start,
-                                                                          children: [
-                                                                            Text(
-                                                                              m.displayName,
-                                                                              style: TextStyle(
-                                                                                fontSize: 14,
-                                                                                fontWeight: AppFontWeights.semibold,
-                                                                              ),
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              height: 4,
-                                                                            ),
-                                                                            ModelTagWrap(
-                                                                              model: m,
-                                                                            ),
-                                                                          ],
-                                                                        ),
-                                                                      ),
-                                                                      const SizedBox(
-                                                                        width:
-                                                                            8,
-                                                                      ),
-                                                                      IconButton(
-                                                                        padding:
-                                                                            EdgeInsets.zero,
-                                                                        constraints: const BoxConstraints(
-                                                                          minWidth:
-                                                                              48,
-                                                                          minHeight:
-                                                                              40,
-                                                                        ),
-                                                                        onPressed: () async {
-                                                                          final old = settings.getProviderConfig(
-                                                                            widget.keyName,
-                                                                            defaultName:
-                                                                                widget.displayName,
-                                                                          );
-                                                                          final list = old
-                                                                              .models
-                                                                              .toList();
-                                                                          if (added) {
-                                                                            list.removeWhere(
-                                                                              (
-                                                                                e,
-                                                                              ) =>
-                                                                                  e ==
-                                                                                  m.id,
-                                                                            );
-                                                                          } else {
-                                                                            list.add(
-                                                                              m.id,
-                                                                            );
-                                                                          }
-                                                                          await settings.setProviderConfig(
-                                                                            widget.keyName,
-                                                                            old.copyWith(
-                                                                              models: list,
-                                                                            ),
-                                                                          );
-                                                                          setLocal(
-                                                                            () {},
-                                                                          );
-                                                                        },
-                                                                        icon: Icon(
-                                                                          added
-                                                                              ? Lucide.Minus
-                                                                              : Lucide.Plus,
-                                                                          size:
-                                                                              24,
-                                                                          color:
-                                                                              added
-                                                                              ? cs.onSurface.withValues(
-                                                                                  alpha: 0.7,
-                                                                                )
-                                                                              : cs.onSurface.withValues(
-                                                                                  alpha: 0.7,
-                                                                                ),
-                                                                        ),
-                                                                      ),
-                                                                    ],
-                                                                  ),
-                                                                ),
-                                                              );
-                                                            },
-                                                          ),
-                                                        );
-                                                      },
-                                                    ),
-                                                ],
-                                              ),
-                                      ),
-                                    ],
-                                  ],
+                                        onToggleGroup: () async {
+                                          final old = settings
+                                              .getProviderConfig(
+                                                widget.keyName,
+                                                defaultName: widget.displayName,
+                                              );
+                                          final List<String> next;
+                                          if (models.every(
+                                            (m) => old.models.contains(m.id),
+                                          )) {
+                                            final remove = models
+                                                .map((m) => m.id)
+                                                .toSet();
+                                            next = old.models
+                                                .where(
+                                                  (id) => !remove.contains(id),
+                                                )
+                                                .toList();
+                                          } else {
+                                            next =
+                                                (old.models.toSet()..addAll(
+                                                      models.map((m) => m.id),
+                                                    ))
+                                                    .toList();
+                                          }
+                                          await settings.setProviderConfig(
+                                            widget.keyName,
+                                            old.copyWith(models: next),
+                                          );
+                                          if (ctx.mounted) setLocal(() {});
+                                        },
+                                      );
+                                    }
+                                    final model = entry as ModelSpec;
+                                    return _ModelPickerRow(
+                                      providerKey: widget.keyName,
+                                      model: model,
+                                      added: selected.contains(model.id),
+                                      onToggle: () async {
+                                        final old = settings.getProviderConfig(
+                                          widget.keyName,
+                                          defaultName: widget.displayName,
+                                        );
+                                        // Toggle against the newest saved list
+                                        // so a fast double tap cannot add the
+                                        // same id twice.
+                                        final ids = old.models.toSet();
+                                        if (!ids.remove(model.id)) {
+                                          ids.add(model.id);
+                                        }
+                                        await settings.setProviderConfig(
+                                          widget.keyName,
+                                          old.copyWith(models: ids.toList()),
+                                        );
+                                        if (ctx.mounted) setLocal(() {});
+                                      },
+                                    );
+                                  },
                                 ),
                         ),
                       ],
@@ -3728,6 +3373,176 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
           },
         );
       },
+    );
+  }
+}
+
+/// Group header of the mobile model picker. A widget rather than an inline
+/// expression so the list can build rows lazily.
+class _ModelPickerGroupHeader extends StatelessWidget {
+  const _ModelPickerGroupHeader({
+    required this.group,
+    required this.l10n,
+    required this.collapsed,
+    required this.allAdded,
+    required this.onToggleCollapsed,
+    required this.onToggleGroup,
+  });
+
+  final String group;
+  final AppLocalizations l10n;
+  final bool collapsed;
+  final bool allAdded;
+  final VoidCallback onToggleCollapsed;
+  final VoidCallback onToggleGroup;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      child: _TactileRow(
+        pressedScale: 0.98,
+        haptics: false,
+        onTap: onToggleCollapsed,
+        builder: (_) => Container(
+          decoration: BoxDecoration(
+            color: context.appColors.surfaceFill,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Center(
+                    child: AnimatedRotation(
+                      turns: collapsed ? 0.0 : 0.25,
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      child: Icon(
+                        Lucide.ChevronRight,
+                        size: 20,
+                        color: cs.onSurface.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    group,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: AppFontWeights.semibold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 40,
+                  ),
+                  tooltip: allAdded
+                      ? l10n.providerDetailPageRemoveGroupTooltip
+                      : l10n.providerDetailPageAddGroupTooltip,
+                  icon: Icon(
+                    allAdded ? Lucide.Minus : Lucide.Plus,
+                    size: 24,
+                    color: cs.onSurface.withValues(alpha: 0.7),
+                  ),
+                  onPressed: onToggleGroup,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One model row of the mobile model picker.
+class _ModelPickerRow extends StatelessWidget {
+  const _ModelPickerRow({
+    required this.providerKey,
+    required this.model,
+    required this.added,
+    required this.onToggle,
+  });
+
+  final String providerKey;
+  final ModelSpec model;
+  final bool added;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      child: _TactileRow(
+        pressedScale: 0.98,
+        haptics: false,
+        onTap: () {},
+        builder: (_) => Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Center(
+                    child: CurrentModelIcon(
+                      providerKey: providerKey,
+                      modelId: model.id,
+                      size: 28,
+                      iconScale: .62,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        model.displayName,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: AppFontWeights.semibold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      ModelTagWrap(model: model),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 40,
+                  ),
+                  onPressed: onToggle,
+                  icon: Icon(
+                    added ? Lucide.Minus : Lucide.Plus,
+                    size: 24,
+                    color: cs.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -3838,7 +3653,17 @@ class _ModelCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      ModelTagWrap(model: effective),
+                      if (effective.type.isMedia)
+                        ModelCapsulesRow(
+                          model: mediaCapsuleModel(
+                            context.watch<SettingsProvider>().getProviderConfig(
+                              providerKey,
+                            ),
+                            effective,
+                          ),
+                        )
+                      else
+                        ModelTagWrap(model: effective),
                     ],
                   ),
                 ),

@@ -57,6 +57,30 @@ void main() {
       final id = MemoryEntry.newId();
       expect(id, matches(RegExp(r'^mem_[0-9a-f]{8}$')));
     });
+
+    test('locked is omitted from the payload unless true', () {
+      final created = DateTime.utc(2026, 9, 1);
+      MemoryEntry build({bool locked = false}) => MemoryEntry(
+        id: 'mem_a1b2c3d4',
+        scope: MemoryScope.global,
+        type: MemoryType.identity,
+        content: 'Locked identity',
+        createdAt: created,
+        updatedAt: created,
+        locked: locked,
+      );
+
+      expect(build().locked, isFalse);
+      expect(build().toPayload().containsKey('locked'), isFalse);
+      expect(MemoryEntry.fromPayload(build().toPayload()).locked, isFalse);
+
+      final payload = build(locked: true).toPayload();
+      expect(payload['locked'], isTrue);
+      expect(MemoryEntry.fromPayload(payload).locked, isTrue);
+
+      final unlocked = build(locked: true).copyWith(locked: false);
+      expect(unlocked.toPayload().containsKey('locked'), isFalse);
+    });
   });
 
   group('UserProfileField', () {

@@ -152,9 +152,9 @@ void main() {
         final listed = ClientToolResult.fromHandler(
           await handler('view_image', {}),
         );
-        final images = (jsonDecode(listed.content) as Map)['images'] as List;
+        final images = (jsonDecode(listed.content) as Map)['items'] as List;
         expect(images, hasLength(1));
-        final imageId = images.single['image_id'];
+        final imageId = images.single['item_id'];
         final guessed = ClientToolResult.fromHandler(
           await handler('view_image', {'image_id': 'img_1'}),
         );

@@ -7,6 +7,7 @@ import '../../core/providers/settings_provider.dart';
 import '../../core/services/search/search_service.dart';
 import '../../core/services/search/search_api_key_rotator.dart';
 import '../../core/services/search/web_fetch_service.dart';
+import '../../core/services/tools/virtual_tools/dev_search_config.dart';
 import '../../features/search/utils/four_get_credentials.dart';
 import '../../features/search/widgets/search_service_avatar.dart';
 import '../../features/search/widgets/search_service_editor_scope.dart';
@@ -19,6 +20,13 @@ import '../../theme/app_font_weights.dart';
 import '../widgets/desktop_select_dropdown.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import 'package:Kelivo/shared/widgets/section_card.dart';
+import '../../shared/widgets/ios_tactile.dart';
+import '../../shared/widgets/simulated_badge.dart';
+import '../../features/settings/pages/debug_page.dart';
+
+/// Key of the developer-only DEV search entry in the desktop engine list.
+@visibleForTesting
+const desktopSearchServicesDevSearchKey = Key('desktop_search_services_dev');
 
 class DesktopSearchServicesPane extends StatefulWidget {
   const DesktopSearchServicesPane({super.key});
@@ -88,6 +96,70 @@ class _DesktopSearchServicesPaneState extends State<DesktopSearchServicesPane> {
                 ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 8)),
+
+              // Developer-only DEV search source: not engine data, so it lives
+              // outside the reorderable list and only routes to its settings.
+              if (settings.devSearch.enabled)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: IosCardPress(
+                      key: desktopSearchServicesDevSearchKey,
+                      borderRadius: BorderRadius.circular(14),
+                      baseColor: sheetTileColor(context),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const DebugPage()),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            lucide.Lucide.Search,
+                            size: 20,
+                            color: settings.devSearchSelected
+                                ? cs.primary
+                                : cs.onSurface,
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            l10n.devToolsSearchEntryTitle,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: AppFontWeights.semibold,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const SimulatedBadge(),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              settings.devSearch.validate() != null
+                                  ? l10n.devToolsErrorMissingModel
+                                  : DevSearchConfig.toolName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: settings.devSearch.validate() != null
+                                    ? cs.error
+                                    : cs.onSurface.withValues(alpha: 0.6),
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            lucide.Lucide.ChevronRight,
+                            size: 18,
+                            color: cs.onSurface.withValues(alpha: 0.55),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
 
               SliverReorderableList(
                 itemCount: services.length,

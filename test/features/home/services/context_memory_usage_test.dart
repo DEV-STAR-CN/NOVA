@@ -30,6 +30,7 @@ import 'package:Kelivo/core/services/mcp/mcp_tool_service.dart';
 import 'package:Kelivo/core/services/workspace/workspace_tools_service.dart';
 import 'package:Kelivo/core/services/logging/context_logger.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
+import 'package:Kelivo/core/models/tool_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -93,7 +94,15 @@ class _Chat extends ChatService {
     required int limit,
     String? throughRevisionId,
     bool includeFollowingAssistant = false,
+    String? windowStartGroupId,
   }) {
+    if (windowStartGroupId != null) {
+      return repository.getWindowedContextMessages(
+        id,
+        startGroupId: windowStartGroupId,
+        limit: limit,
+      );
+    }
     return repository.getEffectiveContextMessages(
       id,
       limit: limit,
@@ -126,10 +135,11 @@ class _Generation extends Fake implements GenerationController {
   @override
   Map<String, dynamic>? buildCustomBody(Assistant? assistant) => null;
   @override
-  McpToolRouteSnapshot captureMcpToolRoutes(
+  Future<McpToolRouteSnapshot> captureMcpToolRoutes(
     Assistant? assistant, {
     String? conversationId,
-  }) => _Routes();
+    bool discoverWorkspaceTools = false,
+  }) async => _Routes();
   @override
   List<Map<String, dynamic>> buildToolDefinitions(
     SettingsProvider settings,
@@ -140,6 +150,7 @@ class _Generation extends Fake implements GenerationController {
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
     String? conversationId,
+    ToolPolicySnapshot? toolPolicy,
   }) => [];
 }
 

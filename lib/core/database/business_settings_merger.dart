@@ -13,6 +13,7 @@ final class BusinessSettingsMerger {
   static const _activeIdsByAssistantKey =
       'instruction_injections_active_ids_by_assistant_v1';
   static const _asrServicesKey = 'asr_services_v1';
+  static const _imageGenProvidersKey = 'image_gen_providers_v1'; // Nova
   static const _providerOrderKey = 'providers_order_v1';
   static const _pinnedModelsKey = 'pinned_models_v1';
   static const _relationshipMapKeys = <String>{
@@ -152,6 +153,11 @@ final class BusinessSettingsMerger {
               : const <String>[],
           imported,
           key,
+        );
+      } else if (key == _imageGenProvidersKey) {
+        preferences[key] = _mergeImageGenProviders(
+          preferences[key] as String?,
+          imported as String,
         );
       } else if (key == _asrServicesKey ||
           key == 'image_gen_services_v1' || // Nova
@@ -426,6 +432,69 @@ final class BusinessSettingsMerger {
             seenIds.add(service[identityKey] as String))
           service,
     ]);
+  }
+
+  /// Merges image providers by id and, for a provider present on both sides,
+  /// its models by model id; the local copy of every shared entry wins.
+  static String _mergeImageGenProviders(
+    String? existingRaw,
+    String incomingRaw,
+  ) {
+    List<Map<String, dynamic>> decode(String? raw) {
+      if (raw == null || raw.isEmpty) return <Map<String, dynamic>>[];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List || decoded.any((entry) => entry is! Map)) {
+        throw FormatException(_imageGenProvidersKey);
+      }
+      return [
+        for (final entry in decoded) Map<String, dynamic>.from(entry as Map),
+      ];
+    }
+
+    final existing = decode(existingRaw);
+    final incoming = decode(incomingRaw);
+    final merged = List<Map<String, dynamic>>.of(existing);
+    final byId = <String, Map<String, dynamic>>{
+      for (final provider in existing)
+        if (provider['id'] case final String id) id: provider,
+    };
+    for (final provider in incoming) {
+      final id = provider['id'];
+      if (id is! String) continue;
+      final local = byId[id];
+      if (local == null) {
+        merged.add(provider);
+      } else {
+        local['models'] = _mergeImageGenModels(
+          local['models'],
+          provider['models'],
+        );
+      }
+    }
+    return jsonEncode(merged);
+  }
+
+  static List<Map<String, dynamic>> _mergeImageGenModels(
+    Object? existing,
+    Object? incoming,
+  ) {
+    final local = existing is List
+        ? [
+            for (final entry in existing)
+              if (entry is Map) Map<String, dynamic>.from(entry),
+          ]
+        : <Map<String, dynamic>>[];
+    final seenIds = <String>{
+      for (final model in local)
+        if (model['id'] case final String id) id,
+    };
+    for (final entry in incoming is List ? incoming : const <Object?>[]) {
+      if (entry is! Map) continue;
+      final model = Map<String, dynamic>.from(entry);
+      if (model['id'] case final String id when !seenIds.add(id)) continue;
+      local.add(model);
+    }
+    return local;
   }
 
   static List<BusinessEntityValue> _mergeAssistantMemories(

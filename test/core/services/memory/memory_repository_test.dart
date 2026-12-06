@@ -775,4 +775,127 @@ void main() {
       expect(counts[MemoryType.voice], 0);
     });
   });
+
+  group('locked entries', () {
+    Future<MemoryEntry> createLocked({String content = 'Protected'}) async {
+      final entry = await memoryRepository.create(
+        scope: MemoryScope.global,
+        type: MemoryType.identity,
+        content: content,
+        source: MemorySource.manual,
+      );
+      await memoryRepository.setLocked(entry.id, true);
+      return (await chatRepository.memoriesByIds([entry.id])).single;
+    }
+
+    test('setLocked persists and never blocks itself', () async {
+      final entry = await memoryRepository.create(
+        scope: MemoryScope.global,
+        type: MemoryType.identity,
+        content: 'Toggle me',
+        source: MemorySource.manual,
+      );
+      expect(entry.locked, isFalse);
+
+      final locked = await memoryRepository.setLocked(entry.id, true);
+      expect(locked?.locked, isTrue);
+      final reloaded = (await chatRepository.memoriesByIds([entry.id])).single;
+      expect(reloaded.locked, isTrue);
+
+      final unlocked = await memoryRepository.setLocked(entry.id, false);
+      expect(unlocked?.locked, isFalse);
+    });
+
+    test('updates are refused while locked', () async {
+      final locked = await createLocked();
+
+      await expectLater(
+        memoryRepository.updateContent(locked.id, 'changed'),
+        throwsA(isA<MemoryLockedException>()),
+      );
+      await expectLater(
+        memoryRepository.updateType(locked.id, MemoryType.workflow),
+        throwsA(isA<MemoryLockedException>()),
+      );
+      await expectLater(
+        memoryRepository.archive(locked.id),
+        throwsA(isA<MemoryLockedException>()),
+      );
+      await expectLater(
+        memoryRepository.hardDelete(locked.id),
+        throwsA(isA<MemoryLockedException>()),
+      );
+
+      final kept = (await chatRepository.memoriesByIds([locked.id])).single;
+      expect(kept.content, 'Protected');
+      expect(kept.type, MemoryType.identity);
+      expect(kept.status, MemoryStatus.active);
+    });
+
+    test('overrideLock lets a deliberate write through', () async {
+      final locked = await createLocked();
+
+      final updated = await memoryRepository.updateContent(
+        locked.id,
+        'changed',
+        overrideLock: true,
+      );
+      expect(updated?.content, 'changed');
+      expect(
+        await memoryRepository.archive(locked.id, overrideLock: true),
+        isTrue,
+      );
+      final archived = (await chatRepository.memoriesByIds([locked.id])).single;
+      expect(archived.status, MemoryStatus.archived);
+      expect(
+        await memoryRepository.hardDelete(locked.id, overrideLock: true),
+        isTrue,
+      );
+      expect(await chatRepository.memoriesByIds([locked.id]), isEmpty);
+    });
+
+    test('hardDeleteMany skips locked ids and keeps their links', () async {
+      final kept = await memoryRepository.create(
+        scope: MemoryScope.global,
+        type: MemoryType.workflow,
+        content: 'Link holder',
+        source: MemorySource.manual,
+      );
+      final locked = await createLocked(content: 'Locked target');
+      await memoryRepository.linkBidirectional(kept.id, locked.id);
+
+      final deleted = await memoryRepository.hardDeleteMany([locked.id]);
+
+      expect(deleted, 0);
+      final stillLinked = (await chatRepository.memoriesByIds([
+        kept.id,
+      ])).single;
+      expect(stillLinked.relatedIds, [locked.id]);
+      expect(await chatRepository.memoriesByIds([locked.id]), hasLength(1));
+    });
+
+    test('deleteOrphanAssistantMemories keeps locked orphans', () async {
+      await memoryRepository.create(
+        scope: MemoryScope.assistant,
+        assistantId: 'assistant-gone',
+        type: MemoryType.identity,
+        content: 'Orphan unlocked',
+        source: MemorySource.manual,
+      );
+      final lockedOrphan = await memoryRepository.create(
+        scope: MemoryScope.assistant,
+        assistantId: 'assistant-gone',
+        type: MemoryType.identity,
+        content: 'Orphan locked',
+        source: MemorySource.manual,
+      );
+      await memoryRepository.setLocked(lockedOrphan.id, true);
+
+      expect(await memoryRepository.deleteOrphanAssistantMemories(), 1);
+
+      final survivors = await chatRepository.memoriesByIds([lockedOrphan.id]);
+      expect(survivors, hasLength(1));
+      expect(survivors.single.content, 'Orphan locked');
+    });
+  });
 }

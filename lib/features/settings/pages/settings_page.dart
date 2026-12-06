@@ -18,7 +18,6 @@ import '../../assistant/pages/assistant_settings_page.dart';
 import 'about_page.dart';
 import 'memory_settings_page.dart';
 import 'tts_services_page.dart';
-import '../../image_gen/pages/image_gen_services_page.dart';
 import 'tool_schema_settings_page.dart';
 import 'sponsor_page.dart';
 import 'log_viewer_page.dart';
@@ -254,20 +253,6 @@ class SettingsPage extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const TtsServicesPage()),
-                  );
-                },
-              ),
-              // Nova: Settings → Image services.
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Image,
-                label: l10n.novaImageServicesTitle,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const ImageGenServicesPage(),
-                    ),
                   );
                 },
               ),

@@ -5,9 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import 'package:Kelivo/core/models/image_context.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/api/chat_api_service.dart';
+import 'package:Kelivo/core/services/api/request_image_context.dart';
 import 'package:Kelivo/core/services/api/stream/stream_chunk.dart';
+import 'package:Kelivo/core/services/image_gen/image_gen_params.dart';
 import 'package:Kelivo/core/utils/multimodal_input_utils.dart';
 import 'package:Kelivo/utils/sandbox_path_resolver.dart';
 import 'support/collect_generation.dart';
@@ -56,6 +59,297 @@ class _FakePathProviderPlatform extends PathProviderPlatform {
 
 void main() {
   group('OpenAI Images API', () {
+    test('Creation-only routes do not fall through to chat', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final requests = <String>[];
+      server.listen((request) async {
+        requests.add(request.uri.path);
+        await request.drain<void>();
+        request.response.headers.contentType = ContentType.json;
+        request.response.write('{"choices":[{"message":{"content":"chat"}}]}');
+        await request.response.close();
+      });
+      const modelId = 'fal-ai/flux/schnell';
+      final config = _openAiConfig(_baseUrl(server)).copyWith(
+        id: 'fal',
+        modelOverrides: {
+          modelId: {'type': 'image'},
+        },
+      );
+      expect(
+        ChatApiService.supportsOpenAIImagesApiRouting(config, modelId),
+        isFalse,
+      );
+      expect(
+        ChatApiService.supportsOpenAIImagesApiRouting(
+          config.copyWith(imageProtocol: 'openai'),
+          modelId,
+        ),
+        isTrue,
+      );
+      Future<List<StreamChunk>> dispatch({required bool allowImages}) =>
+          ChatApiService.sendMessageStream(
+            config: config,
+            modelId: modelId,
+            messages: const [
+              {'role': 'user', 'content': 'draw a cat'},
+            ],
+            allowImagesApiRouting: allowImages,
+            stream: false,
+          ).toList();
+      await expectLater(dispatch(allowImages: true), throwsUnsupportedError);
+      expect(requests, isEmpty);
+      await expectLater(dispatch(allowImages: false), throwsUnsupportedError);
+      expect(requests, isEmpty);
+    });
+
+    for (final openRouter in [false, true]) {
+      final route = openRouter ? 'OpenRouter' : 'OpenAI';
+      test(
+        '$route projects only authorized original reference bytes',
+        () async {
+          final tempDir = await Directory.systemTemp.createTemp(
+            'nova_legacy_refs_',
+          );
+          SandboxPathResolver.debugSetDirs(docsDir: tempDir.path);
+          addTearDown(() async {
+            SandboxPathResolver.debugSetDirs();
+            await tempDir.delete(recursive: true);
+          });
+          const originalBytes = [0, 17, 127, 128, 255];
+          final original = File(
+            '${tempDir.path}/generations/batch/artwork.png',
+          );
+          await original.create(recursive: true);
+          await original.writeAsBytes(originalBytes);
+          final image = ChatContextImage(
+            identity: const ContextImageIdentity('user-turn', 'part:0'),
+            uri: 'kelivo-file:///generations/batch/artwork.png',
+            source: ContextImageSource.user,
+            mime: 'image/png',
+            label: 'Original',
+          );
+          final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+          addTearDown(() => server.close(force: true));
+          final requests = <({String path, String mime, List<int> bytes})>[];
+          server.listen((request) async {
+            requests.add((
+              path: request.uri.path,
+              mime: request.headers.contentType?.mimeType ?? '',
+              bytes: await _readBytes(request),
+            ));
+            request.response.headers.contentType = ContentType.json;
+            request.response.write(
+              '{"data":[{"url":"https://example.com/out.png"}]}',
+            );
+            await request.response.close();
+          });
+          final config = _openAiConfig(
+            _baseUrl(server),
+          ).copyWith(imageProtocol: openRouter ? 'openrouter' : null);
+          Future<void> dispatch({
+            bool? ownsImage,
+            String owner = 'user-turn',
+            String? reference,
+          }) async {
+            final context = ownsImage == null
+                ? null
+                : RequestImageContext(
+                    settings: const ImageContextSettings(automatic: false),
+                    images: [image],
+                    latestUserId: 'user-turn',
+                    ownsCreationImage: (uri) async =>
+                        ownsImage && uri == image.uri,
+                  );
+            await ChatApiService.sendMessageStream(
+              allowImagesApiRouting: true,
+              config: config,
+              modelId: 'gpt-image-2',
+              messages: [
+                {
+                  'role': 'user',
+                  'content': 'Edit this original',
+                  imageContextOwnerKey: owner,
+                  multimodalInternalMediaPathsKey: [
+                    encodeInternalMediaRef(
+                      uri: reference ?? image.reference,
+                      mime: 'image/png',
+                    ),
+                  ],
+                },
+              ],
+              imageContext: context,
+              stream: false,
+            ).drain<void>();
+          }
+
+          await dispatch(ownsImage: true);
+          final valid = requests.single;
+          if (openRouter) {
+            expect(valid.path, '/v1/images/generations');
+            final body = jsonDecode(utf8.decode(valid.bytes)) as Map;
+            final refs = body['input_references'] as List;
+            final url = refs.single['image_url']['url'] as String;
+            expect(
+              UriData.parse(url).contentAsBytes(),
+              orderedEquals(originalBytes),
+            );
+          } else {
+            expect(valid.path, '/v1/images/edits');
+            expect(valid.mime, 'multipart/form-data');
+            final body = latin1.decode(valid.bytes);
+            expect(body, contains('name="image[]"'));
+            expect(
+              body,
+              contains('\r\n\r\n${latin1.decode(originalBytes)}\r\n'),
+            );
+          }
+          expect(
+            latin1.decode(valid.bytes),
+            isNot(contains('kelivo-image-ref:')),
+          );
+
+          await dispatch();
+          await dispatch(reference: image.uri);
+          await dispatch(ownsImage: false);
+          await dispatch(ownsImage: true, owner: 'other-turn');
+          expect(requests, hasLength(5));
+          for (final omitted in requests.skip(1)) {
+            expect(omitted.path, '/v1/images/generations');
+            expect(omitted.mime, ContentType.json.mimeType);
+            final raw = utf8.decode(omitted.bytes);
+            expect(raw, isNot(contains('kelivo-image-ref:')));
+            expect(raw, isNot(contains('input_references')));
+            expect(raw, isNot(contains('kelivo-file:')));
+          }
+        },
+      );
+    }
+
+    for (final revoke in [false, true]) {
+      test(
+        revoke
+            ? 'stops size fallback when the reference is revoked'
+            : 'retries size fallback with the still-owned reference',
+        () async {
+          final tempDir = await Directory.systemTemp.createTemp(
+            'nova_edit_retry_',
+          );
+          SandboxPathResolver.debugSetDirs(docsDir: tempDir.path);
+          addTearDown(() async {
+            SandboxPathResolver.debugSetDirs();
+            await tempDir.delete(recursive: true);
+          });
+          const bytes = [0, 17, 127, 128, 255];
+          final original = File(
+            '${tempDir.path}/generations/batch/artwork.png',
+          );
+          await original.create(recursive: true);
+          await original.writeAsBytes(bytes);
+          final image = ChatContextImage(
+            identity: const ContextImageIdentity('user-turn', 'part:0'),
+            uri: 'kelivo-file:///generations/batch/artwork.png',
+            source: ContextImageSource.user,
+            mime: 'image/png',
+            label: 'Original',
+          );
+          final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+          addTearDown(() => server.close(force: true));
+          var ownsImage = true;
+          var rechecked = false;
+          final requests = <({String path, String mime, String body})>[];
+          server.listen((request) async {
+            requests.add((
+              path: request.uri.path,
+              mime: request.headers.contentType?.mimeType ?? '',
+              body: latin1.decode(await _readBytes(request)),
+            ));
+            request.response.headers.contentType = ContentType.json;
+            if (requests.length == 1) {
+              if (revoke) ownsImage = false;
+              request.response.statusCode = 422;
+              request.response.write('{"error":"unsupported size"}');
+            } else {
+              request.response.write(
+                '{"data":[{"url":"https://example.com/out.png"}]}',
+              );
+            }
+            await request.response.close();
+          });
+          const modelId = 'gpt-image-2';
+          final config = _openAiConfig(_baseUrl(server)).copyWith(
+            id: 'EditSizeFallback-$revoke',
+            modelOverrides: {
+              modelId: {
+                ImageGenParams.overrideKey: {'aspect_ratio': '3:2'},
+              },
+            },
+          );
+          final result = ChatApiService.sendMessageStream(
+            allowImagesApiRouting: true,
+            config: config,
+            modelId: modelId,
+            messages: [
+              {
+                'role': 'user',
+                'content': 'Edit this original',
+                imageContextOwnerKey: image.identity.messageId,
+                multimodalInternalMediaPathsKey: [
+                  encodeInternalMediaRef(
+                    uri: image.reference,
+                    mime: 'image/png',
+                  ),
+                ],
+              },
+            ],
+            imageContext: RequestImageContext(
+              settings: const ImageContextSettings(automatic: false),
+              images: [image],
+              latestUserId: image.identity.messageId,
+              ownsCreationImage: (uri) async {
+                if (requests.isNotEmpty) rechecked = true;
+                return ownsImage && uri == image.uri;
+              },
+            ),
+            stream: false,
+          ).toList();
+          if (revoke) {
+            await expectLater(
+              result,
+              throwsA(
+                isA<StateError>().having(
+                  (e) => e.message,
+                  'message',
+                  contains('reference image changed or is no longer available'),
+                ),
+              ),
+            );
+            expect(requests, hasLength(1));
+          } else {
+            expect((await result).firstImageUri, 'https://example.com/out.png');
+            expect(requests, hasLength(2));
+            expect(
+              requests.last.body,
+              contains('name="aspect_ratio"\r\n\r\n3:2'),
+            );
+            expect(requests.last.body, isNot(contains('name="size"')));
+          }
+          expect(rechecked, isTrue);
+          expect(requests.first.body, contains('name="size"'));
+          for (final request in requests) {
+            expect(request.path, '/v1/images/edits');
+            expect(request.mime, 'multipart/form-data');
+            expect(request.body, contains('name="image[]"'));
+            expect(
+              request.body,
+              contains('\r\n\r\n${latin1.decode(bytes)}\r\n'),
+            );
+          }
+        },
+      );
+    }
+
     test('routes image model without input images to generations', () async {
       late Uri requestUri;
       late Map<String, dynamic> requestBody;
@@ -85,6 +379,7 @@ void main() {
       });
 
       final chunks = await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server)),
         modelId: 'gpt-image-2',
         messages: const [
@@ -129,6 +424,7 @@ void main() {
         });
 
         await ChatApiService.sendMessageStream(
+          allowImagesApiRouting: true,
           config: _openAiConfig(_baseUrl(server), useResponseApi: true),
           modelId: 'gpt-image-2',
           messages: const [
@@ -170,6 +466,7 @@ void main() {
       });
 
       final chunks = await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server), useResponseApi: true),
         modelId: 'agnes-image-2.1-flash',
         messages: const [
@@ -184,107 +481,46 @@ void main() {
       expect(chunks.firstImageUri, contains('agnes-generated.png'));
     });
 
-    test('can disable Images API routing for image models', () async {
-      late Uri requestUri;
-      late Map<String, dynamic> requestBody;
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(() async {
-        await server.close(force: true);
-      });
-
-      server.listen((request) async {
-        requestUri = request.uri;
-        requestBody =
-            jsonDecode(await utf8.decoder.bind(request).join())
-                as Map<String, dynamic>;
-        request.response.statusCode = HttpStatus.ok;
-        request.response.headers.contentType = ContentType.json;
-        request.response.write(
-          jsonEncode({
-            'choices': [
-              {
-                'message': {'content': 'chat route'},
+    test('standalone media is rejected by default before dispatch', () async {
+      var dispatched = false;
+      for (final (kind, modelId, type) in const [
+        (ProviderKind.openai, 'gpt-image-2', 'image'),
+        (ProviderKind.openai, 'separate-video', 'video'),
+        (ProviderKind.google, 'gemini-2.5-flash-image', 'image'),
+      ]) {
+        final config =
+            _openAiConfig(
+              'http://127.0.0.1:1/v1',
+              useResponseApi: true,
+            ).copyWith(
+              providerType: kind,
+              modelOverrides: {
+                modelId: {'type': type},
               },
-            ],
-          }),
-        );
-        await request.response.close();
-      });
-
-      final chunks = await ChatApiService.sendMessageStream(
-        config: _openAiConfig(_baseUrl(server)),
-        modelId: 'gpt-image-2',
-        messages: const [
+            );
+        const messages = [
           {'role': 'user', 'content': 'draw a cat'},
-        ],
-        allowImagesApiRouting: false,
-        stream: false,
-      ).toList();
-
-      expect(requestUri.path, '/v1/chat/completions');
-      expect(requestBody['model'], 'gpt-image-2');
-      expect(chunks.joinedContent, 'chat route');
-    });
-
-    test(
-      'can disable Images API routing for image models with input images',
-      () async {
-        late Uri requestUri;
-        late String contentType;
-        late Map<String, dynamic> requestBody;
-        final tempDir = await Directory.systemTemp.createTemp(
-          'kelivo_openai_image_chat_route_',
+        ];
+        await expectLater(
+          ChatApiService.sendMessageStream(
+            config: config,
+            modelId: modelId,
+            messages: messages,
+            onRequestDispatched: () => dispatched = true,
+          ).toList(),
+          throwsUnsupportedError,
         );
-        addTearDown(() async {
-          if (await tempDir.exists()) {
-            await tempDir.delete(recursive: true);
-          }
-        });
-        final inputImage = File('${tempDir.path}/source.png');
-        await inputImage.writeAsBytes(const [1, 2, 3, 4]);
-
-        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-        addTearDown(() async {
-          await server.close(force: true);
-        });
-
-        server.listen((request) async {
-          requestUri = request.uri;
-          contentType = request.headers.contentType?.mimeType ?? '';
-          requestBody =
-              jsonDecode(await utf8.decoder.bind(request).join())
-                  as Map<String, dynamic>;
-          request.response.statusCode = HttpStatus.ok;
-          request.response.headers.contentType = ContentType.json;
-          request.response.write(
-            jsonEncode({
-              'choices': [
-                {
-                  'message': {'content': 'chat route with image'},
-                },
-              ],
-            }),
-          );
-          await request.response.close();
-        });
-
-        final chunks = await ChatApiService.sendMessageStream(
-          config: _openAiConfig(_baseUrl(server)),
-          modelId: 'gpt-image-2',
-          messages: const [
-            {'role': 'user', 'content': 'describe this image'},
-          ],
-          userImagePaths: [inputImage.path],
-          allowImagesApiRouting: false,
-          stream: false,
-        ).toList();
-
-        expect(requestUri.path, '/v1/chat/completions');
-        expect(contentType, ContentType.json.mimeType);
-        expect(requestBody['model'], 'gpt-image-2');
-        expect(chunks.joinedContent, 'chat route with image');
-      },
-    );
+        await expectLater(
+          ChatApiService.generateMessage(
+            config: config,
+            modelId: modelId,
+            messages: messages,
+          ),
+          throwsUnsupportedError,
+        );
+      }
+      expect(dispatched, isFalse);
+    });
 
     test('routes image model with input image to edits multipart', () async {
       late Uri requestUri;
@@ -323,6 +559,7 @@ void main() {
       });
 
       final chunks = await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server)),
         modelId: 'gpt-image-2',
         messages: const [
@@ -377,6 +614,7 @@ void main() {
       });
 
       await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server)),
         modelId: 'gpt-image-2',
         messages: const [
@@ -416,6 +654,7 @@ void main() {
       });
 
       await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server)),
         modelId: 'gpt-image-2',
         messages: const [
@@ -479,6 +718,7 @@ void main() {
       });
 
       await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server)),
         modelId: 'gpt-image-2',
         messages: [
@@ -536,6 +776,7 @@ void main() {
       });
 
       await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server)),
         modelId: 'gpt-image-2',
         messages: [
@@ -600,6 +841,7 @@ void main() {
       });
 
       await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server)),
         modelId: 'gpt-image-2',
         messages: [
@@ -667,6 +909,7 @@ void main() {
       });
 
       await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server)),
         modelId: 'gpt-image-2',
         messages: [
@@ -711,6 +954,7 @@ void main() {
       });
 
       final chunks = await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server)),
         modelId: 'gpt-image-2',
         messages: const [
@@ -730,6 +974,7 @@ void main() {
     test('rejects dall-e-3 edits before sending a request', () async {
       await expectLater(
         ChatApiService.sendMessageStream(
+          allowImagesApiRouting: true,
           config: _openAiConfig('http://127.0.0.1:9/v1'),
           modelId: 'dall-e-3',
           messages: const [
@@ -788,6 +1033,7 @@ void main() {
       });
 
       final chunks = await ChatApiService.sendMessageStream(
+        allowImagesApiRouting: true,
         config: _openAiConfig(_baseUrl(server)),
         modelId: 'gpt-image-2',
         messages: const [
@@ -843,6 +1089,7 @@ void main() {
 
         await expectLater(
           ChatApiService.sendMessageStream(
+            allowImagesApiRouting: true,
             config: _openAiConfig(_baseUrl(server)),
             modelId: 'gpt-image-2',
             messages: const [
@@ -900,6 +1147,7 @@ void main() {
         });
 
         final chunks = await ChatApiService.sendMessageStream(
+          allowImagesApiRouting: true,
           config: _openAiConfig(_baseUrl(server)),
           modelId: 'gpt-image-2',
           messages: [
@@ -956,6 +1204,7 @@ void main() {
         });
 
         final chunks = await ChatApiService.sendMessageStream(
+          allowImagesApiRouting: true,
           config: _openAiConfig(_baseUrl(server)),
           modelId: 'gpt-image-2',
           messages: const [
@@ -998,6 +1247,7 @@ void main() {
 
         expect(
           ChatApiService.sendMessageStream(
+            allowImagesApiRouting: true,
             config: _openAiConfig(_baseUrl(server)),
             modelId: 'gpt-image-2',
             messages: const [

@@ -254,6 +254,7 @@ void main() {
       ChatApiService.sendMessageStream(
         config: _openAIConfig(baseUrl),
         modelId: 'dall-e-3',
+        allowImagesApiRouting: true,
         messages: [
           {'role': 'user', 'content': 'a cat'},
         ],

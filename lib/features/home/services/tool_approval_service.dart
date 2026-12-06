@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 
+import '../../../core/services/memory/memory_tools.dart';
+
 /// Result of a tool approval request.
 class ToolApprovalResult {
   final bool approved;
@@ -31,6 +33,10 @@ class ToolApprovalRequest {
   final String? assistantId;
   final String? requestedPath;
   final String? realTarget;
+
+  /// Set when the approval exists to unlock a memory write; the card then shows
+  /// the locked entry and its pending change instead of the raw arguments.
+  final MemoryLockApprovalRequest? memoryLock;
   final Completer<ToolApprovalResult> _completer;
 
   ToolApprovalRequest({
@@ -42,6 +48,7 @@ class ToolApprovalRequest {
     this.assistantId,
     this.requestedPath,
     this.realTarget,
+    this.memoryLock,
     required this._completer,
   });
 
@@ -121,6 +128,51 @@ class ToolApprovalService extends ChangeNotifier {
     String? requestedPath,
     String? realTarget,
   }) {
+    return _enqueue(
+      toolCallId: toolCallId,
+      toolName: toolName,
+      arguments: arguments,
+      conversationId: conversationId,
+      workspaceId: workspaceId,
+      assistantId: assistantId,
+      requestedPath: requestedPath,
+      realTarget: realTarget,
+    );
+  }
+
+  /// Request approval for a write blocked by a locked memory.
+  ///
+  /// Shares the pending queue with [requestApproval], so the same approve/deny
+  /// buttons and conversation scoping apply.
+  Future<ToolApprovalResult> requestMemoryLockApproval({
+    required String toolCallId,
+    required String toolName,
+    required Map<String, dynamic> arguments,
+    required MemoryLockApprovalRequest memoryLock,
+    String? conversationId,
+    String? assistantId,
+  }) {
+    return _enqueue(
+      toolCallId: toolCallId,
+      toolName: toolName,
+      arguments: arguments,
+      conversationId: conversationId,
+      assistantId: assistantId,
+      memoryLock: memoryLock,
+    );
+  }
+
+  Future<ToolApprovalResult> _enqueue({
+    required String toolCallId,
+    required String toolName,
+    required Map<String, dynamic> arguments,
+    String? conversationId,
+    String? workspaceId,
+    String? assistantId,
+    String? requestedPath,
+    String? realTarget,
+    MemoryLockApprovalRequest? memoryLock,
+  }) {
     final key = _storageKey(conversationId, toolCallId);
     final existing = _pending[key];
     if (existing != null) {
@@ -136,6 +188,7 @@ class ToolApprovalService extends ChangeNotifier {
       assistantId: assistantId,
       requestedPath: requestedPath,
       realTarget: realTarget,
+      memoryLock: memoryLock,
       completer: completer,
     );
     notifyListeners();

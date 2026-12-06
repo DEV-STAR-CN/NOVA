@@ -12,6 +12,33 @@ import 'memory_smart_add.dart';
 import 'memory_tokenizer.dart';
 import 'memory_trace.dart';
 
+/// A write that hit a locked memory and waits for the user's decision.
+class MemoryLockApprovalRequest {
+  const MemoryLockApprovalRequest({
+    required this.id,
+    required this.entry,
+    required this.operation,
+    this.beforeContent,
+    this.afterContent,
+  });
+
+  final String id;
+
+  /// Snapshot of the locked entry the caller tried to change.
+  final MemoryEntry entry;
+
+  /// `EDIT` (content replaced) or `ARCHIVE` (entry soft-deleted).
+  final String operation;
+
+  final String? beforeContent;
+
+  /// Null for `ARCHIVE`, where nothing replaces the content.
+  final String? afterContent;
+}
+
+/// Outcome of asking the user about a locked-memory write.
+enum MemoryLockDecision { approved, denied }
+
 /// Memory system V1 tool declarations + dispatch (§10).
 ///
 /// Tool descriptions are model contracts (D-18 / §16.2): bilingual constants
@@ -208,6 +235,11 @@ abstract final class MemoryTools {
     /// When provided, the call is recorded as a one-step trace.
     MemoryTraceRecorder? traceRecorder,
     String? conversationTitle,
+
+    /// When provided, a write to a locked entry is suspended until the user
+    /// approves it. Without it such writes are refused outright.
+    Future<MemoryLockDecision> Function(MemoryLockApprovalRequest)?
+    lockApproval,
   }) async {
     // Temporary chats are discarded on exit. Reads stay available, but a
     // recorded trace (title, args, result) would outlive the conversation.
@@ -311,6 +343,7 @@ abstract final class MemoryTools {
             repository: repository,
             chatRepository: chatRepository,
             traceStep: step,
+            lockApproval: lockApproval,
           );
           await onMutated?.call();
         case memoryDelete:
@@ -320,6 +353,7 @@ abstract final class MemoryTools {
             repository: repository,
             chatRepository: chatRepository,
             traceStep: step,
+            lockApproval: lockApproval,
           );
           await onMutated?.call();
         case updateUserProfile:
@@ -417,6 +451,27 @@ abstract final class MemoryTools {
       'tool': tool,
       if (instruction != null) 'instruction': instruction,
     });
+  }
+
+  /// Ask the user before rewriting a locked entry.
+  ///
+  /// Returns null when the write may proceed, otherwise the denial payload.
+  static Future<String?> _lockRefusal(
+    MemoryLockApprovalRequest request,
+    Future<MemoryLockDecision> Function(MemoryLockApprovalRequest)?
+    lockApproval,
+  ) async {
+    if (!request.entry.locked) return null;
+    if (lockApproval == null) {
+      return _lockedDenied(request.id, 'locked_no_approval');
+    }
+    final decision = await lockApproval(request);
+    if (decision == MemoryLockDecision.approved) return null;
+    return _lockedDenied(request.id, 'user_rejected');
+  }
+
+  static String _lockedDenied(String id, String reason) {
+    return jsonEncode({'action': 'DENIED', 'id': id, 'reason': reason});
   }
 
   /// Resolve write [MemoryScope] from assistant policy + optional tool arg.
@@ -647,6 +702,8 @@ abstract final class MemoryTools {
     required MemoryRepository repository,
     required ChatDatabaseRepository chatRepository,
     MemoryTraceStep? traceStep,
+    Future<MemoryLockDecision> Function(MemoryLockApprovalRequest)?
+    lockApproval,
   }) async {
     final id = (args['id'] ?? '').toString().trim();
     final content = (args['content'] ?? '').toString();
@@ -679,7 +736,23 @@ abstract final class MemoryTools {
       );
     }
 
-    final updated = await repository.updateContent(id, content);
+    final lockRefusal = await _lockRefusal(
+      MemoryLockApprovalRequest(
+        id: id,
+        entry: entry,
+        operation: 'EDIT',
+        beforeContent: entry.content,
+        afterContent: content,
+      ),
+      lockApproval,
+    );
+    if (lockRefusal != null) return lockRefusal;
+
+    final updated = await repository.updateContent(
+      id,
+      content,
+      overrideLock: entry.locked,
+    );
     if (updated == null) {
       return toolError(
         error: 'memory_not_found',
@@ -711,6 +784,8 @@ abstract final class MemoryTools {
     required MemoryRepository repository,
     required ChatDatabaseRepository chatRepository,
     MemoryTraceStep? traceStep,
+    Future<MemoryLockDecision> Function(MemoryLockApprovalRequest)?
+    lockApproval,
   }) async {
     final id = (args['id'] ?? '').toString().trim();
     if (id.isEmpty) {
@@ -733,7 +808,18 @@ abstract final class MemoryTools {
       );
     }
 
-    final ok = await repository.archive(id);
+    final lockRefusal = await _lockRefusal(
+      MemoryLockApprovalRequest(
+        id: id,
+        entry: entry,
+        operation: 'ARCHIVE',
+        beforeContent: entry.content,
+      ),
+      lockApproval,
+    );
+    if (lockRefusal != null) return lockRefusal;
+
+    final ok = await repository.archive(id, overrideLock: entry.locked);
     if (!ok) {
       return toolError(
         error: 'memory_not_found',
@@ -751,7 +837,11 @@ abstract final class MemoryTools {
         before: entry.content,
       ),
     );
-    return jsonEncode({'action': 'ARCHIVE', 'id': id});
+    return jsonEncode({
+      'action': 'ARCHIVE',
+      'id': id,
+      'deleted_chars': entry.content.length,
+    });
   }
 
   static Future<String> _handleUpdateUserProfile({

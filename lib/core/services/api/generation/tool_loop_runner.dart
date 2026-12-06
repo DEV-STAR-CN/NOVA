@@ -1,4 +1,5 @@
 import '../request_history_context.dart';
+import '../request_tool_declarations.dart';
 import 'dart:async';
 
 import '../../../../utils/mcp_structured_image.dart';
@@ -76,15 +77,30 @@ Stream<StreamChunk> executeClientTools({
   if (emitCalls) {
     yield* emitToolCalls(calls, usage: usage, totalTokens: totalTokens);
   }
-  final executed = <ExecutedClientTool>[];
-  for (final call in calls) {
-    executed.add(await _executeClientTool(call, onToolCall));
-  }
-  yield* emitToolResults(
-    [for (final item in executed) _emitExecuted(item)],
+  yield* _executeWithResults(
+    calls,
+    onToolCall,
     usage: usage,
     totalTokens: totalTokens,
   );
+}
+
+Stream<StreamChunk> _executeWithResults(
+  List<EmitToolCall> calls,
+  ToolCallHandler onToolCall, {
+  List<ExecutedClientTool>? transcript,
+  TokenUsage? usage,
+  int totalTokens = 0,
+}) async* {
+  for (final (index, call) in calls.indexed) {
+    final item = await _executeClientTool(call, onToolCall);
+    transcript?.add(item);
+    yield* emitToolResults(
+      [_emitExecuted(item)],
+      usage: index == 0 ? usage : null,
+      totalTokens: index == 0 ? totalTokens : 0,
+    );
+  }
 }
 
 /// After-round client-tool loop: execute → append → send follow-up → repeat.
@@ -123,6 +139,8 @@ Stream<StreamChunk> runClientToolFollowUps({
       final nudge = onNoToolCallsNudge?.call(assistantTextOf?.call() ?? '');
       if (nudge == null || appendUserNudge == null) break;
       await appendUserNudge(nudge);
+      // A nudge starts the next assistant response of this generation.
+      RequestToolDeclarations.current?.roundStarted();
       yield* _withRequestUsage(
         retryRound?.call(sendFollowUp) ?? sendFollowUp(),
         usageOf,
@@ -144,11 +162,10 @@ Stream<StreamChunk> runClientToolFollowUps({
     yield AssistantRoundEnd(
       reasoningDetails: details is List ? List<dynamic>.of(details) : null,
     );
-    for (final call in calls) {
-      executed.add(await _executeClientTool(call, onToolCall));
-    }
-    yield* emitToolResults(
-      [for (final item in executed) _emitExecuted(item)],
+    yield* _executeWithResults(
+      calls,
+      onToolCall,
+      transcript: executed,
       usage: usage,
       totalTokens: totalTokens,
     );
@@ -157,6 +174,9 @@ Stream<StreamChunk> runClientToolFollowUps({
       yield* finish();
       return;
     }
+    // The follow-up is a new assistant response: rotate the tool-call batch so
+    // its calls are gated together and apart from the round just executed.
+    RequestToolDeclarations.current?.roundStarted();
     yield* _withRequestUsage(
       retryRound?.call(sendFollowUp) ?? sendFollowUp(),
       usageOf,
@@ -187,6 +207,9 @@ Stream<StreamChunk> runProviderToolRounds({
   FutureOr<void> Function(String text)? appendUserNudge,
 }) async* {
   while (true) {
+    // One send is one assistant response: its calls share a batch identity even
+    // when the transport hands them over one `ToolCallEnd` at a time.
+    RequestToolDeclarations.current?.roundStarted();
     yield* _withRequestUsage(
       retryRound?.call(sendRound) ?? sendRound(),
       usageOf,
@@ -214,11 +237,10 @@ Stream<StreamChunk> runProviderToolRounds({
     }
     if (calls.isNotEmpty) yield const AssistantRoundEnd();
     if (execute != null) {
-      for (final call in calls) {
-        executed.add(await _executeClientTool(call, execute));
-      }
-      yield* emitToolResults(
-        [for (final item in executed) _emitExecuted(item)],
+      yield* _executeWithResults(
+        calls,
+        execute,
+        transcript: executed,
         usage: usage,
         totalTokens: totalTokens,
       );

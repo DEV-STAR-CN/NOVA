@@ -8,14 +8,15 @@
 // input_references like chat image models do.
 import 'dart:convert';
 
-import '../../../core/models/provider_endpoint.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
+import '../../../core/services/api/retry_policy.dart' show httpStatusFromError;
 import '../../../core/services/api/stream/stream_chunk.dart';
 import '../../../core/services/image_gen/image_gen_params.dart';
 import '../../../core/services/image_gen/image_gen_service_config.dart';
 import '../../../core/services/model_catalog/openrouter_image_catalog.dart'
     show ImageParamSpec;
+import '../../../core/services/network/provider_failure_text.dart';
 import '../../../core/services/network/provider_http_client.dart';
 import '../../../utils/app_directories.dart';
 import '../../../utils/sandbox_path_resolver.dart';
@@ -62,7 +63,7 @@ Two steps:
 1. Call with `search_model` (a model from the Available list) to get the parameters it accepts and how many reference images it takes.
 2. Call with `generate_model`, `prompt` and, optionally, `params` (values from step 1) and `reference_images` (http(s) image URLs) to generate.
 
-Name a model by its name before the colon, or by the provider/model after it. Write the prompt in detail: subject, style, composition, lighting. The images are shown to the user automatically; do not repeat them in your reply.''';
+Name a model by its name before the colon, or by the provider/model after it. Write the prompt in detail: subject, style, composition, lighting. The images are shown to the user automatically; do not repeat them in your reply. Generated images are saved locally and shown to the user; they are not sent to you automatically. When the context_recall tool is available, call it with the image_id from the result to view a generated image.''';
 
   static Map<String, dynamic> get definition => {
     'type': 'function',
@@ -158,39 +159,12 @@ Name a model by its name before the colon, or by the provider/model after it. Wr
   }
 
   /// A provider config that sends [service]'s requests: its address as the
-  /// image endpoint, its model typed as an image model, and [params] as the
-  /// picked image parameters.
+  /// image endpoint, its model typed as an image model, and the parameters
+  /// stored on the model. [params] (this call's arguments) win over them.
   static ProviderConfig providerConfigFor(
     ImageGenServiceConfig service, {
     Map<String, Object> params = const {},
-  }) {
-    final split = service.splitUrl;
-    final model = service.model.trim();
-    return ProviderConfig(
-      id: 'nova-image-service:${service.id}',
-      enabled: true,
-      name: service.providerName,
-      apiKey: service.apiKey,
-      baseUrl: split.base,
-      providerType: ProviderKind.openai,
-      extraEndpoints: [
-        ProviderEndpoint(
-          id: 'image',
-          url: split.base,
-          isImage: true,
-          imagePath: split.imagePath,
-        ),
-      ],
-      modelOverrides: {
-        model: {
-          'type': 'image',
-          'input': ['text', 'image'],
-          'output': ['image'],
-          if (params.isNotEmpty) ImageGenParams.overrideKey: params,
-        },
-      },
-    );
-  }
+  }) => ImageGenParams.configForService(service, extraValues: params);
 
   /// Runs one tool call and returns the text handed back to the model.
   /// Results with images end with one `![](path)` line per image, which the
@@ -227,6 +201,8 @@ Name a model by its name before the colon, or by the provider/model after it. Wr
     final probe = providerConfigFor(service);
     final model = service.model.trim();
     final specs = ImageGenParams.specsFor(probe, model);
+    final customParams = ImageGenParams.customParamsFor(probe, model);
+    final presets = ImageGenParams.resolutionPresetsFor(probe, model);
     final maxRefs = ImageGenParams.maxReferences(probe, model);
 
     if (generate.isEmpty) {
@@ -236,7 +212,13 @@ Name a model by its name before the colon, or by the provider/model after it. Wr
           for (final e in specs.entries) e.key: _specJson(e.value),
         },
         'max_reference_images': maxRefs,
-        if (specs.isEmpty)
+        'resolution_presets': presets,
+        if (customParams.isNotEmpty)
+          'custom_parameters': {
+            for (final param in customParams)
+              if (param.key.trim().isNotEmpty) param.key.trim(): param.value,
+          },
+        if (specs.isEmpty && customParams.isEmpty && presets.isEmpty)
           'note':
               'This model\'s parameters are unknown; generate without params.',
       });
@@ -251,6 +233,12 @@ Name a model by its name before the colon, or by the provider/model after it. Wr
       );
     }
 
+    // Parameters the model itself takes, plus the user-defined ones; the
+    // latter accept any JSON scalar (a value the provider may still refuse).
+    final customKeys = {
+      for (final param in customParams)
+        if (param.enabled && param.key.trim().isNotEmpty) param.key.trim(),
+    };
     final params = <String, Object>{};
     final rawParams = args['params'];
     if (rawParams != null && rawParams is! Map) {
@@ -260,14 +248,27 @@ Name a model by its name before the colon, or by the provider/model after it. Wr
       for (final e in rawParams.entries) {
         final key = '${e.key}';
         final spec = specs[key];
-        if (spec == null) {
+        if (spec == null && !customKeys.contains(key)) {
           return _error(
             'invalid_params',
-            specs.isEmpty
+            specs.isEmpty && customKeys.isEmpty
                 ? 'This model takes no known parameters; omit params.'
-                : 'Unknown parameter "$key". Accepted: ${specs.keys.join(', ')}.',
+                : 'Unknown parameter "$key". Accepted: '
+                      '${[...specs.keys, ...customKeys].join(', ')}.',
             services,
           );
+        }
+        if (spec == null) {
+          final value = e.value;
+          if (value is Map || value is List) {
+            return _error(
+              'invalid_params',
+              'Parameter "$key" must be a string, number or boolean.',
+              services,
+            );
+          }
+          if (value != null) params[key] = value as Object;
+          continue;
         }
         final value = ImageGenParams.validValue(spec, e.value);
         if (value == null) {
@@ -320,12 +321,24 @@ Name a model by its name before the colon, or by the provider/model after it. Wr
     final config = providerConfigFor(service, params: params);
     final startedAt = DateTime.now();
     final watch = Stopwatch()..start();
-    final chunks = await (send ?? _send)(
-      config,
-      model,
-      prompt,
-      references,
-    ).toList();
+    final List<StreamChunk> chunks;
+    try {
+      chunks = await (send ?? _send)(
+        config,
+        model,
+        prompt,
+        references,
+      ).toList();
+    } catch (e) {
+      // The provider's own message and status reach the user; a credential it
+      // echoes back is redacted first.
+      return _error(
+        'upstream_error',
+        providerFailureText(e, apiKey: service.apiKey),
+        services,
+        status: httpStatusFromError(e),
+      );
+    }
     final remote = [
       for (final c in chunks)
         if (c is ImageSnapshot && c.data.trim().isNotEmpty) c.data.trim(),
@@ -376,6 +389,7 @@ Name a model by its name before the colon, or by the provider/model after it. Wr
       {'role': 'user', 'content': prompt},
     ],
     userImagePaths: references.isEmpty ? null : references,
+    allowImagesApiRouting: true,
     stream: false,
   );
 
@@ -421,11 +435,13 @@ Name a model by its name before the colon, or by the provider/model after it. Wr
   static String _error(
     String code,
     String message,
-    List<ImageGenServiceConfig> services,
-  ) => jsonEncode({
+    List<ImageGenServiceConfig> services, {
+    int? status,
+  }) => jsonEncode({
     'type': 'tool_error',
     'error': code,
     'message': message,
+    if (status != null) 'status': status,
     'tool': name,
     'available': [for (final s in usable(services)) s.listLabel],
   });

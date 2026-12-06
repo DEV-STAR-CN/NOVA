@@ -1,0 +1,14 @@
+{
+  "assistantContextRecall": {
+    "en": "Context recall",
+    "zh": "上下文召回",
+    "zh_Hans": "上下文召回",
+    "zh_Hant": "上下文召回"
+  },
+  "assistantContextRecallDesc": {
+    "en": "Let the assistant read images and tool results that were omitted to save context.",
+    "zh": "允许助手按需查看被省略的图片与工具结果。",
+    "zh_Hans": "允许助手按需查看被省略的图片与工具结果。",
+    "zh_Hant": "允許助手按需檢視被省略的圖片與工具結果。"
+  }
+}

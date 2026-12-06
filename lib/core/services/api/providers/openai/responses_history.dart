@@ -150,6 +150,8 @@ List<Map<String, dynamic>>? buildResponsesHistory({
   required ResponsesReplayScope scope,
   required List<Map<String, dynamic>> toolEvents,
   required String content,
+  String Function(String toolCallId, String toolName, Object? content)?
+  resolveToolContent,
 }) {
   if (payload == null) return null;
   try {
@@ -192,7 +194,13 @@ List<Map<String, dynamic>>? buildResponsesHistory({
           'role': 'tool',
           'tool_call_id': callId,
           'name': call['name'],
-          'content': toolResultContentForModel(event['content'].toString()),
+          'content':
+              resolveToolContent?.call(
+                localId.toString(),
+                (call['name'] ?? '').toString(),
+                event['content'],
+              ) ??
+              toolResultContentForModel(event['content'].toString()),
           if (event['metadata'] case final Map metadata)
             'metadata': <String, dynamic>{
               ...metadata.cast<String, dynamic>(),

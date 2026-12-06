@@ -17,6 +17,7 @@ import 'package:Kelivo/features/home/controllers/chat_controller.dart';
 import 'package:Kelivo/features/home/controllers/generation_controller.dart';
 import 'package:Kelivo/features/home/controllers/home_view_model.dart';
 import 'package:Kelivo/features/home/controllers/stream_controller.dart';
+import 'package:Kelivo/features/home/services/background_execution.dart';
 import 'package:Kelivo/features/home/services/message_builder_service.dart';
 import 'package:Kelivo/features/home/services/message_generation_service.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
@@ -125,7 +126,6 @@ StreamingState _stateFor(
     ),
     apiMessages: const [],
     userImagePaths: const [],
-    allowImagesApiRouting: false,
     providerKey: 'test',
     modelId: 'test',
     assistant: null,
@@ -201,6 +201,37 @@ String _visibleText(StreamingState state) => state.partsHandler.parts
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues(const {});
+
+  testWidgets('foreground no-wake stops even while the probe is pending', (
+    tester,
+  ) async {
+    final h = await _pumpHarness(tester);
+    final messageId = h.state.messageId;
+    h.actions.debugStartProbeRun(messageId, _probeConfig, _payload);
+    final backgroundTurnState = BackgroundExecutionTurnState();
+
+    bool shouldStop() => h.actions.debugShouldStopAfterTools(
+      messageId,
+      probeEnabled: _probeConfig.enabled,
+      backgroundTurnState: backgroundTurnState,
+    );
+
+    expect(h.actions.debugProbeState(messageId)!.done, isFalse);
+    backgroundTurnState.noteForeground(wake: true);
+    expect(shouldStop(), isFalse);
+
+    backgroundTurnState.noteForeground(wake: false);
+    expect(shouldStop(), isTrue);
+    expect(h.actions.debugProbeState(messageId)!.done, isFalse);
+    expect(shouldStop(), isFalse, reason: 'the previous tally was consumed');
+
+    h.actions.debugProbeToolResult(messageId, 'read_input', {}, null);
+    h.actions.debugProbeToolResult(messageId, 'write_output', {
+      'content': 'answer',
+    }, null);
+    expect(h.actions.debugProbeState(messageId)!.done, isTrue);
+    expect(shouldStop(), isTrue);
+  });
 
   testWidgets('accepted probe text is not injected into the reply twice', (
     tester,

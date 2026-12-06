@@ -5,6 +5,19 @@ import '../../models/memory_entry.dart';
 import '../../models/user_profile_field.dart';
 import '../json_blob_store.dart';
 
+/// Raised when a write targets a locked entry without `overrideLock: true`.
+class MemoryLockedException implements Exception {
+  const MemoryLockedException(this.id, this.operation);
+
+  final String id;
+
+  /// Mutating operation that was refused, e.g. `update_content`.
+  final String operation;
+
+  @override
+  String toString() => 'MemoryLockedException($operation on $id)';
+}
+
 class MemoryCreateDraft {
   const MemoryCreateDraft({
     required this.scope,
@@ -185,11 +198,16 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
     });
   }
 
-  Future<MemoryEntry?> updateContent(String id, String content) {
+  Future<MemoryEntry?> updateContent(
+    String id,
+    String content, {
+    bool overrideLock = false,
+  }) {
     return runExclusive(() async {
       final all = await readAll();
       final index = all.indexWhere((entry) => entry.id == id);
       if (index == -1) return null;
+      _ensureUnlocked(all[index], 'update_content', overrideLock);
       final updated = all[index].copyWith(
         content: content,
         updatedAt: DateTime.now().toUtc(),
@@ -200,11 +218,16 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
     });
   }
 
-  Future<MemoryEntry?> updateType(String id, MemoryType type) {
+  Future<MemoryEntry?> updateType(
+    String id,
+    MemoryType type, {
+    bool overrideLock = false,
+  }) {
     return runExclusive(() async {
       final all = await readAll();
       final index = all.indexWhere((entry) => entry.id == id);
       if (index == -1) return null;
+      _ensureUnlocked(all[index], 'update_type', overrideLock);
       final updated = all[index].copyWith(
         type: type,
         updatedAt: DateTime.now().toUtc(),
@@ -220,6 +243,7 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
     String id, {
     required MemoryScope scope,
     String? assistantId,
+    bool overrideLock = false,
   }) {
     return runExclusive(() async {
       if (scope == MemoryScope.global && assistantId != null) {
@@ -240,6 +264,7 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
       final all = await readAll();
       final index = all.indexWhere((entry) => entry.id == id);
       if (index == -1) return null;
+      _ensureUnlocked(all[index], 'update_scope', overrideLock);
       final updated = all[index].copyWith(
         scope: scope,
         assistantId: assistantId,
@@ -254,11 +279,12 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
 
   /// Soft-delete (model `memory_delete` / CONFLICT). Also strips reverse
   /// `relatedIds` references from every other entry in the same write (D-25).
-  Future<bool> archive(String id) {
+  Future<bool> archive(String id, {bool overrideLock = false}) {
     return runExclusive(() async {
       final all = await readAll();
       final index = all.indexWhere((entry) => entry.id == id);
       if (index == -1) return false;
+      _ensureUnlocked(all[index], 'archive', overrideLock);
       if (all[index].status == MemoryStatus.archived) {
         _stripReverseRelatedIds(all, id);
         await writeAll(all);
@@ -291,9 +317,12 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
 
   /// Hard-delete (UI only). Also strips reverse `relatedIds` in the same
   /// write (D-25).
-  Future<bool> hardDelete(String id) {
+  Future<bool> hardDelete(String id, {bool overrideLock = false}) {
     return runExclusive(() async {
       final all = await readAll();
+      final index = all.indexWhere((entry) => entry.id == id);
+      if (index == -1) return false;
+      _ensureUnlocked(all[index], 'hard_delete', overrideLock);
       final before = all.length;
       all.removeWhere((entry) => entry.id == id);
       if (all.length == before) return false;
@@ -303,20 +332,43 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
     });
   }
 
+  /// Hard-deletes the unlocked ids and silently skips locked ones.
   Future<int> hardDeleteMany(List<String> ids) {
     return runExclusive(() async {
       if (ids.isEmpty) return 0;
       final remove = ids.toSet();
       final all = await readAll();
       final before = all.length;
-      all.removeWhere((entry) => remove.contains(entry.id));
+      final removed = <String>{};
+      all.removeWhere((entry) {
+        if (entry.locked || !remove.contains(entry.id)) return false;
+        removed.add(entry.id);
+        return true;
+      });
       final deleted = before - all.length;
       if (deleted == 0) return 0;
-      for (final id in remove) {
+      for (final id in removed) {
         _stripReverseRelatedIds(all, id);
       }
       await writeAll(all);
       return deleted;
+    });
+  }
+
+  /// Toggles the lock flag. Locking never changes content, so it is not
+  /// itself blocked by the lock.
+  Future<MemoryEntry?> setLocked(String id, bool locked) {
+    return runExclusive(() async {
+      final all = await readAll();
+      final index = all.indexWhere((entry) => entry.id == id);
+      if (index == -1) return null;
+      final updated = all[index].copyWith(
+        locked: locked,
+        updatedAt: DateTime.now().toUtc(),
+      );
+      all[index] = updated;
+      await writeAll(all);
+      return updated;
     });
   }
 
@@ -350,6 +402,9 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
 
   /// Hard-deletes assistant-scoped entries whose assistant no longer exists,
   /// cleaning reverse `relatedIds` in the same write.
+  ///
+  /// Locked entries are kept: a background cleanup must never win over the
+  /// user's explicit lock.
   Future<int> deleteOrphanAssistantMemories() {
     return runExclusive(() async {
       final assistantIds = await _readAssistantIds();
@@ -357,6 +412,7 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
       final orphanIds = <String>{
         for (final entry in all)
           if (entry.scope == MemoryScope.assistant &&
+              !entry.locked &&
               (entry.assistantId == null ||
                   !assistantIds.contains(entry.assistantId)))
             entry.id,
@@ -410,6 +466,16 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
       await _writeProfileFields(fields);
       return true;
     });
+  }
+
+  static void _ensureUnlocked(
+    MemoryEntry entry,
+    String operation,
+    bool overrideLock,
+  ) {
+    if (entry.locked && !overrideLock) {
+      throw MemoryLockedException(entry.id, operation);
+    }
   }
 
   static void _validateScope(MemoryScope scope, String? assistantId) {

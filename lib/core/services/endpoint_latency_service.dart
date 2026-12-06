@@ -220,7 +220,9 @@ String imageGenerationUrl(ProviderConfig cfg) {
   for (final e in cfg.extraEndpoints) {
     if (e.isImage && e.url.trim().isNotEmpty) return e.imageUrl;
   }
-  if (isOpenRouterConfig(cfg)) return openRouterImagesUrl;
+  // Only OpenRouter's own host gets its image API: a relay that chose the
+  // OpenRouter protocol keeps its own address (and its own key).
+  if (_isOpenRouterHost(cfg.baseUrl)) return openRouterImagesUrl;
   return joinUrl(cfg.baseUrl, ProviderEndpoint.defaultImagePath);
 }
 
@@ -239,5 +241,19 @@ const String openRouterImagesUrl = 'https://openrouter.ai/api/v1/images';
 const String openRouterImageModelsUrl =
     'https://openrouter.ai/api/v1/images/models';
 
-bool isOpenRouterConfig(ProviderConfig cfg) =>
-    Uri.tryParse(cfg.baseUrl.trim())?.host.toLowerCase() == 'openrouter.ai';
+/// Whether [cfg] talks to OpenRouter's image API. An image service that chose
+/// a protocol decides it (see ProviderConfig.imageProtocol); otherwise the
+/// address does.
+bool isOpenRouterConfig(ProviderConfig cfg) {
+  switch (cfg.imageProtocol?.trim().toLowerCase()) {
+    case 'openrouter':
+      return true;
+    case 'openai':
+      return false;
+  }
+  return _isOpenRouterHost(cfg.baseUrl);
+}
+
+/// True when [baseUrl] points at OpenRouter itself.
+bool _isOpenRouterHost(String baseUrl) =>
+    Uri.tryParse(baseUrl.trim())?.host.toLowerCase() == 'openrouter.ai';

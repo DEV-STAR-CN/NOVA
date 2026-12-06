@@ -1,3 +1,4 @@
+import '../features/provider/widgets/provider_pricing_form.dart';
 import '../features/provider/widgets/request_budget_settings.dart';
 import '../features/home/widgets/model_icon.dart';
 import '../core/models/avatar_config.dart';
@@ -7,14 +8,18 @@ import '../features/provider/utils/provider_test_failure.dart';
 import '../features/provider/widgets/provider_test_details.dart';
 import '../features/provider/utils/provider_url_editor.dart';
 import '../features/provider/widgets/provider_input_row.dart';
+import '../features/provider/widgets/fal_catalog_notice.dart';
+import '../features/provider/widgets/fal_model_picker.dart';
 import '../features/provider/widgets/provider_base_url_field.dart';
 import '../features/provider/widgets/provider_icon_picker.dart';
 import '../features/provider/widgets/provider_sponsor_card.dart';
 import 'macos_window_drag_area.dart';
+import 'desktop_window_controller.dart';
 import '../features/provider/widgets/oauth_connection_info.dart';
 import '../features/provider/widgets/oauth_model_switch.dart';
 import '../features/provider/pages/oauth_provider_detail_page.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
@@ -67,7 +72,7 @@ import '../shared/widgets/model_tag_wrap.dart';
 import '../core/models/api_keys.dart';
 import '../core/models/api_key_label.dart';
 import '../core/services/api/multi_key_dispatch.dart';
-import '../core/services/api_key_manager.dart';
+import '../core/services/multi_key_probe.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'desktop_context_menu.dart';
@@ -76,6 +81,7 @@ import '../features/settings/pages/settings_search_page.dart';
 import '../features/settings/search/settings_search_index.dart';
 import '../features/settings/widgets/settings_search_entry.dart';
 import '../features/settings/widgets/settings_search_target.dart';
+import '../features/settings/widgets/text_attachment_limit_row.dart';
 import '../shared/widgets/snackbar.dart';
 import 'setting/default_model_pane.dart';
 import 'setting/search_services_pane.dart';
@@ -87,7 +93,6 @@ import '../features/guide/widgets/nova_prompts.dart' show maybeShowRelayPrompt;
 import 'setting/workspace_pane.dart';
 import 'setting/skills_settings_pane.dart';
 import 'setting/tts_services_pane.dart';
-import 'setting/image_gen_services_pane.dart';
 import 'setting/memory_settings_pane.dart';
 import 'setting/quick_phrases_pane.dart';
 import 'setting/instruction_injection_pane.dart';
@@ -100,6 +105,7 @@ import 'setting/network_proxy_pane.dart';
 import 'setting/auto_retry_pane.dart';
 import 'setting/about_pane.dart';
 import 'setting/stats_pane.dart';
+import 'setting/token_usage_settings.dart';
 import 'package:system_fonts/system_fonts.dart';
 import 'package:flutter/gestures.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -128,10 +134,7 @@ part 'setting/display_pane.dart';
 /// Desktop settings layout: left menu + vertical divider + right content.
 /// For now, only the left menu and the Display Settings content are implemented.
 class DesktopSettingsPage extends StatefulWidget {
-  const DesktopSettingsPage({super.key, this.initialProviderKey});
-
-  // Optional: when provided, jump to Providers tab and preselect this provider
-  final String? initialProviderKey;
+  const DesktopSettingsPage({super.key});
 
   @override
   State<DesktopSettingsPage> createState() => _DesktopSettingsPageState();
@@ -152,7 +155,6 @@ enum _SettingsMenuItem {
   worldBook,
   memory,
   tts,
-  imageGenServices, // Nova
   networkProxy,
   backup,
   scheduledTasks,
@@ -168,7 +170,21 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
   SettingsSearchItem? _searchTarget;
   int _searchNavigation = 0;
   bool _showTopicPosition = false;
+  String? _providerKey;
+  int _providerNavigation = 0;
+  GlobalKey<NavigatorState>? _tasksNavigatorKey;
   bool _showDetail = false;
+
+  void _selectMenuItem(_SettingsMenuItem item, {String? providerKey}) {
+    if (_selected != item) {
+      _tasksNavigatorKey = item == _SettingsMenuItem.scheduledTasks
+          ? GlobalKey<NavigatorState>()
+          : null;
+    }
+    _selected = item;
+    _showDetail = true;
+    _providerKey = providerKey;
+  }
 
   Future<void> _openSearch() async {
     final item = await showDesktopSettingsSearch(context);
@@ -179,8 +195,10 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
       SettingsSearchDestination.theme ||
       SettingsSearchDestination.themeAdvanced ||
       SettingsSearchDestination.chatDisplay ||
+      SettingsSearchDestination.tokenUsage ||
       SettingsSearchDestination.rendering ||
       SettingsSearchDestination.behavior ||
+      SettingsSearchDestination.contextProcessing ||
       SettingsSearchDestination.image ||
       SettingsSearchDestination.messageStyle ||
       SettingsSearchDestination.autoRetry => _SettingsMenuItem.display,
@@ -210,8 +228,7 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
       ),
     };
     setState(() {
-      _showDetail = true;
-      _selected = menu;
+      _selectMenuItem(menu);
       _searchTarget = item;
       _showTopicPosition = false;
       _searchNavigation++;
@@ -226,26 +243,28 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialProviderKey != null) {
-      // Deep link into Providers tab when a provider is specified
-      _showDetail = true;
-      _selected = _SettingsMenuItem.providers;
-    }
     _settingsNavSub = DesktopSettingsNavigationBus.instance.listenForPane((
       target,
     ) {
+      final providerKey = target.providerKey;
+      // A link from chat can arrive while settings still holds an unsaved task.
+      if (providerKey != null &&
+          _tasksNavigatorKey?.currentState?.canPop() == true) {
+        _showDesktopProviderDialog(context, providerKey);
+        return;
+      }
       setState(() {
-        _showDetail = true;
-        _selected = switch (target) {
-          DesktopSettingsNavigationTarget.topicPosition =>
-            _SettingsMenuItem.display,
-          DesktopSettingsNavigationTarget.backup => _SettingsMenuItem.backup,
-          DesktopSettingsNavigationTarget.mcp => _SettingsMenuItem.mcp,
+        final menu = switch (target.pane) {
+          DesktopSettingsPane.topicPosition => _SettingsMenuItem.display,
+          DesktopSettingsPane.backup => _SettingsMenuItem.backup,
+          DesktopSettingsPane.mcp => _SettingsMenuItem.mcp,
+          DesktopSettingsPane.providers => _SettingsMenuItem.providers,
+          DesktopSettingsPane.defaultModel => _SettingsMenuItem.defaultModel,
         };
-        if (target == DesktopSettingsNavigationTarget.topicPosition) {
-          _showTopicPosition = true;
-          _searchNavigation++;
-        }
+        _selectMenuItem(menu, providerKey: providerKey);
+        if (menu == _SettingsMenuItem.providers) _providerNavigation++;
+        _showTopicPosition = target.pane == DesktopSettingsPane.topicPosition;
+        _searchNavigation++;
       });
     });
   }
@@ -298,8 +317,7 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
                 selected: _selected,
                 onSearch: _openSearch,
                 onSelect: (it) => setState(() {
-                  _showDetail = true;
-                  _selected = it;
+                  _selectMenuItem(it);
                   _searchTarget = null;
                 }),
               ),
@@ -331,7 +349,8 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
                     case _SettingsMenuItem.providers:
                       return _DesktopProvidersBody(
                         key: const ValueKey('providers'),
-                        initialSelectedKey: widget.initialProviderKey,
+                        providerKey: _providerKey,
+                        navigationRevision: _providerNavigation,
                       );
                     case _SettingsMenuItem.defaultModel:
                       return const DesktopDefaultModelPane(
@@ -362,8 +381,9 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
                     case _SettingsMenuItem.backup:
                       return const DesktopBackupPane(key: ValueKey('backup'));
                     case _SettingsMenuItem.scheduledTasks:
-                      return const DesktopScheduledTasksPane(
-                        key: ValueKey('scheduledTasks'),
+                      return DesktopScheduledTasksPane(
+                        key: const ValueKey('scheduledTasks'),
+                        navigatorKey: _tasksNavigatorKey,
                       );
                     case _SettingsMenuItem.hotkeys:
                       return const DesktopHotkeysPane(key: ValueKey('hotkeys'));
@@ -385,10 +405,6 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
                       );
                     case _SettingsMenuItem.tts:
                       return const DesktopTtsServicesPane(key: ValueKey('tts'));
-                    case _SettingsMenuItem.imageGenServices:
-                      return const DesktopImageGenServicesPane(
-                        key: ValueKey('imageGenServices'),
-                      );
                     case _SettingsMenuItem.stats:
                       return const DesktopStatsPane(key: ValueKey('stats'));
                     case _SettingsMenuItem.guide:
@@ -471,11 +487,6 @@ class _SettingsMenu extends StatelessWidget {
       ),
       (_SettingsMenuItem.memory, lucide.Lucide.Brain, l10n.settingsPageMemory),
       (_SettingsMenuItem.tts, lucide.Lucide.Volume2, l10n.settingsPageTts),
-      (
-        _SettingsMenuItem.imageGenServices,
-        lucide.Lucide.Image,
-        l10n.novaImageServicesTitle,
-      ),
       (
         _SettingsMenuItem.networkProxy,
         lucide.Lucide.EthernetPort,

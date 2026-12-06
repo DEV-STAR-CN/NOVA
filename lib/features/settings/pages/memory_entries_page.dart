@@ -11,6 +11,7 @@ import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/selection_back_scope.dart';
+import '../../../shared/widgets/snackbar.dart';
 import '../../../utils/platform_utils.dart';
 import '../widgets/memory_ui.dart';
 
@@ -157,7 +158,23 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
       return;
     }
     if (!mounted) return;
-    await mp.hardDeleteMany(ids);
+    final deleted = await mp.hardDeleteMany(ids);
+    // Only locked survivors count as skipped: stale ids that were already gone
+    // must not inflate the notice.
+    final selected = ids.toSet();
+    final lockedSkipped = mp.entries
+        .where((entry) => selected.contains(entry.id) && entry.locked)
+        .length;
+    final notDeleted = ids.length - deleted;
+    if (lockedSkipped > 0 && lockedSkipped == notDeleted && mounted) {
+      showAppSnackBar(
+        context,
+        message: AppLocalizations.of(
+          context,
+        )!.memoryLockedSkipped(lockedSkipped),
+        type: NotificationType.info,
+      );
+    }
     setState(() {
       _selected.clear();
       _selecting = false;

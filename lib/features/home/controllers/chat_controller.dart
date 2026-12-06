@@ -179,7 +179,7 @@ class ChatController extends ChangeNotifier {
   /// with [commitConversationWindow].
   Future<FetchedConversationWindow> fetchConversationWindow(
     Conversation conversation,
-  ) async {
+  ) => _chatService.readForNavigation(() async {
     final page = await _chatService.loadTimelinePage(
       conversation.id,
       limit: ChatService.defaultTimelineInitialSlots,
@@ -218,7 +218,7 @@ class ChatController extends ChangeNotifier {
       needsVisibleGroupPreloadRetry: needsVisibleGroupPreloadRetry,
       versionHeaders: versionHeaders,
     );
-  }
+  });
 
   /// Commit phase of a conversation switch: installs a window previously
   /// fetched by [fetchConversationWindow]. Supersedes any in-flight window
@@ -762,12 +762,14 @@ class ChatController extends ChangeNotifier {
     required int maxMessages,
     String? throughRevisionId,
     bool includeFollowingAssistant = false,
+    String? windowStartGroupId,
   }) {
     return _chatService.loadSelectedContextMessages(
       conversation.id,
       limit: maxMessages,
       throughRevisionId: throughRevisionId,
       includeFollowingAssistant: includeFollowingAssistant,
+      windowStartGroupId: windowStartGroupId,
     );
   }
 

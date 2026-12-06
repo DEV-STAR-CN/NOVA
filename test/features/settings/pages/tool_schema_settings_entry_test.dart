@@ -42,6 +42,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final labels = _listTexts(tester);
+      expect(labels, isNot(contains('Image services')));
       expect(
         labels.indexOf('Tool Descriptions'),
         greaterThan(labels.indexOf('Logs')),
@@ -83,6 +84,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final labels = _listTexts(tester);
+      expect(labels, isNot(contains('Image services')));
       expect(
         labels.indexOf('Tool Descriptions'),
         greaterThan(labels.indexOf('Statistics')),

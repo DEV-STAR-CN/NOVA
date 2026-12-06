@@ -5,16 +5,28 @@ import 'package:provider/provider.dart';
 
 import '../../../core/models/tool_availability_probe_config.dart';
 import '../../../core/providers/assistant_provider.dart';
+import '../../../core/providers/mcp_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/mcp/mcp_tool_service.dart';
+import '../../../core/services/search/search_service.dart';
+import '../../../core/services/tools/virtual_tools/custom_test_tool.dart';
+import '../../../core/services/tools/virtual_tools/dev_search_config.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../home/services/built_in_tool_names.dart';
 import '../../../shared/widgets/ios_form_text_field.dart';
 import '../../../shared/widgets/ios_settings_rows.dart';
+import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
+import '../../../shared/widgets/option_sheet.dart';
 import '../../../shared/widgets/segmented_tabs.dart';
 import '../../../shared/widgets/snackbar.dart';
+import '../../model/widgets/model_select_sheet.dart';
 import '../services/debug_conversation_factory.dart';
+import '../utils/dev_tool_conflicts.dart';
+import '../widgets/dev_tool_preview_dialog.dart';
+import 'custom_test_tool_editor_page.dart';
 import '../../../theme/app_font_weights.dart';
 
 class DebugPage extends StatefulWidget {
@@ -61,6 +73,49 @@ const debugProbeWriteToolNameFieldKey = Key(
 /// XML/JSON segments of the packed conversation encoding.
 @visibleForTesting
 const debugProbePackFormatTabsKey = Key('debug_probe_pack_format_tabs');
+
+/// Switch row that turns the DEV search tool on.
+@visibleForTesting
+const debugDevSearchSwitchKey = Key('debug_dev_search_switch');
+
+/// Opt-in network switch of the DEV search tool.
+@visibleForTesting
+const debugDevSearchNetworkSwitchKey = Key('debug_dev_search_network_switch');
+
+/// JSON / natural-language choice of the DEV search answer.
+@visibleForTesting
+const debugDevSearchFormatTabsKey = Key('debug_dev_search_format_tabs');
+
+/// Row opening the model picker of the DEV search tool.
+@visibleForTesting
+const debugDevSearchModelRowKey = Key('debug_dev_search_model_row');
+
+/// Row opening the preferred-engine picker of the DEV search tool.
+@visibleForTesting
+const debugDevSearchEngineRowKey = Key('debug_dev_search_engine_row');
+
+@visibleForTesting
+const debugDevSearchSystemTemplateFieldKey = Key(
+  'debug_dev_search_system_template',
+);
+
+@visibleForTesting
+const debugDevSearchUserTemplateFieldKey = Key(
+  'debug_dev_search_user_template',
+);
+
+/// Button adding a custom test tool.
+@visibleForTesting
+const debugAddCustomToolButtonKey = Key('debug_add_custom_tool_button');
+
+/// Opens the read-only preview of the DEV search templates.
+@visibleForTesting
+const debugDevSearchPreviewButtonKey = Key('debug_dev_search_preview');
+
+/// One stored custom test tool row.
+@visibleForTesting
+Key debugCustomToolRowKey(String id) =>
+    ValueKey<String>('debug_custom_tool_row_$id');
 
 class _DebugPageState extends State<DebugPage> {
   _DebugAction? _runningAction;
@@ -195,6 +250,16 @@ class _DebugPageState extends State<DebugPage> {
           _DebugSectionCard(
             title: l10n.debugProbeTitle,
             children: const [_ProbeSettingsCard()],
+          ),
+          const SizedBox(height: 16),
+          _DebugSectionCard(
+            title: l10n.devToolsDevSearchTitle,
+            children: const [_DevSearchCard()],
+          ),
+          const SizedBox(height: 16),
+          _DebugSectionCard(
+            title: l10n.devToolsCustomToolsTitle,
+            children: const [_CustomTestToolsCard()],
           ),
           const SizedBox(height: 16),
           _DebugSectionCard(
@@ -425,6 +490,403 @@ class _ProbeSettingsCardState extends State<_ProbeSettingsCard> {
                 _update((probe) => probe.copyWith(packSystemWorldBook: value)),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// DEV search settings: one switch, the opt-in network switch, the model that
+/// writes the answer, the engine tried first and the two templates.
+///
+/// The declaration itself is the native `search_web` tool, so its name,
+/// description and arguments are not editable here.
+class _DevSearchCard extends StatefulWidget {
+  const _DevSearchCard();
+
+  @override
+  State<_DevSearchCard> createState() => _DevSearchCardState();
+}
+
+class _DevSearchCardState extends State<_DevSearchCard> {
+  late final TextEditingController _systemTemplateController;
+  late final TextEditingController _userTemplateController;
+
+  @override
+  void initState() {
+    super.initState();
+    final config = context.read<SettingsProvider>().devSearch;
+    _systemTemplateController = TextEditingController(
+      text: config.systemTemplate,
+    );
+    _userTemplateController = TextEditingController(text: config.userTemplate);
+  }
+
+  @override
+  void dispose() {
+    _systemTemplateController.dispose();
+    _userTemplateController.dispose();
+    super.dispose();
+  }
+
+  void _update(DevSearchConfig Function(DevSearchConfig) change) {
+    final settings = context.read<SettingsProvider>();
+    unawaited(settings.setDevSearch(change(settings.devSearch)));
+  }
+
+  Future<void> _pickModel() async {
+    final config = context.read<SettingsProvider>().devSearch;
+    final selection = await showModelSelector(
+      context,
+      initialProviderKey: config.modelProviderKey,
+      initialModelId: config.modelId,
+    );
+    if (selection == null || !mounted) return;
+    _update(
+      (config) => config.copyWith(
+        modelProviderKey: selection.providerKey,
+        modelId: selection.modelId,
+      ),
+    );
+  }
+
+  Future<void> _pickEngine() async {
+    final l10n = AppLocalizations.of(context)!;
+    final settings = context.read<SettingsProvider>();
+    final config = settings.devSearch;
+    final selected = await showOptionSheet<String>(
+      context,
+      title: l10n.devToolsEngineTitle,
+      selected: config.preferredEngineId,
+      items: [
+        OptionSheetItem<String>(value: '', label: l10n.devToolsEngineRandom),
+        for (final service in settings.searchServices)
+          OptionSheetItem<String>(
+            value: service.id,
+            label: SearchService.getService(service).name,
+          ),
+      ],
+    );
+    if (selected == null || !mounted) return;
+    _update((config) => config.copyWith(preferredEngineId: selected));
+  }
+
+  void _restoreTemplates() {
+    _systemTemplateController.text = DevSearchConfig.defaultSystemTemplate;
+    _userTemplateController.text = DevSearchConfig.defaultUserTemplate;
+    _update(
+      (config) => config.copyWith(
+        systemTemplate: DevSearchConfig.defaultSystemTemplate,
+        userTemplate: DevSearchConfig.defaultUserTemplate,
+      ),
+    );
+  }
+
+  String _engineLabel(AppLocalizations l10n, SettingsProvider settings) {
+    final id = settings.devSearch.preferredEngineId;
+    if (id.trim().isEmpty) return l10n.devToolsEngineRandom;
+    for (final service in settings.searchServices) {
+      if (service.id == id) return SearchService.getService(service).name;
+    }
+    return l10n.devToolsEngineRandom;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    final settings = context.watch<SettingsProvider>();
+    final config = settings.devSearch;
+    final errorCode = config.validate();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IosSwitchRow(
+          key: debugDevSearchSwitchKey,
+          label: l10n.devToolsDevSearchEnable,
+          subtitle: l10n.devToolsDevSearchRisk,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          value: config.enabled,
+          onChanged: (value) =>
+              _update((config) => config.copyWith(enabled: value)),
+        ),
+        if (config.enabled) ...[
+          IosNavRow(
+            key: debugDevSearchModelRowKey,
+            icon: Lucide.Brain,
+            label: l10n.devToolsModelTitle,
+            detailText: modelLabel(l10n, config.modelId),
+            onTap: _pickModel,
+          ),
+          if (errorCode != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
+              child: Text(
+                customToolErrorText(l10n, errorCode),
+                style: TextStyle(fontSize: 13, color: cs.error),
+              ),
+            ),
+          // The answer format is independent of the network switch: both are
+          // fixed outputs the runtime validates separately.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 16, 2, 0),
+            child: Text(
+              l10n.devToolsFormatTitle,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: AppFontWeights.semibold,
+                color: cs.onSurface.withValues(alpha: 0.8),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SegmentedTabs(
+            key: debugDevSearchFormatTabsKey,
+            tabs: [
+              SegmentedTab(label: l10n.devToolsFormatJson),
+              SegmentedTab(label: l10n.devToolsFormatText),
+            ],
+            index: config.format.index,
+            onChanged: (index) => _update(
+              (config) =>
+                  config.copyWith(format: DevSearchFormat.values[index]),
+            ),
+          ),
+          const SizedBox(height: 6),
+          IosSwitchRow(
+            key: debugDevSearchNetworkSwitchKey,
+            label: l10n.devToolsNetworkSearch,
+            subtitle: l10n.devToolsNetworkSearchHint,
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            value: config.networkSearchEnabled,
+            onChanged: (value) => _update(
+              (config) => config.copyWith(networkSearchEnabled: value),
+            ),
+          ),
+          if (config.networkSearchEnabled)
+            IosNavRow(
+              key: debugDevSearchEngineRowKey,
+              icon: Lucide.Search,
+              label: l10n.devToolsEngineTitle,
+              detailText: _engineLabel(l10n, settings),
+              onTap: _pickEngine,
+            ),
+          IosFormTextField(
+            key: debugDevSearchSystemTemplateFieldKey,
+            label: l10n.devToolsSystemTemplate,
+            controller: _systemTemplateController,
+            minLines: 4,
+            maxLines: 10,
+            inlineLabel: false,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            outerPadding: const EdgeInsets.fromLTRB(0, 18, 0, 0),
+            onChanged: (value) =>
+                _update((config) => config.copyWith(systemTemplate: value)),
+          ),
+          IosFormTextField(
+            key: debugDevSearchUserTemplateFieldKey,
+            label: l10n.devToolsUserTemplate,
+            controller: _userTemplateController,
+            minLines: 4,
+            maxLines: 10,
+            inlineLabel: false,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            outerPadding: const EdgeInsets.fromLTRB(0, 18, 0, 0),
+            onChanged: (value) =>
+                _update((config) => config.copyWith(userTemplate: value)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
+            child: Text(
+              l10n.devToolsTemplateVariablesHint,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.35,
+                color: cs.onSurface.withValues(alpha: 0.55),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                IosTileButton(
+                  key: debugDevSearchPreviewButtonKey,
+                  icon: Lucide.Eye,
+                  label: l10n.devToolsPreview,
+                  onTap: () => showDevToolPreviewDialog(
+                    context,
+                    title: DevSearchConfig.toolName,
+                    sections: [
+                      (
+                        label: l10n.devToolsSystemTemplate,
+                        text: config.systemTemplate,
+                      ),
+                      (
+                        label: l10n.devToolsUserTemplate,
+                        text: config.userTemplate,
+                      ),
+                    ],
+                  ),
+                ),
+                IosTileButton(
+                  icon: Lucide.RotateCcw,
+                  label: l10n.devToolsRestoreDefaultTemplate,
+                  onTap: _restoreTemplates,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Custom test tools: the stored list with per-tool enable switches, the
+/// editor entry point and the add button.
+class _CustomTestToolsCard extends StatelessWidget {
+  const _CustomTestToolsCard();
+
+  /// Routed MCP function names the current assistant can call, used to warn
+  /// about a custom tool that would duplicate one of them.
+  Set<String> _mcpToolNames(BuildContext context) {
+    try {
+      final mcp = context.watch<McpProvider>();
+      final assistants = context.watch<AssistantProvider>();
+      return McpToolService()
+          .listAvailableToolsForAssistant(mcp, assistants, null)
+          .map((tool) => tool.name)
+          .toSet();
+    } catch (_) {
+      // Without MCP wiring the warning simply does not apply.
+      return const <String>{};
+    }
+  }
+
+  Future<void> _openEditor(
+    BuildContext context, {
+    CustomTestTool? tool,
+    required List<CustomTestTool> tools,
+  }) async {
+    final result = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute(
+        builder: (_) => CustomTestToolEditorPage(
+          initialTool: tool ?? CustomTestToolEditorPage.blank(),
+          isNew: tool == null,
+          siblingTools: tools,
+          searchToolName: DevSearchConfig.toolName,
+        ),
+      ),
+    );
+    if (result == null || !context.mounted) return;
+    final settings = context.read<SettingsProvider>();
+    if (result is CustomTestTool) {
+      await settings.upsertCustomTestTool(result);
+    } else if (result is CustomTestToolDeletion && tool != null) {
+      await settings.deleteCustomTestTool(tool.id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    final settings = context.watch<SettingsProvider>();
+    final tools = settings.customTestTools;
+    final listError = validateCustomToolList(
+      tools,
+      searchToolName: DevSearchConfig.toolName,
+    );
+    final probe = settings.toolAvailabilityProbe;
+    final conflicts = devToolNameConflicts(
+      tools: tools,
+      builtInNames: BuiltInToolNames.all,
+      probeNames: probeToolNames(
+        enabled: probe.enabled,
+        readToolName: probe.readToolName,
+        writeToolName: probe.writeToolName,
+      ),
+      mcpNames: _mcpToolNames(context),
+      searchToolName: DevSearchConfig.toolName,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.devToolsCustomToolsHint,
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.35,
+            color: cs.onSurface.withValues(alpha: 0.55),
+          ),
+        ),
+        if (listError != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
+            child: Text(
+              customToolErrorText(l10n, listError),
+              style: TextStyle(fontSize: 13, color: cs.error),
+            ),
+          ),
+        if (conflicts.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
+            child: Text(
+              '${l10n.devToolsErrorSameName} (${conflicts.join(', ')})',
+              style: TextStyle(fontSize: 13, color: cs.error),
+            ),
+          ),
+        if (tools.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 12, 2, 0),
+            child: Text(
+              l10n.devToolsNoCustomTools,
+              style: TextStyle(
+                fontSize: 13,
+                color: cs.onSurface.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+        for (final tool in tools) ...[
+          IosNavRow(
+            key: debugCustomToolRowKey(tool.id),
+            icon: Lucide.Wrench,
+            label: tool.name,
+            subtitle: tool.description,
+            subtitleMaxLines: 2,
+            trailing: IosSwitch(
+              value: tool.enabled,
+              onChanged: (value) =>
+                  settings.setCustomTestToolEnabled(tool.id, value),
+            ),
+            onTap: () => _openEditor(context, tool: tool, tools: tools),
+          ),
+          if (tool.validate() != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 2, 2, 0),
+              child: Text(
+                customToolErrorText(l10n, tool.validate()!),
+                style: TextStyle(fontSize: 12, color: cs.error),
+              ),
+            ),
+        ],
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: IosTileButton(
+            key: debugAddCustomToolButtonKey,
+            icon: Lucide.Plus,
+            label: l10n.devToolsAddCustomTool,
+            onTap: () => _openEditor(context, tools: tools),
+          ),
+        ),
       ],
     );
   }

@@ -56,6 +56,18 @@ void main() {
           BusinessKeyDisposition.localOnly,
         );
         expect(
+          BusinessKeyRegistry.classify(
+            BusinessKeyRegistry.macosDockIconFollowsAppearanceKey,
+          ),
+          BusinessKeyDisposition.localOnly,
+        );
+        expect(
+          BusinessKeyRegistry.classify(
+            BusinessKeyRegistry.desktopShowWindowPinButtonKey,
+          ),
+          BusinessKeyDisposition.localOnly,
+        );
+        expect(
           BusinessKeyRegistry.classify('pinned_chat_ids'),
           BusinessKeyDisposition.discarded,
         );
@@ -762,6 +774,28 @@ void main() {
           }),
         }),
         throwsFormatException,
+      );
+    });
+
+    test('rejects a non-string image protocol', () {
+      expect(
+        () => BusinessSettingsRouter.normalizeAndRoute({
+          'provider_configs_v1': jsonEncode({
+            'nova-image-service:1': {'imageProtocol': 5},
+          }),
+        }),
+        throwsFormatException,
+      );
+      final snapshot = BusinessSettingsRouter.normalizeAndRoute({
+        'provider_configs_v1': jsonEncode({
+          'nova-image-service:1': {'imageProtocol': null},
+        }),
+      });
+      expect(
+        jsonDecode(
+          snapshot.entities[BusinessEntityKind.provider]!.single.payload,
+        )['imageProtocol'],
+        isNull,
       );
     });
 

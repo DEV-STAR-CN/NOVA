@@ -1,0 +1,350 @@
+{
+  "devToolsDevSearchTitle": {
+    "en": "DEV Search (Simulated)",
+    "zh": "DEV 搜索（模拟）",
+    "zh_Hans": "DEV 搜索（模拟）",
+    "zh_Hant": "DEV 搜尋（模擬）"
+  },
+  "devToolsDevSearchEnable": {
+    "en": "Enable DEV search",
+    "zh": "启用 DEV 搜索",
+    "zh_Hans": "启用 DEV 搜索",
+    "zh_Hant": "啟用 DEV 搜尋"
+  },
+  "devToolsDevSearchRisk": {
+    "en": "Developer diagnostics only. Reuses the native search_web declaration; the answer is simulated or comes from one controlled search, so it is not a user-facing search mode.",
+    "zh": "仅用于开发者调试。复用原生 search_web 声明；回答为模拟结果或来自一次受控搜索，不是面向用户的搜索模式。",
+    "zh_Hans": "仅用于开发者调试。复用原生 search_web 声明；回答为模拟结果或来自一次受控搜索，不是面向用户的搜索模式。",
+    "zh_Hant": "僅用於開發者除錯。複用原生 search_web 宣告；回答為模擬結果或來自一次受控搜尋，不是面向使用者的搜尋模式。"
+  },
+  "devToolsModelTitle": {
+    "en": "Answer model",
+    "zh": "生成模型",
+    "zh_Hans": "生成模型",
+    "zh_Hant": "生成模型"
+  },
+  "devToolsModelUnselected": {
+    "en": "Not selected",
+    "zh": "未选择",
+    "zh_Hans": "未选择",
+    "zh_Hant": "未選擇"
+  },
+  "devToolsNetworkSearch": {
+    "en": "Network search",
+    "zh": "联网搜索",
+    "zh_Hans": "联网搜索",
+    "zh_Hant": "聯網搜尋"
+  },
+  "devToolsNetworkSearchHint": {
+    "en": "Off calls the model without tools and it prepares the answer; on runs one controlled search through the engines below.",
+    "zh": "关闭时模型不带工具被调用并自行作答；开启时通过下列引擎执行一次受控搜索。",
+    "zh_Hans": "关闭时模型不带工具被调用并自行作答；开启时通过下列引擎执行一次受控搜索。",
+    "zh_Hant": "關閉時模型不帶工具被呼叫並自行作答；開啟時透過下列引擎執行一次受控搜尋。"
+  },
+  "devToolsEngineTitle": {
+    "en": "Preferred engine",
+    "zh": "首选引擎",
+    "zh_Hans": "首选引擎",
+    "zh_Hant": "首選引擎"
+  },
+  "devToolsEngineRandom": {
+    "en": "Random fallback order",
+    "zh": "随机回退顺序",
+    "zh_Hans": "随机回退顺序",
+    "zh_Hant": "隨機回退順序"
+  },
+  "devToolsSystemTemplate": {
+    "en": "System template",
+    "zh": "系统模板",
+    "zh_Hans": "系统模板",
+    "zh_Hant": "系統範本"
+  },
+  "devToolsUserTemplate": {
+    "en": "User template",
+    "zh": "用户模板",
+    "zh_Hans": "用户模板",
+    "zh_Hant": "使用者範本"
+  },
+  "devToolsTemplateVariablesHint": {
+    "en": "Placeholders are filled once: args, query, date, instruction, example.",
+    "zh": "占位符只插值一次：args、query、date、instruction、example。",
+    "zh_Hans": "占位符只插值一次：args、query、date、instruction、example。",
+    "zh_Hant": "佔位符只插值一次：args、query、date、instruction、example。"
+  },
+  "devToolsRestoreDefaultTemplate": {
+    "en": "Restore default templates",
+    "zh": "恢复默认模板",
+    "zh_Hans": "恢复默认模板",
+    "zh_Hant": "還原預設範本"
+  },
+  "devToolsCustomToolsTitle": {
+    "en": "Custom Test Tools",
+    "zh": "自定义测试工具",
+    "zh_Hans": "自定义测试工具",
+    "zh_Hant": "自訂測試工具"
+  },
+  "devToolsCustomToolsHint": {
+    "en": "Each tool declares an argument schema and a prepared result. Enable one to offer it to the model.",
+    "zh": "每个工具声明参数结构与预置结果，启用后会提供给模型。",
+    "zh_Hans": "每个工具声明参数结构与预置结果，启用后会提供给模型。",
+    "zh_Hant": "每個工具宣告參數結構與預置結果，啟用後會提供給模型。"
+  },
+  "devToolsNoCustomTools": {
+    "en": "No custom test tools yet.",
+    "zh": "还没有自定义测试工具。",
+    "zh_Hans": "还没有自定义测试工具。",
+    "zh_Hant": "還沒有自訂測試工具。"
+  },
+  "devToolsAddCustomTool": {
+    "en": "Add tool",
+    "zh": "添加工具",
+    "zh_Hans": "添加工具",
+    "zh_Hant": "新增工具"
+  },
+  "devToolsSimulated": {
+    "en": "SIM",
+    "zh": "模拟",
+    "zh_Hans": "模拟",
+    "zh_Hant": "模擬"
+  },
+  "devToolsSearchEntryTitle": {
+    "en": "DEV search",
+    "zh": "DEV 搜索",
+    "zh_Hans": "DEV 搜索",
+    "zh_Hant": "DEV 搜尋"
+  },
+  "devToolsSearchEntrySubtitle": {
+    "en": "Simulated source using the search_web declaration",
+    "zh": "使用 search_web 声明的模拟来源",
+    "zh_Hans": "使用 search_web 声明的模拟来源",
+    "zh_Hant": "使用 search_web 宣告的模擬來源"
+  },
+  "devToolsGroupTitle": {
+    "en": "Virtual tools",
+    "zh": "虚拟工具",
+    "zh_Hans": "虚拟工具",
+    "zh_Hant": "虛擬工具"
+  },
+  "devToolsManage": {
+    "en": "Manage virtual tools",
+    "zh": "管理虚拟工具",
+    "zh_Hans": "管理虚拟工具",
+    "zh_Hant": "管理虛擬工具"
+  },
+  "devToolsCustomToolNewTitle": {
+    "en": "New test tool",
+    "zh": "新建测试工具",
+    "zh_Hans": "新建测试工具",
+    "zh_Hant": "新增測試工具"
+  },
+  "devToolsCustomToolEditTitle": {
+    "en": "Edit test tool",
+    "zh": "编辑测试工具",
+    "zh_Hans": "编辑测试工具",
+    "zh_Hant": "編輯測試工具"
+  },
+  "devToolsCustomToolName": {
+    "en": "Function name",
+    "zh": "函数名",
+    "zh_Hans": "函数名",
+    "zh_Hant": "函式名稱"
+  },
+  "devToolsCustomToolNameHint": {
+    "en": "Letters, digits, underscore or hyphen; starts with a letter or underscore.",
+    "zh": "字母、数字、下划线或连字符；以字母或下划线开头。",
+    "zh_Hans": "字母、数字、下划线或连字符；以字母或下划线开头。",
+    "zh_Hant": "字母、數字、底線或連字號；以字母或底線開頭。"
+  },
+  "devToolsCustomToolDescription": {
+    "en": "Description",
+    "zh": "描述",
+    "zh_Hans": "描述",
+    "zh_Hant": "描述"
+  },
+  "devToolsCustomToolEnabled": {
+    "en": "Enabled",
+    "zh": "启用",
+    "zh_Hans": "启用",
+    "zh_Hant": "啟用"
+  },
+  "devToolsCustomToolEnabledHint": {
+    "en": "Offered to the model while enabled and valid.",
+    "zh": "启用且校验通过时提供给模型。",
+    "zh_Hans": "启用且校验通过时提供给模型。",
+    "zh_Hant": "啟用且校驗通過時提供給模型。"
+  },
+  "devToolsCustomToolParamsTitle": {
+    "en": "Arguments",
+    "zh": "参数",
+    "zh_Hans": "参数",
+    "zh_Hant": "參數"
+  },
+  "devToolsCustomToolParamsEmpty": {
+    "en": "No arguments: the model calls this tool without parameters.",
+    "zh": "没有参数：模型调用时不传参数。",
+    "zh_Hans": "没有参数：模型调用时不传参数。",
+    "zh_Hant": "沒有參數：模型呼叫時不傳參數。"
+  },
+  "devToolsCustomToolAddParam": {
+    "en": "Add argument",
+    "zh": "添加参数",
+    "zh_Hans": "添加参数",
+    "zh_Hant": "新增參數"
+  },
+  "devToolsCustomToolResultTitle": {
+    "en": "Result",
+    "zh": "结果",
+    "zh_Hans": "结果",
+    "zh_Hant": "結果"
+  },
+  "devToolsCustomToolFixedText": {
+    "en": "Fixed text",
+    "zh": "固定文本",
+    "zh_Hans": "固定文本",
+    "zh_Hant": "固定文字"
+  },
+  "devToolsCustomToolFixedJson": {
+    "en": "Fixed JSON",
+    "zh": "固定 JSON",
+    "zh_Hans": "固定 JSON",
+    "zh_Hant": "固定 JSON"
+  },
+  "devToolsResultFixedText": {
+    "en": "Fixed text",
+    "zh": "固定文本",
+    "zh_Hans": "固定文本",
+    "zh_Hant": "固定文字"
+  },
+  "devToolsResultFixedJson": {
+    "en": "Fixed JSON",
+    "zh": "固定 JSON",
+    "zh_Hans": "固定 JSON",
+    "zh_Hant": "固定 JSON"
+  },
+  "devToolsResultModelText": {
+    "en": "Model text",
+    "zh": "模型文本",
+    "zh_Hans": "模型文本",
+    "zh_Hant": "模型文字"
+  },
+  "devToolsResultModelJson": {
+    "en": "Model JSON",
+    "zh": "模型 JSON",
+    "zh_Hans": "模型 JSON",
+    "zh_Hant": "模型 JSON"
+  },
+  "devToolsParamName": {
+    "en": "Name",
+    "zh": "名称",
+    "zh_Hans": "名称",
+    "zh_Hant": "名稱"
+  },
+  "devToolsParamDescription": {
+    "en": "Description",
+    "zh": "描述",
+    "zh_Hans": "描述",
+    "zh_Hant": "描述"
+  },
+  "devToolsParamRequired": {
+    "en": "Required",
+    "zh": "必填",
+    "zh_Hans": "必填",
+    "zh_Hant": "必填"
+  },
+  "devToolsParamRemove": {
+    "en": "Remove argument",
+    "zh": "删除参数",
+    "zh_Hans": "删除参数",
+    "zh_Hant": "刪除參數"
+  },
+  "devToolsCustomToolSave": {
+    "en": "Save",
+    "zh": "保存",
+    "zh_Hans": "保存",
+    "zh_Hant": "儲存"
+  },
+  "devToolsCustomToolDelete": {
+    "en": "Delete tool",
+    "zh": "删除工具",
+    "zh_Hans": "删除工具",
+    "zh_Hant": "刪除工具"
+  },
+  "devToolsErrorInvalidName": {
+    "en": "A function name may contain only letters, digits, underscores and hyphens, and must start with a letter or underscore.",
+    "zh": "函数名只能包含字母、数字、下划线和连字符，且以字母或下划线开头。",
+    "zh_Hans": "函数名只能包含字母、数字、下划线和连字符，且以字母或下划线开头。",
+    "zh_Hant": "函式名稱只能包含字母、數字、底線和連字號，且以字母或底線開頭。"
+  },
+  "devToolsErrorReservedName": {
+    "en": "This name is taken by a built-in tool.",
+    "zh": "该名称已被内置工具占用。",
+    "zh_Hans": "该名称已被内置工具占用。",
+    "zh_Hant": "該名稱已被內建工具佔用。"
+  },
+  "devToolsErrorInvalidParam": {
+    "en": "An argument name may contain only letters, digits, underscores and hyphens, and must start with a letter or underscore.",
+    "zh": "参数名只能包含字母、数字、下划线和连字符，且以字母或下划线开头。",
+    "zh_Hans": "参数名只能包含字母、数字、下划线和连字符，且以字母或下划线开头。",
+    "zh_Hant": "參數名稱只能包含字母、數字、底線和連字號，且以字母或底線開頭。"
+  },
+  "devToolsErrorDuplicateParam": {
+    "en": "Two arguments share a name.",
+    "zh": "有两个参数同名。",
+    "zh_Hans": "有两个参数同名。",
+    "zh_Hant": "有兩個參數同名。"
+  },
+  "devToolsErrorInvalidJson": {
+    "en": "The fixed result is not valid JSON.",
+    "zh": "固定结果不是合法 JSON。",
+    "zh_Hans": "固定结果不是合法 JSON。",
+    "zh_Hant": "固定結果不是合法 JSON。"
+  },
+  "devToolsErrorMissingModel": {
+    "en": "Select the model that writes the result.",
+    "zh": "请选择生成结果的模型。",
+    "zh_Hans": "请选择生成结果的模型。",
+    "zh_Hant": "請選擇生成結果的模型。"
+  },
+  "devToolsErrorSameName": {
+    "en": "Two tools share a function name; every tool, enabled or not, needs its own.",
+    "zh": "两个工具使用了相同的函数名；无论是否启用，名称都必须唯一。",
+    "zh_Hans": "两个工具使用了相同的函数名；无论是否启用，名称都必须唯一。",
+    "zh_Hant": "兩個工具使用了相同的函式名稱；無論是否啟用，名稱都必須唯一。"
+  },
+  "devToolsErrorSameId": {
+    "en": "Two tools share the same stable id.",
+    "zh": "两个工具使用了相同的稳定 ID。",
+    "zh_Hans": "两个工具使用了相同的稳定 ID。",
+    "zh_Hant": "兩個工具使用了相同的穩定 ID。"
+  },
+  "devToolsPreview": {
+    "en": "Preview result",
+    "zh": "预览结果",
+    "zh_Hans": "预览结果",
+    "zh_Hant": "預覽結果"
+  },
+  "devToolsPreviewNote": {
+    "en": "Plain read-only preview of the simulated output. Links and citations are shown as text and are never clickable.",
+    "zh": "模拟输出的只读纯文本预览；链接与引用仅作为文字显示，不可点击。",
+    "zh_Hans": "模拟输出的只读纯文本预览；链接与引用仅作为文字显示，不可点击。",
+    "zh_Hant": "模擬輸出的唯讀純文字預覽；連結與引用僅作為文字顯示，不可點擊。"
+  },
+  "devToolsFormatTitle": {
+    "en": "Output format",
+    "zh": "输出格式",
+    "zh_Hans": "输出格式",
+    "zh_Hant": "輸出格式"
+  },
+  "devToolsFormatJson": {
+    "en": "JSON object",
+    "zh": "JSON 对象",
+    "zh_Hans": "JSON 对象",
+    "zh_Hant": "JSON 物件"
+  },
+  "devToolsFormatText": {
+    "en": "Natural language",
+    "zh": "自然语言",
+    "zh_Hans": "自然语言",
+    "zh_Hant": "自然語言"
+  }
+}

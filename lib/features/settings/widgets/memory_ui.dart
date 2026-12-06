@@ -246,6 +246,32 @@ Future<bool> confirmOrphanCleanup(
   return result == true;
 }
 
+/// Asks before the settings UI changes a locked memory.
+///
+/// True means "unlock and continue": the caller writes with `overrideLock` and
+/// clears the lock only after the write succeeded.
+Future<bool> confirmLockedMemoryAction(BuildContext context) async {
+  final l10n = AppLocalizations.of(context)!;
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.memoryLockedConfirmTitle),
+      content: Text(l10n.memoryLockedConfirmBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(l10n.homePageCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(l10n.memoryLockedUnlockAndContinue),
+        ),
+      ],
+    ),
+  );
+  return result == true;
+}
+
 Future<bool> confirmScopeSwitch(
   BuildContext context, {
   required bool toGlobal,
@@ -1271,8 +1297,15 @@ class _MemoryEntryEditFormState extends State<MemoryEntryEditForm> {
         (assistantId == null || assistantId.isEmpty)) {
       return;
     }
-    setState(() => _saving = true);
     final existing = widget.existing;
+    // Writes bypass the lock and the lock is cleared only after the save
+    // succeeded, so a cancelled or failed save keeps the entry locked.
+    final overrideLock = existing?.locked ?? false;
+    if (overrideLock) {
+      if (!await confirmLockedMemoryAction(context)) return;
+      if (!mounted) return;
+    }
+    setState(() => _saving = true);
     final nextType = _type;
     final nextScope = _scope;
     try {
@@ -1291,7 +1324,7 @@ class _MemoryEntryEditFormState extends State<MemoryEntryEditForm> {
             existing.assistantId != assistantId;
         final shouldUpdateScope = scopeKindChanged || assistantRetargeted;
         if (scopeKindChanged) {
-          if (!context.mounted) return;
+          if (!mounted) return;
           final confirmed = await confirmScopeSwitch(
             context,
             toGlobal: nextScope == MemoryScope.global,
@@ -1300,17 +1333,25 @@ class _MemoryEntryEditFormState extends State<MemoryEntryEditForm> {
         }
         // Writes are independent of the sheet/dialog staying open.
         if (text != existing.content) {
-          await mp.updateContent(existing.id, text);
+          await mp.updateContent(existing.id, text, overrideLock: overrideLock);
         }
         if (nextType != existing.type) {
-          await mp.updateType(existing.id, nextType);
+          await mp.updateType(
+            existing.id,
+            nextType,
+            overrideLock: overrideLock,
+          );
         }
         if (shouldUpdateScope) {
           await mp.updateScope(
             existing.id,
             scope: nextScope,
             assistantId: assistantId,
+            overrideLock: overrideLock,
           );
+        }
+        if (overrideLock) {
+          await mp.setLocked(existing.id, false);
         }
       }
       if (mounted) navigator.maybePop();
@@ -1590,8 +1631,19 @@ class MemoryEntryCard extends StatelessWidget {
   final String? scopeToggleAssistantId;
   final VoidCallback? onEdit;
 
+  /// Confirms the unlock prompt for a locked entry; the lock is cleared only
+  /// after the write succeeded so a cancelled or failed action keeps it.
+  Future<bool> _confirmLockedChange(BuildContext context) async {
+    if (!entry.locked) return true;
+    return confirmLockedMemoryAction(context);
+  }
+
   Future<void> _archive(BuildContext context) async {
-    await context.read<MemoryProviderV2>().archive(entry.id);
+    if (!await _confirmLockedChange(context)) return;
+    if (!context.mounted) return;
+    final mp = context.read<MemoryProviderV2>();
+    final ok = await mp.archive(entry.id, overrideLock: entry.locked);
+    if (ok && entry.locked) await mp.setLocked(entry.id, false);
   }
 
   Future<void> _restore(BuildContext context) async {
@@ -1599,32 +1651,54 @@ class MemoryEntryCard extends StatelessWidget {
   }
 
   Future<void> _hardDelete(BuildContext context) async {
+    if (!await _confirmLockedChange(context)) return;
+    if (!context.mounted) return;
     if (!await confirmHardDeleteMemory(context)) return;
     if (!context.mounted) return;
-    await context.read<MemoryProviderV2>().hardDelete(entry.id);
+    await context.read<MemoryProviderV2>().hardDelete(
+      entry.id,
+      overrideLock: entry.locked,
+    );
+  }
+
+  Future<void> _toggleLock(BuildContext context) async {
+    await context.read<MemoryProviderV2>().setLocked(entry.id, !entry.locked);
   }
 
   Future<void> _toggleScope(BuildContext context) async {
     final assistantId = scopeToggleAssistantId;
     if (assistantId == null) return;
     final toGlobal = entry.scope == MemoryScope.assistant;
+    if (!await _confirmLockedChange(context)) return;
+    if (!context.mounted) return;
     if (!await confirmScopeSwitch(context, toGlobal: toGlobal)) return;
     if (!context.mounted) return;
     final mp = context.read<MemoryProviderV2>();
     if (toGlobal) {
-      await mp.updateScope(entry.id, scope: MemoryScope.global);
+      await mp.updateScope(
+        entry.id,
+        scope: MemoryScope.global,
+        overrideLock: entry.locked,
+      );
     } else {
       await mp.updateScope(
         entry.id,
         scope: MemoryScope.assistant,
         assistantId: assistantId,
+        overrideLock: entry.locked,
       );
     }
+    if (entry.locked) await mp.setLocked(entry.id, false);
   }
 
   Future<void> _showContextMenu(BuildContext context, Offset global) async {
     final l10n = AppLocalizations.of(context)!;
     final items = <DesktopContextMenuItem>[
+      DesktopContextMenuItem(
+        icon: Lucide.Lock,
+        label: entry.locked ? l10n.memoryUnlock : l10n.memoryLock,
+        onTap: () => _toggleLock(context),
+      ),
       if (entry.status == MemoryStatus.active)
         DesktopContextMenuItem(
           icon: Lucide.Bookmark,
@@ -1714,6 +1788,15 @@ class MemoryEntryCard extends StatelessWidget {
                         : () => _toggleScope(context),
                   ),
                   const Spacer(),
+                  _IconAction(
+                    icon: Lucide.Lock,
+                    color: entry.locked
+                        ? cs.tertiary
+                        : cs.onSurface.withValues(alpha: 0.45),
+                    tooltip: entry.locked ? l10n.memoryUnlock : l10n.memoryLock,
+                    onTap: () => _toggleLock(context),
+                  ),
+                  const SizedBox(width: 4),
                   if (onEdit != null)
                     _IconAction(
                       icon: Lucide.Pencil,

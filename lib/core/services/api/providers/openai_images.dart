@@ -12,12 +12,15 @@ import '../../../models/token_usage.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../utils/multimodal_input_utils.dart';
 import '../../../../utils/app_directories.dart';
+import '../../../../utils/kelivo_file_uri.dart';
 import '../../../../utils/sandbox_path_resolver.dart';
+import '../../../models/image_context.dart';
 import '../../endpoint_latency_service.dart'
     show imageEditUrl, imageGenerationUrl;
 import '../../image_gen/image_gen_params.dart';
 import '../../model_spec/model_spec_resolver.dart';
 import '../chat_api_helpers.dart';
+import '../request_image_context.dart';
 import '../retry_policy.dart' show httpStatusFromError;
 import '../stream/stream_chunk.dart';
 import '../stream/stream_chunk_emit.dart';
@@ -41,12 +44,22 @@ Stream<StreamChunk> sendOpenAIImagesStream(
   String modelId,
   List<Map<String, dynamic>> messages, {
   List<String>? userImagePaths,
+  RequestImageContext? imageContext,
+  bool skipImageParsing = false,
   Map<String, String>? extraHeaders,
   Map<String, dynamic>? extraBody,
 }) async* {
-  final input = await _openAIImagesInput(messages, userImagePaths);
-  // Nova: parameters picked in the image panel (see image_gen_params.dart).
-  final params = ImageGenParams.valuesFor(config, modelId);
+  final input = await _openAIImagesInput(
+    messages,
+    userImagePaths,
+    allowRemoteImages: imageContext?.allowsRemoteUserImages ?? true,
+    skipImageParsing: skipImageParsing,
+    validateRemoteImages: imageContext == null,
+  );
+  final imageRefs = await _projectImageReferences(input, imageContext);
+  // Nova: parameters picked in the image panel plus the enabled user-defined
+  // ones (see image_gen_params.dart).
+  final params = ImageGenParams.requestValues(config, modelId);
   final outputMime = _openAIImagesOutputMime(
     config,
     modelId,
@@ -54,21 +67,22 @@ Stream<StreamChunk> sendOpenAIImagesStream(
     picked: params['output_format']?.toString(),
   );
   final upstreamModelId = apiModelId(config, modelId);
-  if (input.imageRefs.isNotEmpty &&
-      !_supportsOpenAIImageEdits(config, modelId)) {
+  if (imageRefs.isNotEmpty && !_supportsOpenAIImageEdits(config, modelId)) {
     throw UnsupportedError(
       'OpenAI Images API model $upstreamModelId does not support image edits with input images.',
     );
   }
   final maxRefs = ImageGenParams.maxReferences(config, modelId);
-  if (maxRefs != null && input.imageRefs.length > maxRefs) {
+  if (maxRefs != null && imageRefs.length > maxRefs) {
     throw ArgumentError(
-      'Too many reference images: ${input.imageRefs.length} '
+      'Too many reference images: ${imageRefs.length} '
       '($upstreamModelId accepts at most $maxRefs).',
     );
   }
-  Future<Map<String, dynamic>> send(Map<String, Object> fields) =>
-      input.imageRefs.isEmpty
+  Future<Map<String, dynamic>> send(
+    Map<String, Object> fields,
+    List<ImageRef> refs,
+  ) => refs.isEmpty
       ? _sendOpenAIImageGeneration(
           client,
           config,
@@ -83,7 +97,7 @@ Stream<StreamChunk> sendOpenAIImagesStream(
           config,
           modelId,
           input.prompt,
-          input.imageRefs,
+          refs,
           fields: fields,
           extraHeaders: extraHeaders,
           extraBody: extraBody,
@@ -96,7 +110,7 @@ Stream<StreamChunk> sendOpenAIImagesStream(
       config,
       modelId,
       input.prompt,
-      input.imageRefs,
+      imageRefs,
       fields: params,
       extraHeaders: extraHeaders,
       extraBody: extraBody,
@@ -104,23 +118,55 @@ Stream<StreamChunk> sendOpenAIImagesStream(
   } else {
     // Relays: ratio and resolution go as one `size` first; a relay that
     // refuses it gets them under their own names, and that is remembered.
+    // A value the user typed themselves is never retried in another shape:
+    // its refusal is what they need to see.
+    // A selected preset stays raw even when its text equals a built-in tier;
+    // only the model's own tier choices are converted to WxH.
+    final pickedResolution = params['resolution']?.toString();
+    final resolutionIsPreset =
+        pickedResolution != null &&
+        ImageGenParams.resolutionPresetsFor(
+          config,
+          modelId,
+        ).contains(pickedResolution);
     final format = ImageGenParams.sizeFormatFor(config, modelId);
+    final fields = ImageGenParams.openAIImagesFields(
+      params,
+      format,
+      resolutionIsPreset: resolutionIsPreset,
+    );
     Map<String, dynamic>? sized;
     try {
-      sized = await send(ImageGenParams.openAIImagesFields(params, format));
+      sized = await send(fields, imageRefs);
     } on HttpException catch (e) {
       final status = httpStatusFromError(e);
-      if (format != ImageSizeFormat.size ||
-          !ImageGenParams.formatMatters(params) ||
-          (status != 400 && status != 422)) {
-        rethrow;
-      }
+      final retryable =
+          format == ImageSizeFormat.size &&
+          fields.containsKey('size') &&
+          ImageGenParams.formatMatters(params) &&
+          !ImageGenParams.hasUserDefinedValues(config, modelId) &&
+          (status == 400 || status == 422);
+      if (!retryable) rethrow;
     }
     if (sized != null) {
       response = sized;
     } else {
+      final refs = imageContext != null && imageRefs.isNotEmpty
+          ? await _projectImageReferences(input, imageContext)
+          : imageRefs;
+      // Do not resend cached pixels after revocation or silently change an
+      // edit into a generation (or an edit with fewer references).
+      if (refs.length != imageRefs.length ||
+          refs.indexed.any((entry) => entry.$2.src != imageRefs[entry.$1].src)) {
+        throw StateError('A reference image changed or is no longer available.');
+      }
       response = await send(
-        ImageGenParams.openAIImagesFields(params, ImageSizeFormat.raw),
+        ImageGenParams.openAIImagesFields(
+          params,
+          ImageSizeFormat.raw,
+          resolutionIsPreset: resolutionIsPreset,
+        ),
+        refs,
       );
       ImageGenParams.learnSizeFormat(config, modelId, ImageSizeFormat.raw);
     }
@@ -274,9 +320,14 @@ Future<Map<String, dynamic>> _sendOpenRouterImages(
 
 Future<String> _lastOpenAIImagePrompt(
   List<Map<String, dynamic>> messages,
-) async {
-  for (int i = messages.length - 1; i >= 0; i--) {
-    if ((messages[i]['role'] ?? '').toString() != 'user') continue;
+  int userIndex, {
+  required bool skipImageParsing,
+  required bool allowRemoteImages,
+  required bool validateRemoteImages,
+}) async {
+  final hasOwners = messages.any((m) => m.containsKey(imageContextOwnerKey));
+  for (int i = userIndex; i >= 0; i--) {
+    if (!isUserInputMessage(messages[i], hasOwners: hasOwners)) continue;
     final content = messages[i]['content'];
     if (content is List) {
       final buffer = StringBuffer();
@@ -298,9 +349,12 @@ Future<String> _lastOpenAIImagePrompt(
     final parsed = await parseTextAndImages(
       (content ?? '').toString(),
       literalText: internalLiteralText(messages[i]),
-      allowRemoteImages: true,
+      allowRemoteImages: allowRemoteImages,
       allowLocalImages: true,
-      keepRemoteMarkdownText: false,
+      keepRemoteMarkdownText: !allowRemoteImages,
+      skipImageParsing: skipImageParsing,
+      imageReferences: internalImageReferences(messages[i]),
+      validateRemoteImages: validateRemoteImages,
     );
     final prompt = parsed.text.trim();
     if (prompt.isNotEmpty) return prompt;
@@ -310,110 +364,170 @@ Future<String> _lastOpenAIImagePrompt(
 
 Future<_OpenAIImagesInput> _openAIImagesInput(
   List<Map<String, dynamic>> messages,
-  List<String>? userImagePaths,
-) async {
-  final prompt = await _lastOpenAIImagePrompt(messages);
-  final explicitPaths = (userImagePaths ?? const <String>[])
-      .map((path) => path.trim())
-      .where((path) => path.isNotEmpty)
-      .toList(growable: false);
+  List<String>? userImagePaths, {
+  required bool allowRemoteImages,
+  required bool skipImageParsing,
+  required bool validateRemoteImages,
+}) async {
+  final userIndex = lastUserInputIndex(messages);
+  final prompt = await _lastOpenAIImagePrompt(
+    messages,
+    userIndex,
+    skipImageParsing: skipImageParsing,
+    allowRemoteImages: allowRemoteImages,
+    validateRemoteImages: validateRemoteImages,
+  );
+  if (userIndex < 0) return _OpenAIImagesInput(prompt: prompt);
+  final user = messages[userIndex];
+  _OpenAIImagesInput forMessage(
+    Map<String, dynamic> message,
+    List<ImageRef> refs,
+  ) => _OpenAIImagesInput(
+    prompt: prompt,
+    imageRefs: refs,
+    owner: message[imageContextOwnerKey]?.toString(),
+    source: message['role'] == 'assistant'
+        ? ContextImageSource.assistant
+        : ContextImageSource.user,
+  );
 
-  // Prefer structured multimodal refs (with mime) from the last user message
-  // even when bare userImagePaths are also provided.
-  for (int i = messages.length - 1; i >= 0; i--) {
-    if ((messages[i]['role'] ?? '').toString() != 'user') continue;
+  // Structured attachment metadata is authoritative, including when it has
+  // no image entries. Do not fall back to a second copy in the composer paths.
+  final media = parseInternalMediaRefs(user[multimodalInternalMediaPathsKey]);
+  if (media.isNotEmpty) return forMessage(user, _imageMediaRefs(media));
+  final paths = [
+    for (final path in userImagePaths ?? const <String>[])
+      if (path.trim().isNotEmpty) _imageRefFromSource(path.trim()),
+  ];
+  if (paths.isNotEmpty) return forMessage(user, paths);
+
+  final userRefs = await _messageImageRefs(
+    user,
+    skipImageParsing: skipImageParsing,
+    allowRemoteImages: allowRemoteImages,
+    validateRemoteImages: validateRemoteImages,
+  );
+  if (userRefs.isNotEmpty) return forMessage(user, userRefs);
+
+  for (var i = userIndex - 1; i >= 0; i--) {
     final message = messages[i];
-    final internalMediaRefs = parseInternalMediaRefs(
-      message[multimodalInternalMediaPathsKey],
+    if (message['role'] != 'assistant') continue;
+    final structured = _imageMediaRefs(
+      parseInternalMediaRefs(message[multimodalInternalMediaPathsKey]),
     );
-    if (internalMediaRefs.isNotEmpty) {
-      // /images/edits only accepts image/* inputs; skip audio/video/octet-stream.
-      return _OpenAIImagesInput(
-        prompt: prompt,
-        imageRefs: [
-          for (final mediaRef in internalMediaRefs)
-            if (isImageMime(mimeForInternalMediaRef(mediaRef)))
-              _imageRefFromSource(mediaRef.uri, mime: mediaRef.mime),
-        ],
-      );
-    }
-    break;
-  }
-
-  // Bare userImagePaths only (no structured refs on the last user turn).
-  if (explicitPaths.isNotEmpty) {
-    return _OpenAIImagesInput(
-      prompt: prompt,
-      imageRefs: [for (final path in explicitPaths) _imageRefFromSource(path)],
-    );
-  }
-
-  for (int i = messages.length - 1; i >= 0; i--) {
-    if ((messages[i]['role'] ?? '').toString() != 'user') continue;
-    final message = messages[i];
-    // Structured media paths were already handled above; continue with
-    // content-list / markdown / prior-assistant fallbacks.
-    final content = message['content'];
-    if (content is List) {
-      final structuredImages = _extractOpenAIImageRefs(content);
-      if (structuredImages.isNotEmpty) {
-        return _OpenAIImagesInput(prompt: prompt, imageRefs: structuredImages);
-      }
-    }
-
-    final parsed = await parseTextAndImages(
-      (content ?? '').toString(),
-      literalText: internalLiteralText(messages[i]),
-      allowRemoteImages: true,
-      allowLocalImages: true,
-      keepRemoteMarkdownText: false,
-    );
-    if (parsed.images.isNotEmpty) {
-      return _OpenAIImagesInput(prompt: prompt, imageRefs: parsed.images);
-    }
-
-    final previousAssistantImage = await _lastAssistantImageBefore(messages, i);
-    if (previousAssistantImage == null) {
-      return _OpenAIImagesInput(prompt: prompt);
-    }
-
-    return _OpenAIImagesInput(
-      prompt: prompt,
-      imageRefs: [previousAssistantImage],
-    );
+    final refs = structured.isNotEmpty
+        ? structured
+        : await _messageImageRefs(
+            message,
+            skipImageParsing: skipImageParsing,
+            allowRemoteImages: allowRemoteImages,
+            validateRemoteImages: false,
+          );
+    if (refs.isNotEmpty) return forMessage(message, [refs.last]);
   }
   return _OpenAIImagesInput(prompt: prompt);
 }
 
-Future<ImageRef?> _lastAssistantImageBefore(
-  List<Map<String, dynamic>> messages,
-  int beforeIndex,
-) async {
-  for (int i = beforeIndex - 1; i >= 0; i--) {
-    if ((messages[i]['role'] ?? '').toString() != 'assistant') continue;
-    final message = messages[i];
-    final internalMediaRefs = parseInternalMediaRefs(
-      message[multimodalInternalMediaPathsKey],
-    );
-    for (int j = internalMediaRefs.length - 1; j >= 0; j--) {
-      final mediaRef = internalMediaRefs[j];
-      if (!isImageMime(mimeForInternalMediaRef(mediaRef))) continue;
-      return _imageRefFromSource(mediaRef.uri, mime: mediaRef.mime);
-    }
-    final content = message['content'];
-    final images = content is List
-        ? _extractOpenAIImageRefs(content)
-        : (await parseTextAndImages(
-            (content ?? '').toString(),
-            literalText: internalLiteralText(message),
-            allowRemoteImages: true,
-            allowLocalImages: true,
-            validateRemoteImages: false,
-          )).images;
-    if (images.isNotEmpty) return images.last;
-  }
-  return null;
+List<ImageRef> _imageMediaRefs(List<InternalMediaRef> media) => [
+  for (final ref in media)
+    if (isImageMime(mimeForInternalMediaRef(ref)))
+      _imageRefFromSource(ref.uri, mime: ref.mime),
+];
+
+Future<List<ImageRef>> _messageImageRefs(
+  Map<String, dynamic> message, {
+  required bool skipImageParsing,
+  required bool allowRemoteImages,
+  bool validateRemoteImages = true,
+}) async {
+  final content = message['content'];
+  if (content is List) return _extractOpenAIImageRefs(content);
+  return (await parseTextAndImages(
+    (content ?? '').toString(),
+    literalText: internalLiteralText(message),
+    allowRemoteImages: allowRemoteImages,
+    allowLocalImages: true,
+    keepRemoteMarkdownText: false,
+    skipImageParsing: skipImageParsing,
+    imageReferences: internalImageReferences(message),
+    validateRemoteImages: validateRemoteImages,
+  )).images;
 }
+
+Future<List<ImageRef>> _projectImageReferences(
+  _OpenAIImagesInput input,
+  RequestImageContext? context,
+) async {
+  if (context == null) {
+    // Legacy callers can still supply ordinary attachments, but cannot resolve
+    // a chat handle or claim ownership of a managed Creation original.
+    return [
+      for (final ref in input.imageRefs)
+        if (RequestImageContext.referenceHandle(ref.src) == null &&
+            (ref.kind != 'path' || !_isCreationPath(ref.src)))
+          ref,
+    ];
+  }
+  // Match the existing projection's last registered occurrence per handle.
+  final byHandle = {for (final image in context.images) image.handle: image};
+  final owned = byHandle.values.where(
+    (image) =>
+        image.identity.messageId == input.owner && image.source == input.source,
+  );
+  final refs = <String>[];
+  for (final ref in input.imageRefs) {
+    final handle = RequestImageContext.referenceHandle(ref.src);
+    final normalized = handle == null
+        ? SandboxPathResolver.dedupeKey(ref.src)
+        : null;
+    final occurrence = owned.where((image) {
+      return handle == null
+          ? SandboxPathResolver.dedupeKey(image.uri) == normalized
+          : image.handle == handle;
+    }).lastOrNull;
+    if (occurrence == null) continue;
+    if ((_isCreationPath(occurrence.uri) &&
+            (occurrence.creationUri == null ||
+                context.ownsCreationImage == null)) ||
+        (!context.allowsRemoteUserImages &&
+            RequestImageContext.isRemoteHttpUrl(occurrence.uri))) {
+      continue;
+    }
+    // Never send or reinterpret a rejected handle as a file path. Reuse the
+    // chat projection for exclusions, history retention, budgets and managed
+    // Creation ownership checks. Only the adapter's selected inputs enter it.
+    refs.add(occurrence.reference);
+  }
+  final projected = await context.project({
+    'messages': [
+      {
+        'role': 'user',
+        'content': [
+          for (final ref in refs)
+            {
+              'type': 'image_url',
+              'image_url': {'url': ref},
+            },
+        ],
+      },
+    ],
+  });
+  final content = (projected['messages'] as List).single['content'] as List;
+  return [
+    for (final part in content.whereType<Map>())
+      if (RequestImageContext.userImageUrl(part) case final url?)
+        if (RequestImageContext.referenceHandle(url) == null &&
+            (url.startsWith('data:image/') ||
+                (context.allowsRemoteUserImages &&
+                    RequestImageContext.isRemoteHttpUrl(url))))
+          _imageRefFromSource(url),
+  ];
+}
+
+bool _isCreationPath(String source) =>
+    KelivoFileUri.decodeToSegments(
+      SandboxPathResolver.canonicalize(source),
+    )?.firstOrNull == 'generations';
 
 List<ImageRef> _extractOpenAIImageRefs(List<dynamic> content) {
   final refs = <ImageRef>[];
@@ -506,7 +620,8 @@ Future<http.MultipartFile?> _tryOpenAIImageMultipartFile(ImageRef ref) async {
     );
   }
   try {
-    final fixed = SandboxPathResolver.fix(ref.src);
+    final fixed = SandboxPathResolver.resolveForIo(ref.src);
+    if (fixed == null) return null;
     final file = File(fixed);
     if (!await file.exists()) return null;
     final mime = (ref.mime != null && ref.mime!.trim().isNotEmpty)
@@ -663,8 +778,15 @@ TokenUsage? _openAIImagesUsage(Map<String, dynamic> response) {
 }
 
 class _OpenAIImagesInput {
-  const _OpenAIImagesInput({required this.prompt, this.imageRefs = const []});
+  const _OpenAIImagesInput({
+    required this.prompt,
+    this.imageRefs = const [],
+    this.owner,
+    this.source = ContextImageSource.user,
+  });
 
   final String prompt;
   final List<ImageRef> imageRefs;
+  final String? owner;
+  final ContextImageSource source;
 }

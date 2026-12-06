@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../icons/lucide_adapter.dart';
-import '../../../core/providers/model_provider.dart';
 import '../../../core/models/api_keys.dart';
 import '../../../core/models/api_key_label.dart';
-import '../../../core/services/api/multi_key_dispatch.dart';
-import '../../../core/services/api_key_manager.dart';
+import '../../../core/services/multi_key_probe.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../model/widgets/model_select_sheet.dart';
@@ -34,6 +32,8 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
   String? _detectModelId;
   bool _detecting = false;
   String? _testingKeyId;
+  // Tail of the queued automatic probes, so they run one after another.
+  Future<void>? _autoProbeTail;
 
   @override
   Widget build(BuildContext context) {
@@ -158,6 +158,19 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
               ),
               _strategyRow(context, cfg),
               _pinnedKeyRow(context, cfg, apiKeys),
+              _iosRow(
+                context,
+                label: l10n.multiKeyPageAutoDetect,
+                trailing: Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: IosSwitch(
+                    value: cfg.keyManagement?.autoDetectEnabled ?? false,
+                    onChanged: _setAutoDetect,
+                    width: 46,
+                    height: 28,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -378,11 +391,16 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
     if (picked == null) return;
     final next = picked.isEmpty ? null : picked;
     if (next == current) return;
-    final km = (old.keyManagement ?? const KeyManagementConfig())
+    // The sheet was open while keys could change; write onto the newest state.
+    final latest = settings.getProviderConfig(
+      widget.providerKey,
+      defaultName: widget.providerDisplayName,
+    );
+    final km = (latest.keyManagement ?? const KeyManagementConfig())
         .withSelectedKeyId(next);
     await settings.setProviderConfig(
       widget.providerKey,
-      old.copyWith(keyManagement: km),
+      latest.copyWith(keyManagement: km),
     );
   }
 
@@ -589,6 +607,11 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
     return row;
   }
 
+  /// Writes the edited fields of [updated] onto the key with the same id.
+  ///
+  /// The record in [updated] was built from a row that may be older than the
+  /// saved one, so only the editable fields are taken from it; status, usage
+  /// and the counters stay as saved.
   Future<void> _updateKey(ApiKeyConfig updated) async {
     final settings = context.read<SettingsProvider>();
     final old = settings.getProviderConfig(
@@ -597,13 +620,18 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
     );
     final list = List<ApiKeyConfig>.from(old.apiKeys ?? const <ApiKeyConfig>[]);
     final idx = list.indexWhere((e) => e.id == updated.id);
-    if (idx >= 0) {
-      list[idx] = updated;
-      await settings.setProviderConfig(
-        widget.providerKey,
-        old.copyWith(apiKeys: list),
-      );
-    }
+    if (idx < 0) return;
+    list[idx] = list[idx].withLabel(
+      name: updated.name,
+      multiplier: updated.multiplier,
+      key: updated.key,
+      priority: updated.priority,
+      requestFormat: updated.requestFormat,
+    );
+    await settings.setProviderConfig(
+      widget.providerKey,
+      old.copyWith(apiKeys: list),
+    );
   }
 
   Future<void> _deleteKey(ApiKeyConfig k) async {
@@ -616,6 +644,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
     final idx = list.indexWhere((e) => e.id == k.id);
     if (idx < 0) return;
     final removed = list.removeAt(idx);
+    final previousId = idx > 0 ? list[idx - 1].id : null;
     await settings.setProviderConfig(
       widget.providerKey,
       old.copyWith(apiKeys: list),
@@ -629,7 +658,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
       type: NotificationType.info,
       actionLabel: AppLocalizations.of(context)!.multiKeyPageUndo,
       onAction: () async {
-        // Re-insert if user taps undo
+        // Re-insert if user taps undo, back after the key that preceded it.
         final latest = settings.getProviderConfig(
           widget.providerKey,
           defaultName: widget.providerDisplayName,
@@ -637,8 +666,17 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
         final cur = List<ApiKeyConfig>.from(
           latest.apiKeys ?? const <ApiKeyConfig>[],
         );
-        final insertIndex = idx <= cur.length ? idx : cur.length;
-        cur.insert(insertIndex, removed);
+        if (cur.any((e) => e.id == removed.id)) return;
+        final previousIndex = previousId == null
+            ? -1
+            : cur.indexWhere((e) => e.id == previousId);
+        final insertIndex = previousIndex + 1;
+        cur.insert(
+          insertIndex >= 0 && insertIndex <= cur.length
+              ? insertIndex
+              : cur.length,
+          removed,
+        );
         await settings.setProviderConfig(
           widget.providerKey,
           latest.copyWith(apiKeys: cur),
@@ -696,11 +734,13 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
       defaultName: widget.providerDisplayName,
     );
     final existing = (cfg.apiKeys ?? const <ApiKeyConfig>[]);
+    // Reject keys already saved and repeats inside one paste.
     final existingSet = existing.map((e) => e.key.trim()).toSet();
     final unique = <String>[];
     for (final k in added) {
       if (k.isEmpty) continue;
-      if (!existingSet.contains(k)) unique.add(k);
+      if (!existingSet.add(k)) continue;
+      unique.add(k);
     }
     if (unique.isEmpty) {
       if (!mounted) {
@@ -724,8 +764,10 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
       type: NotificationType.success,
     );
 
-    // Auto-detect imported keys
-    await _detectOnly(keys: unique);
+    // Probing new keys is opt-in per provider; the Detect button always works.
+    if ((cfg.keyManagement?.autoDetectEnabled ?? false) == true) {
+      await _detectOnly(keys: unique, auto: true);
+    }
   }
 
   Future<void> _onTestSingleKey(ApiKeyConfig key) async {
@@ -753,8 +795,10 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
       final list = List<ApiKeyConfig>.from(
         cfg.apiKeys ?? const <ApiKeyConfig>[],
       );
-      final toTest = list.where((e) => e.id == key.id).toList();
-      await _testKeysAndSave(list, toTest, _detectModelId!);
+      final toTest = list
+          .where((e) => e.id == key.id && _isProbeTarget(e))
+          .toList();
+      await _probeKeys(settings, cfg, toTest, _detectModelId!);
     } finally {
       if (mounted) setState(() => _testingKeyId = null);
     }
@@ -954,12 +998,17 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
       },
     );
     if (selected != null && selected != current) {
-      final km = (old.keyManagement ?? const KeyManagementConfig()).copyWith(
+      // The sheet was open while keys could change; write onto the newest state.
+      final latest = settings.getProviderConfig(
+        widget.providerKey,
+        defaultName: widget.providerDisplayName,
+      );
+      final km = (latest.keyManagement ?? const KeyManagementConfig()).copyWith(
         strategy: selected,
       );
       await settings.setProviderConfig(
         widget.providerKey,
-        old.copyWith(keyManagement: km),
+        latest.copyWith(keyManagement: km),
       );
     }
   }
@@ -1281,8 +1330,12 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
     return updated;
   }
 
-  Future<void> _detectOnly({required List<String> keys}) async {
-    final cfg = context.read<SettingsProvider>().getProviderConfig(
+  Future<void> _detectOnly({
+    required List<String> keys,
+    bool auto = false,
+  }) async {
+    final settings = context.read<SettingsProvider>();
+    final cfg = settings.getProviderConfig(
       widget.providerKey,
       defaultName: widget.providerDisplayName,
     );
@@ -1299,8 +1352,10 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
       _detectModelId = models.first;
     }
     final list = List<ApiKeyConfig>.from(cfg.apiKeys ?? const <ApiKeyConfig>[]);
-    final toTest = list.where((e) => keys.contains(e.key)).toList();
-    await _testKeysAndSave(list, toTest, _detectModelId!);
+    final toTest = list
+        .where((e) => keys.contains(e.key) && _isProbeTarget(e))
+        .toList();
+    await _probeKeys(settings, cfg, toTest, _detectModelId!, auto: auto);
   }
 
   Future<void> _detectAllForModel(String modelId) async {
@@ -1310,62 +1365,137 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
       defaultName: widget.providerDisplayName,
     );
     final list = List<ApiKeyConfig>.from(cfg.apiKeys ?? const <ApiKeyConfig>[]);
-    await _testKeysAndSave(list, list, modelId);
+    await _probeKeys(
+      settings,
+      cfg,
+      list.where(_isProbeTarget).toList(),
+      modelId,
+    );
   }
 
-  Future<void> _testKeysAndSave(
-    List<ApiKeyConfig> fullList,
-    List<ApiKeyConfig> toTest,
-    String modelId,
-  ) async {
+  /// Keys the user still owns: a key that is switched off or disabled by hand
+  /// is never probed and never re-enabled by a probe.
+  static bool _isProbeTarget(ApiKeyConfig key) =>
+      key.isEnabled && key.status != ApiKeyStatus.disabled;
+
+  /// Whether this provider probes newly added keys by itself.
+  bool _autoDetectOn(SettingsProvider settings) =>
+      settings
+          .getProviderConfig(
+            widget.providerKey,
+            defaultName: widget.providerDisplayName,
+          )
+          .keyManagement
+          ?.autoDetectEnabled ==
+      true;
+
+  /// Stores the choice on this provider and drops automatic batches queued
+  /// under the previous choice.
+  Future<void> _setAutoDetect(bool enabled) async {
     final settings = context.read<SettingsProvider>();
-    final base = settings.getProviderConfig(
+    final latest = settings.getProviderConfig(
       widget.providerKey,
       defaultName: widget.providerDisplayName,
     );
-    final out = List<ApiKeyConfig>.from(fullList);
-    for (int i = 0; i < toTest.length; i++) {
-      final k = toTest[i];
-      final ok = await _testSingleKey(base, modelId, k);
-      final idx = out.indexWhere((e) => e.id == k.id);
-      if (idx >= 0) {
-        out[idx] = k.copyWith(
-          status: ok ? ApiKeyStatus.active : ApiKeyStatus.error,
-          usage: k.usage.copyWith(
-            totalRequests: k.usage.totalRequests + 1,
-            successfulRequests: k.usage.successfulRequests + (ok ? 1 : 0),
-            failedRequests: k.usage.failedRequests + (ok ? 0 : 1),
-            consecutiveFailures: ok ? 0 : (k.usage.consecutiveFailures + 1),
-            lastUsed: DateTime.now().millisecondsSinceEpoch,
-          ),
-          lastError: ok ? null : 'Test failed',
-          updatedAt: DateTime.now().millisecondsSinceEpoch,
-        );
-      }
-      // Small delay between tests for UX
-      await Future.delayed(const Duration(milliseconds: 120));
-    }
+    final km = (latest.keyManagement ?? const KeyManagementConfig())
+        .withAutoDetect(enabled);
+    MultiKeyAutoDetectEpoch.observe(widget.providerKey, enabled);
     await settings.setProviderConfig(
       widget.providerKey,
-      base.copyWith(apiKeys: out),
+      latest.copyWith(keyManagement: km),
     );
   }
 
-  Future<bool> _testSingleKey(
-    ProviderConfig baseCfg,
-    String modelId,
-    ApiKeyConfig key,
-  ) async {
+  /// Runs one probe, or queues it behind the automatic probes still running.
+  ///
+  /// Automatic batches are queued rather than merged so adding several keys at
+  /// once never probes them in parallel; every batch still lands its own keys.
+  /// The switch epoch is stamped here, at enqueue time: a batch queued under an
+  /// older choice must never send requests after the user flipped the switch.
+  /// [settings] travels with the queue, so a batch that starts after this page
+  /// was closed still writes the results of the keys it already tested.
+  Future<void> _probeKeys(
+    SettingsProvider settings,
+    ProviderConfig base,
+    List<ApiKeyConfig> toTest,
+    String modelId, {
+    bool auto = false,
+  }) {
+    if (toTest.isEmpty) return Future<void>.value();
+    if (!auto) return _runProbe(settings, base, toTest, modelId);
+    final epoch = MultiKeyAutoDetectEpoch.observe(
+      widget.providerKey,
+      _autoDetectOn(settings),
+    );
+    final next = (_autoProbeTail ?? Future<void>.value()).then(
+      (_) => _runProbe(
+        settings,
+        base,
+        toTest,
+        modelId,
+        auto: true,
+        autoEpoch: epoch,
+      ),
+    );
+    _autoProbeTail = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _runProbe(
+    SettingsProvider settings,
+    ProviderConfig base,
+    List<ApiKeyConfig> toTest,
+    String modelId, {
+    bool auto = false,
+    int? autoEpoch,
+  }) async {
+    final epoch = autoEpoch ?? 0;
+    // A batch queued before the switch changed sends nothing, even when the
+    // switch is on again by the time it would start.
+    if (auto &&
+        (!_autoDetectOn(settings) ||
+            MultiKeyAutoDetectEpoch.current(widget.providerKey) != epoch)) {
+      return;
+    }
+    final batch = MultiKeyProbeGeneration.begin(
+      widget.providerKey,
+      toTest.map((k) => k.id),
+      auto: auto,
+      autoEpoch: epoch,
+    );
+    if (auto) setState(() => _detecting = true);
     try {
-      // Use the key's own request format, on a model this key can see.
-      final cfg2 = configForKey(baseCfg, key).copyWith(apiKeys: const []);
-      await ProviderManager.testConnection(
-        cfg2,
-        ModelKeyGrouping.testModelForKey(baseCfg, key.id, modelId),
+      final outcomes = await runKeyProbe(
+        base: base,
+        keys: toTest,
+        modelId: modelId,
+        // Auto probing stops as soon as the switch or its epoch changes.
+        shouldContinue: auto
+            ? () =>
+                  _autoDetectOn(settings) &&
+                  MultiKeyAutoDetectEpoch.current(widget.providerKey) == epoch
+            : null,
+        // Test the key as it is saved now, not as it looked when it was queued.
+        resolve: (target) {
+          final latest = settings.getProviderConfig(
+            widget.providerKey,
+            defaultName: widget.providerDisplayName,
+          );
+          for (final key in latest.apiKeys ?? const <ApiKeyConfig>[]) {
+            if (key.id == target.id) return key;
+          }
+          return null;
+        },
       );
-      return true;
-    } catch (_) {
-      return false;
+      await applyKeyProbeOutcomes(
+        settings,
+        batch,
+        displayName: widget.providerDisplayName,
+        outcomes: outcomes,
+      );
+    } finally {
+      // Reset the indicator even when the write-back fails.
+      if (auto && mounted) setState(() => _detecting = false);
     }
   }
 }

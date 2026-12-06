@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,7 +20,9 @@ import 'package:Kelivo/core/services/memory/memory_prompts.dart';
 import 'package:Kelivo/core/services/memory/memory_repository.dart';
 import 'package:Kelivo/core/services/memory/memory_tools.dart';
 import 'package:Kelivo/core/services/memory/memory_trace.dart';
+import 'package:Kelivo/features/home/services/background_execution.dart';
 import 'package:Kelivo/features/home/services/tool_handler_service.dart';
+import 'package:Kelivo/utils/mcp_structured_image.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
@@ -64,7 +67,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     database = AppDatabase(
       NativeDatabase.memory(
-        setup: (raw) => raw.execute('PRAGMA foreign_keys = ON;'),
+        setup: (raw) {
+          raw.execute('PRAGMA foreign_keys = ON;');
+          AppDatabase.installSearchFunctions(raw);
+        },
       ),
     );
     final businessRepository = BusinessRepository(database);
@@ -124,6 +130,8 @@ void main() {
     Assistant? a,
     ChatService? chatService,
     String? conversationId,
+    Future<MemoryLockDecision> Function(MemoryLockApprovalRequest)?
+    lockApproval,
   }) {
     return MemoryTools.handle(
       name: name,
@@ -133,6 +141,7 @@ void main() {
       chatRepository: chatRepository,
       chatService: chatService,
       conversationId: conversationId,
+      lockApproval: lockApproval,
     );
   }
 
@@ -916,6 +925,7 @@ void main() {
       final raw = await call(MemoryTools.memoryDelete, {'id': a.id});
       expect(decode(raw!)['action'], 'ARCHIVE');
       expect(decode(raw)['id'], a.id);
+      expect(decode(raw)['deleted_chars'], 'Alpha'.length);
 
       final remaining = await chatRepository.memoriesByIds([b.id]);
       expect(remaining.single.relatedIds, isNot(contains(a.id)));
@@ -924,6 +934,174 @@ void main() {
     test('memory_not_found for missing id', () async {
       final raw = await call(MemoryTools.memoryDelete, {'id': 'mem_missing1'});
       expect(decode(raw!)['error'], 'memory_not_found');
+    });
+
+    /// Runs the real delete tool and the real background completion path with
+    /// wake-up off, which only the forced-wake rule can override.
+    Future<BackgroundToolOutcome> deleteInBackground(String content) async {
+      final entry = await memoryRepository.create(
+        scope: MemoryScope.global,
+        type: MemoryType.workflow,
+        content: content,
+        source: MemorySource.manual,
+      );
+      final raw = await call(MemoryTools.memoryDelete, {'id': entry.id});
+      final completed = Completer<BackgroundToolOutcome>();
+      await runWithBackgroundExecution(
+        run: () async => ClientToolResult(raw ?? ''),
+        decision: const BackgroundExecutionDecision(
+          background: true,
+          wake: false,
+        ),
+        toolName: MemoryTools.memoryDelete,
+        conversationId: 'conversation-1',
+        toolArgs: {'id': entry.id},
+        onCompleted: (outcome) async {
+          completed.complete(outcome);
+        },
+      );
+      return completed.future;
+    }
+
+    test('deleting a memory larger than 2000 chars forces the wake', () async {
+      final outcome = await deleteInBackground('a' * 2500);
+
+      expect(outcome.isError, isFalse);
+      expect(outcome.content, contains('"action":"ARCHIVE"'));
+      expect(outcome.content, contains('"deleted_chars":2500'));
+      expect(outcome.wake, isTrue);
+    });
+
+    test('deleting exactly 2000 chars keeps the silent delivery', () async {
+      final outcome = await deleteInBackground('a' * 2000);
+
+      expect(outcome.isError, isFalse);
+      expect(outcome.content, contains('"deleted_chars":2000'));
+      expect(outcome.wake, isFalse);
+    });
+  });
+
+  group('locked memories', () {
+    Future<MemoryEntry> createLocked({String content = 'Locked fact'}) async {
+      final entry = await memoryRepository.create(
+        scope: MemoryScope.global,
+        type: MemoryType.identity,
+        content: content,
+        source: MemorySource.manual,
+      );
+      await memoryRepository.setLocked(entry.id, true);
+      return (await chatRepository.memoriesByIds([entry.id])).single;
+    }
+
+    test(
+      'memory_edit asks for approval and denies without a channel',
+      () async {
+        final locked = await createLocked();
+
+        final raw = await call(MemoryTools.memoryEdit, {
+          'id': locked.id,
+          'content': 'Rewritten',
+        });
+        final payload = decode(raw!);
+        expect(payload['action'], 'DENIED');
+        expect(payload['id'], locked.id);
+        expect(payload['reason'], 'locked_no_approval');
+
+        final kept = (await chatRepository.memoriesByIds([locked.id])).single;
+        expect(kept.content, 'Locked fact');
+      },
+    );
+
+    test('memory_edit denied by the user keeps the entry', () async {
+      final locked = await createLocked();
+      MemoryLockApprovalRequest? seen;
+
+      final raw = await call(
+        MemoryTools.memoryEdit,
+        {'id': locked.id, 'content': 'Rewritten'},
+        lockApproval: (request) async {
+          seen = request;
+          return MemoryLockDecision.denied;
+        },
+      );
+
+      final payload = decode(raw!);
+      expect(payload['action'], 'DENIED');
+      expect(payload['reason'], 'user_rejected');
+      expect(seen?.operation, 'EDIT');
+      expect(seen?.beforeContent, 'Locked fact');
+      expect(seen?.afterContent, 'Rewritten');
+
+      final kept = (await chatRepository.memoriesByIds([locked.id])).single;
+      expect(kept.content, 'Locked fact');
+    });
+
+    test('memory_edit approved by the user applies the change', () async {
+      final locked = await createLocked();
+
+      final raw = await call(MemoryTools.memoryEdit, {
+        'id': locked.id,
+        'content': 'Rewritten',
+      }, lockApproval: (_) async => MemoryLockDecision.approved);
+
+      final payload = decode(raw!);
+      expect(payload['action'], 'EDIT');
+      expect(payload['content'], 'Rewritten');
+
+      final kept = (await chatRepository.memoriesByIds([locked.id])).single;
+      expect(kept.content, 'Rewritten');
+      expect(kept.locked, isTrue);
+    });
+
+    test('memory_delete on a locked entry needs approval', () async {
+      final locked = await createLocked(content: 'Archived?');
+
+      final denied = await call(MemoryTools.memoryDelete, {
+        'id': locked.id,
+      }, lockApproval: (_) async => MemoryLockDecision.denied);
+      expect(decode(denied!)['action'], 'DENIED');
+      expect(
+        (await chatRepository.memoriesByIds([locked.id])).single.status,
+        MemoryStatus.active,
+      );
+
+      final approved = await call(
+        MemoryTools.memoryDelete,
+        {'id': locked.id},
+        lockApproval: (request) async {
+          expect(request.operation, 'ARCHIVE');
+          expect(request.afterContent, isNull);
+          return MemoryLockDecision.approved;
+        },
+      );
+      final payload = decode(approved!);
+      expect(payload['action'], 'ARCHIVE');
+      expect(payload['deleted_chars'], 'Archived?'.length);
+      expect(
+        (await chatRepository.memoriesByIds([locked.id])).single.status,
+        MemoryStatus.archived,
+      );
+    });
+
+    test('unlocked entries never consult the approval channel', () async {
+      final entry = await memoryRepository.create(
+        scope: MemoryScope.global,
+        type: MemoryType.identity,
+        content: 'Free entry',
+        source: MemorySource.manual,
+      );
+      var asked = false;
+
+      final raw = await call(
+        MemoryTools.memoryEdit,
+        {'id': entry.id, 'content': 'Edited'},
+        lockApproval: (_) async {
+          asked = true;
+          return MemoryLockDecision.denied;
+        },
+      );
+      expect(decode(raw!)['action'], 'EDIT');
+      expect(asked, isFalse);
     });
   });
 

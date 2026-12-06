@@ -16,6 +16,8 @@ import '../../../core/models/assistant.dart';
 import '../../../core/models/chat_input_data.dart';
 import '../../../core/models/chat_message.dart';
 import '../../../core/models/context_operation.dart';
+import '../../../core/models/context_recall_store.dart';
+import '../../../core/models/image_context.dart';
 import '../../../core/models/message_part.dart';
 import '../../../core/models/conversation.dart';
 import '../../../core/models/world_book.dart';
@@ -27,7 +29,9 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/chat/document_text_extractor.dart';
+import '../../../core/services/context/context_recall.dart';
 import '../../../utils/mcp_structured_image.dart';
+import '../../../core/utils/tool_result_images.dart';
 import '../../../core/services/chat/prompt_transformer.dart';
 import '../../../core/services/logging/context_log_models.dart';
 import '../../../core/services/memory/memory_block_builder.dart';
@@ -101,6 +105,176 @@ const MemoryPrefixResolution _noMemoryPrefix = (
   persistHash: false,
   snapshotKind: null,
 );
+
+/// One tool result that this request replaces with a placeholder.
+class _OmittedToolResult {
+  const _OmittedToolResult({
+    required this.id,
+    required this.toolName,
+    required this.exposed,
+    this.summary,
+  });
+
+  final String id;
+  final String toolName;
+  final bool exposed;
+  final String? summary;
+}
+
+/// Everything one assembled request needs to know about omitted context.
+///
+/// Inactive means "context saving off": every path then behaves exactly as
+/// before the feature existed.
+class _ContextOmissionPlan {
+  const _ContextOmissionPlan._inactive(this.policy)
+    : active = false,
+      turns = const <int>[],
+      quoted = const <String>{},
+      omittedImages = const <String, Set<String>>{},
+      omittedToolResults = const <String, _OmittedToolResult>{},
+      summaryPending = const <ContextRecallItem>[];
+
+  _ContextOmissionPlan._({
+    required this.policy,
+    required this.turns,
+    required this.quoted,
+    required this.omittedImages,
+    required this.omittedToolResults,
+    required this.summaryPending,
+  }) : active = true;
+
+  factory _ContextOmissionPlan.build({
+    required List<ChatMessage> messages,
+    required ContextSavingPolicy? policy,
+    required ContextRecallStore? store,
+    required Set<String> pinnedItemIds,
+    Map<String, List<ContextToolResult>>? toolResultsByMessage,
+  }) {
+    if (policy == null || !policy.enabled) {
+      return _ContextOmissionPlan._inactive(policy);
+    }
+    final turns = turnIndexesOf(messages);
+    final quoted = quotedMessageIds(messages);
+    final pinnedToolResults = store?.pinnedToolResults ?? const <String>{};
+    final toolResults = <ContextToolResult>[
+      for (final message in messages)
+        if (toolResultsByMessage == null)
+          ...toolResultsOf(message)
+        else
+          ...?toolResultsByMessage[message.id],
+    ];
+    final images = <ContextRecallItem>[
+      for (final message in messages) ...imageItemsOf(message),
+    ];
+    // Generated images are indexed only while recall is enabled for the
+    // request; otherwise they are never mentioned to the model at all.
+    final generated = policy.recallEnabled
+        ? <ContextRecallItem>[
+            for (final message in messages) ...generatedImageItemsOf(message),
+          ]
+        : const <ContextRecallItem>[];
+    final exposed = exposeItems(
+      [
+        for (final result in toolResults)
+          ContextRecallItem(
+            id: result.id,
+            kind: ContextRecallKind.toolResult,
+            messageId: result.messageId,
+            toolCallId: result.toolCallId,
+            label: result.toolName,
+            createdAtMillis: result.createdAtMillis,
+          ),
+        ...images,
+        ...generated,
+      ],
+      {...pinnedItemIds, ...pinnedToolResults},
+      policy.maxItems,
+    ).map((item) => item.id).toSet();
+
+    final omittedImages = <String, Set<String>>{};
+    final summaryPending = <ContextRecallItem>[];
+    for (var index = 0; index < messages.length; index++) {
+      final message = messages[index];
+      if (!shouldOmit(
+        turnIndex: turns[index],
+        policy: policy,
+        exempt: quoted.contains(message.id),
+      )) {
+        continue;
+      }
+      final handles = {
+        for (final item in imageItemsOf(message))
+          if (!pinnedItemIds.contains(item.id)) item.id,
+      };
+      if (handles.isNotEmpty) omittedImages[message.id] = handles;
+    }
+
+    final omittedToolResults = <String, _OmittedToolResult>{};
+    for (final result in toolResults) {
+      final exempt =
+          quoted.contains(result.messageId) ||
+          pinnedToolResults.contains(result.id) ||
+          (turns[messages.indexWhere((m) => m.id == result.messageId)] <=
+              policy.keepTurns);
+      if (exempt) continue;
+      final entry = store?.summaries[result.id];
+      omittedToolResults['${result.messageId}|${result.toolCallId}'] =
+          _OmittedToolResult(
+            id: result.id,
+            toolName: result.toolName,
+            exposed: exposed.contains(result.id),
+            summary: entry == null || entry.summary.isEmpty
+                ? null
+                : entry.summary,
+          );
+      if (entry == null) {
+        summaryPending.add(
+          ContextRecallItem(
+            id: result.id,
+            kind: ContextRecallKind.toolResult,
+            messageId: result.messageId,
+            toolCallId: result.toolCallId,
+            label: result.toolName,
+            createdAtMillis: result.createdAtMillis,
+            sourceText: result.content,
+          ),
+        );
+      }
+    }
+    for (final messageId in omittedImages.keys) {
+      final index = messages.indexWhere((m) => m.id == messageId);
+      for (final item in imageItemsOf(messages[index])) {
+        if (!omittedImages[messageId]!.contains(item.id)) continue;
+        final entry = store?.summaries[item.id];
+        if (entry == null) summaryPending.add(item);
+      }
+    }
+    return _ContextOmissionPlan._(
+      policy: policy,
+      turns: turns,
+      quoted: quoted,
+      omittedImages: omittedImages,
+      omittedToolResults: omittedToolResults,
+      summaryPending: summaryPending,
+    );
+  }
+
+  final bool active;
+  final ContextSavingPolicy? policy;
+  final List<int> turns;
+  final Set<String> quoted;
+  final Map<String, Set<String>> omittedImages;
+  final Map<String, _OmittedToolResult> omittedToolResults;
+  final List<ContextRecallItem> summaryPending;
+
+  Set<String> omittedImageHandlesOf(String messageId) =>
+      omittedImages[messageId] ?? const <String>{};
+
+  _OmittedToolResult? omittedToolResultOf(
+    String messageId,
+    String toolCallId,
+  ) => omittedToolResults['$messageId|$toolCallId'];
+}
 
 /// Memory injection state shared by the messages assembled in one request.
 ///
@@ -386,8 +560,24 @@ class MessageBuilderService {
     ResponsesReplayScope? responsesScope,
     ({String providerId, String modelId})? claudeSource,
     String? googleProviderId,
+    ContextSavingPolicy? contextSaving,
+    ContextRecallStore? recallStore,
+    Set<String> pinnedRecallItems = const {},
+    void Function(List<ContextRecallItem> omittedItems)? onOmitted,
   }) {
     final source = collapseVersions(messages, versionSelections);
+    final plan = _ContextOmissionPlan.build(
+      messages: source,
+      policy: contextSaving,
+      store: recallStore,
+      pinnedItemIds: pinnedRecallItems,
+      toolResultsByMessage: contextSaving?.enabled == true
+          ? {
+              for (final message in source)
+                message.id: requestToolResults(message),
+            }
+          : null,
+    );
 
     final out = <Map<String, dynamic>>[];
 
@@ -407,7 +597,8 @@ class MessageBuilderService {
     }
 
     final thinkingRecovery = ClaudeThinkingRecovery();
-    for (final m in source) {
+    for (var index = 0; index < source.length; index++) {
+      final m = source[index];
       if (isCarriedMessageId(m.id)) {
         final media = mediaRefsFromParts(m);
         final message = <String, dynamic>{
@@ -477,6 +668,14 @@ class MessageBuilderService {
           scope: responsesScope,
           toolEvents: chatService.getToolEventsForMessage(m),
           content: m.content,
+          resolveToolContent: (toolCallId, toolName, content) =>
+              _toolResultContentFor(
+                plan: plan,
+                messageId: m.id,
+                toolCallId: toolCallId,
+                toolName: toolName,
+                content: content,
+              ),
         );
         if (history != null) {
           for (final message in history) {
@@ -514,7 +713,17 @@ class MessageBuilderService {
         reasoningDetails = _reasoningDetailsForApi(m);
       }
       if (includeToolMessages && m.role == 'assistant' && preserveToolTurns) {
-        final history = buildAssistantToolHistory(m.parts);
+        final history = buildAssistantToolHistory(
+          m.parts,
+          resolveToolContent: (toolCallId, toolName, content) =>
+              _toolResultContentFor(
+                plan: plan,
+                messageId: m.id,
+                toolCallId: toolCallId,
+                toolName: toolName,
+                content: content,
+              ),
+        );
         for (final message in history.messages) {
           identify(message, m.id);
           ContextSegmentTags.replaceWithSingle(
@@ -585,7 +794,13 @@ class MessageBuilderService {
                 'role': 'tool',
                 'name': name,
                 'tool_call_id': id,
-                'content': toolResultContentForModel(c?.toString()),
+                'content': _toolResultContentFor(
+                  plan: plan,
+                  messageId: m.id,
+                  toolCallId: id,
+                  toolName: name,
+                  content: c,
+                ),
                 if (metadata != null) 'metadata': metadata,
               });
             }
@@ -653,12 +868,19 @@ class MessageBuilderService {
         }
       }
 
-      final mediaRefs = mediaRefsFromParts(m);
+      final omittedHandles = plan.omittedImageHandlesOf(m.id);
+      final mediaRefs = mediaRefsFromParts(m, omitHandles: omittedHandles);
+      final placeholders = [
+        for (final handle in omittedHandles) imagePlaceholder(handle),
+      ];
+      final contentWithPlaceholders = placeholders.isEmpty
+          ? content
+          : [if (content.isNotEmpty) content, ...placeholders].join('\n');
       // Pure-attachment turns have empty text content but still must be sent.
       // Document FileParts are omitted from mediaRefs (they travel via
       // document extraction), so also keep messages that still have a usable
       // ImagePart/FilePart for processUserMessagesForApi to inject text.
-      if (content.isEmpty &&
+      if (contentWithPlaceholders.isEmpty &&
           (assistantReasoningContent?.isEmpty ?? true) &&
           reasoningDetails == null &&
           (plainClaudeTurn?.isEmpty ?? true) &&
@@ -669,7 +891,10 @@ class MessageBuilderService {
         continue;
       }
       final role = m.role == 'assistant' ? 'assistant' : 'user';
-      final message = <String, dynamic>{'role': role, 'content': content};
+      final message = <String, dynamic>{
+        'role': role,
+        'content': contentWithPlaceholders,
+      };
       if (role == 'user') {
         if (ContextOperation.isSummary(m)) {
           message['_contextSummary'] = true;
@@ -718,10 +943,14 @@ class MessageBuilderService {
       ContextSegmentTags.replaceWithSingle(
         message,
         source: ContextSource.chatHistory,
-        length: content.length,
+        length: contentWithPlaceholders.length,
       );
       identify(message, m.id);
       out.add(message);
+    }
+
+    if (plan.summaryPending.isNotEmpty) {
+      onOmitted?.call(plan.summaryPending);
     }
 
     // Carry the cumulative state on the last message so subsequent context
@@ -738,11 +967,23 @@ class MessageBuilderService {
   /// Skips unavailable parts. Document (non-media) FileParts are omitted — they
   /// travel through document extraction, or as [documentRefsFromParts] for a
   /// provider that takes the file itself.
-  static List<Map<String, dynamic>> mediaRefsFromParts(ChatMessage message) {
+  /// [omitHandles] drops images replaced by a context-saving placeholder.
+  static List<Map<String, dynamic>> mediaRefsFromParts(
+    ChatMessage message, {
+    Set<String> omitHandles = const {},
+  }) {
     final refs = <Map<String, dynamic>>[];
-    for (final part in message.parts) {
+    for (var ordinal = 0; ordinal < message.parts.length; ordinal++) {
+      final part = message.parts[ordinal];
+      final handle = omitHandles.isEmpty
+          ? null
+          : ContextImageIdentity(message.id, 'part:$ordinal').handle;
+      if (handle != null && omitHandles.contains(handle)) continue;
       if (part is ImagePart) {
-        if (part.unavailable) continue;
+        if (part.unavailable ||
+            (part.generationItemId != null && message.role != 'user')) {
+          continue;
+        }
         final uri = part.uri.trim();
         if (uri.isEmpty) continue;
         refs.add(encodeInternalMediaRef(uri: uri, mime: part.mime));
@@ -771,6 +1012,89 @@ class MessageBuilderService {
       }
     }
     return refs;
+  }
+
+  /// Tool results exactly as the assembly in [buildApiMessages] emits them.
+  List<ContextToolResult> requestToolResults(ChatMessage message) =>
+      requestToolResultsOf(chatService, message);
+
+  /// [requestToolResults] for the messages one request is built from.
+  ///
+  /// Skips summaries and carried messages, which the assembly never expands
+  /// into tool results, and lets a caller add its own per-message filter such
+  /// as a turn window. Used by every reader that must see the same tool results
+  /// the model-visible request does.
+  static List<ContextToolResult> requestToolResultsIn(
+    ChatService chatService,
+    List<ChatMessage> messages, {
+    bool Function(int index)? includeIndex,
+  }) => [
+    for (var index = 0; index < messages.length; index++)
+      if (!ContextOperation.isSummary(messages[index]) &&
+          !isCarriedMessageId(messages[index].id) &&
+          (includeIndex?.call(index) ?? true))
+        ...requestToolResultsOf(chatService, messages[index]),
+  ];
+
+  /// Tool results of one message: the chat service's events, falling back to
+  /// the message's persisted parts.
+  static List<ContextToolResult> requestToolResultsOf(
+    ChatService chatService,
+    ChatMessage message,
+  ) {
+    final events = chatService.getToolEventsForMessage(message);
+    final resolved = contextToolResultsFromEvents(
+      message.id,
+      events,
+      createdAtMillis: message.timestamp.millisecondsSinceEpoch,
+    );
+    return resolved.isEmpty ? toolResultsOf(message) : resolved;
+  }
+
+  /// Model-visible text of one tool result, honoring context saving.
+  ///
+  /// Generated images never reach the model as pixels: their Markdown lines are
+  /// replaced by an item id the model can recall later.
+  String _toolResultContentFor({
+    required _ContextOmissionPlan plan,
+    required String messageId,
+    required String toolCallId,
+    required String toolName,
+    required Object? content,
+  }) {
+    final model = toolResultContentForModel(content?.toString());
+    // Generated images never reach the model as pixels, whether or not context
+    // saving is on: only the receipt (and an item id when recall is enabled).
+    if (isGeneratedImageTool(toolName)) {
+      final split = splitStandaloneImages(model);
+      final recall = plan.policy?.recallEnabled ?? false;
+      final lines = <String>[if (split.text.isNotEmpty) split.text];
+      for (var i = 0; i < split.images.length; i++) {
+        final id = ContextImageIdentity(
+          messageId,
+          'tool:$toolCallId',
+          i,
+        ).handle;
+        lines.add(
+          recall && RequestImageContext.canRecallNovaImage(split.images[i])
+              ? 'Generated image ${i + 1} saved. image_id: $id — call '
+                    'context_recall with item_id to view.'
+              : 'Generated image ${i + 1} saved to local storage '
+                    '(not visible to the model).',
+        );
+      }
+      return lines.isEmpty ? model : lines.join('\n');
+    }
+    if (!plan.active) return model;
+    final omitted = plan.omittedToolResultOf(messageId, toolCallId);
+    if (omitted == null) return model;
+    return toolResultPlaceholder(
+      id: omitted.id,
+      toolName: omitted.toolName,
+      chars: model.length,
+      summary: omitted.summary,
+      exposed: omitted.exposed,
+    );
   }
 
   /// Collect `_kelivo_document_paths` entries: the FileParts that
@@ -1130,6 +1454,7 @@ class MessageBuilderService {
         AppLocalizations.supportedLocales,
       ),
     );
+    final textLimitBytes = settings.textAttachmentLimitBytes;
     final bool ocrActive =
         settings.ocrEnabled &&
         settings.ocrModelProvider != null &&
@@ -1522,7 +1847,7 @@ class MessageBuilderService {
         if (previewOnly) continue;
         final DocumentText result;
         try {
-          result = await documentCache.read(d);
+          result = await documentCache.read(d, textLimitBytes: textLimitBytes);
         } on AttachmentReadError catch (error) {
           if (error.problem != AttachmentProblem.missing || i == lastUserIdx) {
             rethrow;

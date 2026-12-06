@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import "../../../support/business_test_harness.dart";
-import 'package:Kelivo/core/database/chat_database_repository.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/user_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
@@ -11,7 +10,11 @@ import 'package:Kelivo/core/providers/backup_reminder_provider.dart';
 import 'package:Kelivo/core/providers/tag_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/core/models/conversation.dart';
+import 'package:Kelivo/core/models/sidebar_layout.dart';
 import 'package:Kelivo/features/home/widgets/side_drawer.dart';
+import 'package:Kelivo/features/search/controllers/conversation_search_controller.dart';
+import 'package:Kelivo/features/search/pages/conversation_search_page.dart';
+import 'package:Kelivo/features/search/widgets/conversation_search_list.dart';
 import 'package:Kelivo/features/home/widgets/conversation_title_builder.dart';
 import 'package:Kelivo/features/home/pages/home_mobile_layout.dart';
 import 'package:Kelivo/shared/animations/status_animation.dart';
@@ -23,6 +26,7 @@ import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 // ignore: depend_on_referenced_packages
@@ -121,24 +125,6 @@ class _TestChatService extends ChatService {
   }
 }
 
-class _DelayedSearchService extends _TestChatService {
-  final queries = <String, Completer<List<ConversationSearchMatch>>>{};
-
-  @override
-  Future<List<ConversationSearchMatch>> searchConversationMatches({
-    required List<String> tokens,
-    int limit = 200,
-    bool includeAllRevisions = false,
-    String? conversationId,
-    String? excludeConversationId,
-    String? assistantId,
-  }) {
-    final pending = Completer<List<ConversationSearchMatch>>();
-    queries[tokens.single] = pending;
-    return pending.future;
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -190,17 +176,17 @@ void main() {
     bool desktopTopicsOnly = true,
     bool desktopAssistantsOnly = false,
     bool useDesktopTabs = false,
-    bool globalSearchMode = false,
-    String globalSearchQuery = '',
     Locale locale = const Locale('en'),
     ValueNotifier<Locale>? localeListenable,
     ValueNotifier<Set<String>>? loadingConversationIds,
     bool showChatListDate = false,
     AssistantProvider? assistantProvider,
+    TagProvider? tagProvider,
     InteractiveDrawerController? mobileDrawer,
     SettingsProvider? settingsProvider,
     FutureOr<void> Function(String id, {bool closeDrawer})?
     onSelectConversation,
+    Future<void> Function(String, String, String?)? onOpenSearchResult,
   }) async {
     tester.view.physicalSize = mobileDrawer == null
         ? const Size(1200, 900)
@@ -241,12 +227,7 @@ void main() {
                   onSelectModel: () {},
                   canToggleTemporaryConversation: false,
                   temporaryConversationEnabled: false,
-                  globalSearchMode: false,
-                  globalSearchQuery: '',
-                  onGlobalSearchQueryChanged: (_) {},
-                  onEnterGlobalSearch: () {},
-                  onExitGlobalSearch: () {},
-                  onOpenGlobalSearchResult: (_, _, _) async {},
+                  onOpenSearchResult: onOpenSearchResult ?? (_, _, _) async {},
                   body: const SizedBox.expand(),
                 ),
               )
@@ -259,10 +240,9 @@ void main() {
                   desktopAssistantsOnly: desktopAssistantsOnly,
                   useDesktopTabs: useDesktopTabs,
                   loadingConversationIds: loadingIds,
-                  globalSearchMode: globalSearchMode,
-                  globalSearchQuery: globalSearchQuery,
                   showBottomBar: false,
                   onSelectConversation: onSelectConversation,
+                  onOpenSearchResult: onOpenSearchResult,
                 ),
               ),
       );
@@ -298,10 +278,20 @@ void main() {
           ChangeNotifierProvider(
             create: (_) => BackupReminderProvider(preferences: backupPrefs),
           ),
-          ChangeNotifierProvider(
-            create: (_) => TagProvider(preferences: tagPrefs),
-          ),
+          if (tagProvider != null)
+            ChangeNotifierProvider<TagProvider>.value(value: tagProvider)
+          else
+            ChangeNotifierProvider(
+              create: (_) => TagProvider(preferences: tagPrefs),
+            ),
           ChangeNotifierProvider(create: (_) => UpdateProvider()),
+          ChangeNotifierProvider(
+            create: (context) => ConversationSearchController(
+              chatService: context.read<ChatService>(),
+              assistantProvider: context.read<AssistantProvider>(),
+              businessPreferences: createBusinessTestPreferences(),
+            ),
+          ),
         ],
         child: localeListenable == null
             ? withLoadingIds(locale)
@@ -477,6 +467,486 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       }
     });
+  }
+
+  for (final below in [false, true]) {
+    testWidgets(
+      'folding assistant tags keeps their place and short lists fit ${below ? 'from below' : 'from above'}',
+      (tester) async {
+        final service = createService();
+        late SettingsProvider settings;
+        late AssistantProvider assistants;
+        late TagProvider tags;
+        final ids = <String>[];
+        await tester.runAsync(() async {
+          await service.init();
+          settings = SettingsProvider(createBusinessTestPreferences());
+          assistants = AssistantProvider(
+            preferences: createBusinessTestPreferences(),
+          );
+          await settings.loaded;
+          await assistants.loaded;
+          await settings.setMobileSidebarLayout(
+            (below ? SidebarPreset.assistantAtBottom : SidebarPreset.current)
+                .layout
+                .withStyle(SidebarStyle.icons),
+          );
+          for (var i = 0; i < 10; i++) {
+            ids.add(await assistants.addAssistant(name: 'Assistant $i'));
+          }
+          await assistants.setCurrentAssistant(ids.first);
+          tags = TagProvider(preferences: assistants.preferences);
+          final tagsLoaded = Completer<void>();
+          tags.addListener(tagsLoaded.complete);
+          await tagsLoaded.future;
+          tags.removeListener(tagsLoaded.complete);
+          final three = await tags.createTag('Three');
+          final two = await tags.createTag('Two');
+          for (var i = 5; i < 10; i++) {
+            await tags.assignAssistantToTag(ids[i], i < 8 ? three : two);
+          }
+        });
+        addTearDown(settings.dispose);
+        addTearDown(assistants.dispose);
+        addTearDown(tags.dispose);
+        service.seedConversationsForTest([
+          for (var i = 0; i < 16; i++)
+            Conversation(
+              title: 'Topic $i',
+              assistantId: ids.first,
+              updatedAt: DateTime(2026, 1, 1).subtract(Duration(minutes: i)),
+            ),
+        ]);
+        final drawer = InteractiveDrawerController();
+        addTearDown(drawer.dispose);
+        await pumpDrawer(
+          tester,
+          service,
+          mobileDrawer: drawer,
+          settingsProvider: settings,
+          assistantProvider: assistants,
+          tagProvider: tags,
+        );
+        tester.view.devicePixelRatio = 3;
+        tester.view.physicalSize = const Size(1206, 2622);
+        tester.view.padding = const FakeViewPadding(top: 186, bottom: 102);
+        addTearDown(tester.view.resetPadding);
+        await drawer.open();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Assistant 0'));
+        await tester.pumpAndSettle();
+        final inline = find.byKey(const ValueKey('assistants-inline'));
+        final position = Scrollable.of(tester.element(inline)).position;
+        for (final (label, member) in [
+          ('Three', 'Assistant 5'),
+          ('Two', 'Assistant 8'),
+        ]) {
+          final header = find.text(label);
+          await Scrollable.ensureVisible(
+            tester.element(header),
+            alignment: below ? 1 : .35,
+          );
+          await tester.pumpAndSettle();
+          final before = tester.getCenter(header).dy;
+          await tester.tap(header);
+          await tester.pump();
+          for (var frame = 0; frame < 4; frame++) {
+            await tester.pump(const Duration(milliseconds: 65));
+            expect(tester.getCenter(header).dy, closeTo(before, 1));
+          }
+          await tester.pumpAndSettle();
+          expect(find.text(member), findsNothing);
+          expect(tester.getCenter(header).dy, closeTo(before, 1));
+          await tester.tap(header);
+          await tester.pumpAndSettle();
+          expect(find.text(member, skipOffstage: false), findsOneWidget);
+        }
+        service.seedConversationsForTest([
+          Conversation(title: 'Only topic', assistantId: ids.first),
+        ]);
+        await tester.pumpAndSettle();
+        final three = find.text('Three');
+        await Scrollable.ensureVisible(tester.element(three));
+        await tester.tap(three);
+        await tester.pumpAndSettle();
+        expect(find.text('Only topic').hitTestable(), findsOneWidget);
+        expect(position.maxScrollExtent, closeTo(0, 1));
+        if (below) {
+          final last = find
+              .descendant(of: inline, matching: find.byType(IosCardPress))
+              .hitTestable()
+              .last;
+          final selector = find
+              .ancestor(
+                of: find.text('Assistant 0').hitTestable().last,
+                matching: find.byType(IosCardPress),
+              )
+              .first;
+          expect(
+            tester.getRect(selector).top - tester.getRect(last).bottom,
+            inInclusiveRange(0, 20),
+          );
+        }
+        expect(tester.takeException(), isNull);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
+
+    testWidgets(
+      'short assistant list ${below ? 'below' : 'above'} topics keeps the '
+      'topic order and restores the history scroll position',
+      (tester) async {
+        final service = createService();
+        late SettingsProvider settings;
+        late AssistantProvider assistants;
+        final drawer = InteractiveDrawerController();
+        addTearDown(drawer.dispose);
+        await tester.runAsync(() async {
+          await service.init();
+          settings = SettingsProvider(createBusinessTestPreferences());
+          assistants = AssistantProvider(
+            preferences: createBusinessTestPreferences(),
+          );
+          await settings.loaded;
+          await assistants.loaded;
+          await settings.setMobileSidebarLayout(
+            below
+                ? SidebarPreset.assistantAtBottom.layout.moveBlock(
+                    SidebarBlock.search,
+                    2,
+                  )
+                : SidebarPreset.allAtTop.layout,
+          );
+          final first = await assistants.addAssistant(name: 'Current');
+          await assistants.addAssistant(name: 'Other');
+          await assistants.setCurrentAssistant(first);
+        });
+        addTearDown(settings.dispose);
+        addTearDown(assistants.dispose);
+        service.seedConversationsForTest([
+          for (var i = 0; i < 150; i++)
+            Conversation(
+              title: 'Topic $i',
+              assistantId: assistants.currentAssistantId,
+              updatedAt: DateTime(2026, 1, 1).subtract(Duration(minutes: i)),
+            ),
+          for (var i = 0; i < 150; i++)
+            Conversation(
+              title: 'Other history $i',
+              assistantId: assistants.assistants
+                  .firstWhere((a) => a.name == 'Other')
+                  .id,
+              updatedAt: DateTime(2026, 1, 1).subtract(Duration(minutes: i)),
+            ),
+        ]);
+        await pumpDrawer(
+          tester,
+          service,
+          mobileDrawer: drawer,
+          settingsProvider: settings,
+          assistantProvider: assistants,
+        );
+        await drawer.open();
+        await tester.pumpAndSettle();
+        final recent = find.text('Topic 0').hitTestable();
+        expect(recent, findsOneWidget);
+        final history = Scrollable.of(tester.element(recent)).position;
+        final view = find.ancestor(
+          of: recent,
+          matching: find.byType(CustomScrollView),
+        );
+        expect(tester.widget<CustomScrollView>(view).semanticChildCount, 150);
+        history.jumpTo(480);
+        await tester.pumpAndSettle();
+        final visibleTopic = find.text('Topic 14').hitTestable();
+        expect(visibleTopic, findsOneWidget);
+        final before = tester.getCenter(visibleTopic).dy;
+        final selector = find.text('Current').hitTestable();
+        await tester.tap(selector);
+        await tester.pumpAndSettle();
+        expect(find.text('Other').hitTestable(), findsOneWidget);
+        final adjacent = find
+            .text(below ? 'Topic 149' : 'Topic 0')
+            .hitTestable();
+        expect(adjacent, findsOneWidget);
+        expect(Scrollable.of(tester.element(adjacent)).position, same(history));
+        await tester.tap(below ? selector.last : selector.first);
+        await tester.pumpAndSettle();
+        expect(find.text('Other'), findsNothing);
+        expect(tester.getCenter(visibleTopic).dy, closeTo(before, 1));
+        final offset = history.pixels;
+        service.seedConversationsForTest([
+          Conversation(
+            title: 'New topic',
+            assistantId: assistants.currentAssistantId,
+            updatedAt: DateTime(2026, 1, 2),
+          ),
+          ...service.getAllConversations(),
+        ]);
+        await tester.pump();
+        expect(visibleTopic, findsOneWidget);
+        final fades = find.ancestor(
+          of: visibleTopic,
+          matching: find.byType(FadeTransition),
+        );
+        expect(
+          tester.widgetList<FadeTransition>(fades).map((f) => f.opacity.value),
+          everyElement(1.0),
+        );
+        await tester.pumpAndSettle();
+        expect(history.pixels, closeTo(offset, 1));
+
+        final header = below ? selector.last : selector.first;
+        await tester.tap(header);
+        await tester.pumpAndSettle();
+        await tester.tap(header);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        await tester.tap(header);
+        await tester.pumpAndSettle();
+        await tester.tap(header);
+        await tester.pumpAndSettle();
+        expect(history.pixels, closeTo(offset, 1));
+
+        // Collapsing an already-scrolled-away picker keeps the visible topic
+        // under the finger, including when custom blocks return to the header.
+        await tester.tap(header);
+        await tester.pumpAndSettle();
+        history.jumpTo(1800);
+        await tester.pumpAndSettle();
+        final reading = tester
+            .widget<Text>(find.textContaining('Topic ').hitTestable().at(8))
+            .data!;
+        final topic = find.text(reading);
+        final readingY = tester.getCenter(topic).dy;
+        await tester.tap(header);
+        await tester.pump();
+        for (final ms in [60, 120, 200]) {
+          await tester.pump(Duration(milliseconds: ms));
+          expect(tester.getCenter(topic).dy, closeTo(readingY, 1));
+        }
+        await tester.pumpAndSettle();
+
+        await tester.tap(header);
+        await tester.pumpAndSettle();
+        final other = find.text('Other').hitTestable();
+        final otherY = tester.getCenter(other).dy;
+        service.seedConversationsForTest([
+          Conversation(
+            title: 'Incoming topic',
+            assistantId: assistants.currentAssistantId,
+          ),
+          ...service.getAllConversations(),
+        ]);
+        await tester.pumpAndSettle();
+        expect(tester.getCenter(other).dy, closeTo(otherY, 1));
+        await tester.runAsync(() => tester.tap(other));
+        await tester.pumpAndSettle();
+        await drawer.open();
+        await tester.pumpAndSettle();
+        expect(find.text('Other history 0').hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    for (final topicCount in [1, 1000]) {
+      testWidgets(
+        'expanded assistants scroll into $topicCount topics '
+        '${below ? 'below' : 'above'} conversations',
+        (tester) async {
+          final service = createService();
+          String? selectedTopic;
+          late SettingsProvider settings;
+          late AssistantProvider assistants;
+          final drawer = InteractiveDrawerController();
+          addTearDown(drawer.dispose);
+          await tester.runAsync(() async {
+            await service.init();
+            settings = SettingsProvider(createBusinessTestPreferences());
+            await settings.loaded;
+            await settings.setKeepSidebarOpenOnTopicTap(true);
+            await settings.setMobileSidebarLayout(
+              below
+                  ? SidebarPreset.assistantAtBottom.layout
+                  : SidebarPreset.navigation.layout.moveBlock(
+                      SidebarBlock.user,
+                      1,
+                    ),
+            );
+            assistants = AssistantProvider(
+              preferences: createBusinessTestPreferences(),
+            );
+            await assistants.loaded;
+            final assistantCount = topicCount == 1 ? 12 : 26;
+            for (var i = 1; i <= assistantCount; i++) {
+              await assistants.addAssistant(name: 'Assistant $i');
+            }
+            await assistants.setCurrentAssistant(assistants.assistants[1].id);
+            service.seedConversationsForTest([
+              for (var i = 0; i < topicCount; i++)
+                Conversation(
+                  id: 'topic-$i',
+                  title: 'Topic $i',
+                  assistantId: assistants.currentAssistantId,
+                  updatedAt: DateTime(
+                    2026,
+                    1,
+                    1,
+                  ).subtract(Duration(minutes: i)),
+                ),
+            ]);
+          });
+          addTearDown(settings.dispose);
+          addTearDown(assistants.dispose);
+          await pumpDrawer(
+            tester,
+            service,
+            mobileDrawer: drawer,
+            settingsProvider: settings,
+            assistantProvider: assistants,
+            onSelectConversation: (id, {closeDrawer = true}) =>
+                selectedTopic = id,
+          );
+          if (topicCount == 1) {
+            tester.view.physicalSize = const Size(400, 620);
+          } else {
+            // A fully revealed history can be a fraction of a logical pixel
+            // short of the viewport height at this device scale.
+            tester.view.devicePixelRatio = 2.625;
+            tester.view.physicalSize = const Size(1050, 2435);
+            tester.view.padding = const FakeViewPadding(top: 82, bottom: 40);
+            addTearDown(tester.view.resetPadding);
+          }
+          await drawer.open();
+          await tester.pumpAndSettle();
+          final topic = find.text('Topic 0').hitTestable();
+          expect(topic, findsOneWidget);
+          await tester.tap(find.text(assistants.currentAssistant!.name));
+          await tester.pumpAndSettle();
+          expect(topic, findsNothing);
+
+          final list = find.byKey(const ValueKey('assistants-inline'));
+          final position = Scrollable.of(tester.element(list)).position;
+          final rows = find
+              .descendant(of: list, matching: find.byType(IosCardPress))
+              .hitTestable();
+          final target = below
+              ? assistants.assistants.first
+              : assistants.assistants.last;
+          final targetRow = find.descendant(
+            of: list,
+            matching: find.text(target.name),
+          );
+          expect(targetRow.hitTestable(), findsNothing);
+          await tester.dragUntilVisible(
+            targetRow.hitTestable(),
+            below ? rows.first : rows.last,
+            Offset(0, below ? 180 : -180),
+            maxIteration: 10,
+          );
+          await tester.pumpAndSettle();
+          final edgeTopic = find.text('Topic ${below ? topicCount - 1 : 0}');
+          await tester.dragUntilVisible(
+            edgeTopic.hitTestable(),
+            targetRow,
+            Offset(0, below ? 90 : -90),
+            maxIteration: 10,
+          );
+          await tester.pumpAndSettle();
+          expect(
+            Scrollable.of(tester.element(edgeTopic)).position,
+            same(position),
+          );
+          if (topicCount == 1) {
+            expect(targetRow.hitTestable(), findsOneWidget);
+            await tester.runAsync(() => tester.tap(targetRow));
+            await tester.pumpAndSettle();
+            expect(assistants.currentAssistantId, target.id);
+          } else {
+            expect(
+              find
+                  .byType(SideDrawer.debugChatTileType, skipOffstage: false)
+                  .evaluate()
+                  .length,
+              lessThan(45),
+            );
+            // Both rows must move together from the first update of a drag that
+            // starts on an already visible topic, even with assistants on screen.
+            await Scrollable.ensureVisible(
+              tester.element(edgeTopic),
+              alignment: .5,
+            );
+            await tester.pumpAndSettle();
+            expect(targetRow.hitTestable(), findsOneWidget);
+            final drag = await tester.startGesture(tester.getCenter(edgeTopic));
+            await drag.moveBy(const Offset(0, -24));
+            await tester.pump();
+            final assistantY = tester.getCenter(targetRow).dy;
+            final topicY = tester.getCenter(edgeTopic).dy;
+            await drag.moveBy(const Offset(0, -40));
+            await tester.pump();
+            expect(
+              tester.getCenter(targetRow).dy - assistantY,
+              closeTo(-40, 1),
+            );
+            expect(tester.getCenter(edgeTopic).dy - topicY, closeTo(-40, 1));
+            await drag.up();
+            await tester.pumpAndSettle();
+            await tester.fling(edgeTopic, Offset(0, below ? 90 : -90), 1500);
+            final released = position.pixels;
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 32));
+            expect(
+              (position.pixels - released) * (below ? -1 : 1),
+              greaterThan(5),
+            );
+            await tester.pumpAndSettle();
+            final viewport = find.descendant(
+              of: find.byType(SideDrawer),
+              matching: find.byType(CustomScrollView),
+            );
+            final stopPoint = tester.getCenter(viewport);
+            await tester.flingFrom(
+              stopPoint,
+              Offset(0, below ? 60 : -60),
+              1350,
+            );
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 32));
+            await tester.tapAt(stopPoint);
+            final stopped = position.pixels;
+            await tester.pumpAndSettle();
+            expect(position.pixels, closeTo(stopped, 1));
+            expect(selectedTopic, isNull);
+            final row = find
+                .byType(SideDrawer.debugChatTileType)
+                .hitTestable()
+                .first;
+            final title = tester
+                .widget<Text>(
+                  find
+                      .descendant(
+                        of: row,
+                        matching: find.textContaining('Topic '),
+                      )
+                      .first,
+                )
+                .data!;
+            await tester.tap(row);
+            await tester.pumpAndSettle();
+            expect(selectedTopic, 'topic-${title.substring(6)}');
+          }
+          expect(tester.takeException(), isNull);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        }),
+      );
+    }
   }
 
   testWidgets('assistant indicators follow conversation ownership updates', (
@@ -1317,64 +1787,136 @@ void main() {
     });
   });
 
-  testWidgets('editing a pending sidebar search dismisses its spinner', (
-    tester,
-  ) async {
-    final service = _DelayedSearchService();
-    services.add(service);
-    await tester.runAsync(() => service.init());
-    await pumpDrawer(
-      tester,
-      service,
-      desktopTopicsOnly: false,
-      globalSearchMode: true,
-    );
-    final field = find.byType(TextField);
-    final spinner = find.byType(CircularProgressIndicator);
-    await tester.enterText(field, 'first');
-    await tester.testTextInput.receiveAction(TextInputAction.search);
-    await tester.pump();
-    expect(spinner, findsOneWidget);
-
-    await tester.enterText(field, 'second');
-    await tester.pump();
-    expect(spinner, findsNothing);
-    await tester.testTextInput.receiveAction(TextInputAction.search);
-    await tester.pump();
-    service.queries['first']!.complete([]);
-    await tester.pump();
-    expect(spinner, findsOneWidget);
-    service.queries['second']!.complete([]);
-    await tester.pump();
-    expect(spinner, findsNothing);
-    final l10n = AppLocalizations.of(tester.element(field))!;
-    expect(find.text(l10n.sideDrawerGlobalSearchNoResults), findsOneWidget);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
-
-  testWidgets(
-    'global search mode uses its independent results path without errors',
-    (tester) async {
-      await asDesktop(() async {
-        final service = createService();
-        await tester.runAsync(() async {
-          await service.init();
-          await service.createConversation(title: 'Should Not Appear As Tile');
-        });
-        await pumpDrawer(
-          tester,
-          service,
-          desktopTopicsOnly: false,
-          globalSearchMode: true,
-        );
-        expect(tester.takeException(), isNull);
-        expect(find.byType(SideDrawer), findsOneWidget);
-        // Independent path: conversation tiles from the topics list are absent.
-        expect(find.byType(SideDrawer.debugChatTileType), findsNothing);
-        final l10n = AppLocalizations.of(
-          tester.element(find.byType(SideDrawer)),
-        )!;
-        expect(find.text(l10n.sideDrawerGlobalSearchEmptyHint), findsOneWidget);
+  testWidgets('the mobile sidebar capsule opens search and a chosen topic '
+      'closes the drawer', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      final service = createService();
+      late Conversation topic;
+      await tester.runAsync(() async {
+        await service.init();
+        topic = await service.createConversation(title: 'Quarterly budget');
       });
-    },
-  );
+      final drawer = InteractiveDrawerController();
+      addTearDown(drawer.dispose);
+      final opened = <(String, String, String?)>[];
+      await pumpDrawer(
+        tester,
+        service,
+        mobileDrawer: drawer,
+        onOpenSearchResult: (conversationId, messageId, surfaceKey) async =>
+            opened.add((conversationId, messageId, surfaceKey)),
+      );
+      await drawer.open();
+      await tester.pumpAndSettle();
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(SideDrawer)),
+      )!;
+
+      final hint = find.text(l10n.conversationSearchHint);
+      AlignmentGeometry hintAlignment() => tester
+          .widget<Align>(
+            find.ancestor(of: hint, matching: find.byType(Align)).first,
+          )
+          .alignment;
+      expect(hintAlignment(), AlignmentDirectional.centerStart);
+      await tester.longPress(find.bySemanticsLabel(l10n.sideDrawerHistory));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.sidebarCustomize));
+      await tester.pumpAndSettle();
+      final toggle = find.text(l10n.sidebarCenterSearchContent);
+      await tester.scrollUntilVisible(
+        toggle,
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(hintAlignment(), AlignmentDirectional.center);
+
+      // The capsule is an entry, not a field that filters the list in place.
+      expect(find.byType(EditableText), findsNothing);
+      await tester.tap(hint);
+      await tester.pumpAndSettle();
+      expect(find.byType(ConversationSearchPage), findsOneWidget);
+
+      await tester.enterText(find.byType(EditableText), 'budget');
+      final search = tester
+          .element(find.byType(ConversationSearchList))
+          .read<ConversationSearchController>();
+      // Each database answer arrives in real time and resumes on a pump.
+      for (var i = 0; i < 100 && !search.settled; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(search.settled, isTrue);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ConversationSearchList),
+          matching: find.textContaining('Quarterly', findRichText: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ConversationSearchPage), findsNothing);
+      expect(opened, [(topic.id, '', null)]);
+      expect(drawer.isOpen, isFalse);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('desktop search keeps its height when switching between the '
+      'assistant filter and the topic search entry', (tester) async {
+    await asDesktop(() async {
+      final service = createService();
+      await tester.runAsync(() => service.init());
+      await pumpDrawer(
+        tester,
+        service,
+        desktopTopicsOnly: false,
+        useDesktopTabs: true,
+      );
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(SideDrawer)),
+      )!;
+      final assistantFilter = find.byKey(
+        const ValueKey('sidebar-assistant-filter'),
+      );
+      final topicEntry = find.byKey(const ValueKey('sidebar-search-entry'));
+      final tabs = find.byKey(const ValueKey('desktopSidebarTabsSurface'));
+      final assistantHeight = tester.getSize(assistantFilter).height;
+      final tabTop = tester.getTopLeft(tabs).dy;
+
+      await tester.tap(find.text(l10n.desktopSidebarTabTopics));
+      await tester.pump();
+      expect(tester.getTopLeft(tabs).dy, tabTop);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(topicEntry).height, assistantHeight);
+      expect(find.byType(TextField), findsNothing);
+
+      await tester.tap(topicEntry);
+      await tester.pumpAndSettle();
+      final panelField = find.byType(EditableText);
+      expect(panelField, findsOneWidget);
+      expect(find.text(l10n.conversationSearchKeyOpen), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(EditableText), findsNothing);
+
+      await tester.tap(find.text(l10n.desktopSidebarTabAssistants));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(tabs).dy, tabTop);
+      expect(topicEntry, findsNothing);
+      expect(
+        tester.widget<TextField>(assistantFilter).decoration?.hintText,
+        l10n.sideDrawerSearchAssistantsHint,
+      );
+    });
+  });
 }
