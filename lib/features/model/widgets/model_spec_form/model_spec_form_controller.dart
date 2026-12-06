@@ -8,8 +8,11 @@ import '../../../../core/services/media/fal_model_catalog.dart';
 
 import 'package:flutter/widgets.dart';
 
+import '../../../../core/models/image_param_definition.dart';
+import '../../../../core/models/image_param_keys.dart';
 import '../../../../core/models/media_creation.dart';
 import '../../../../core/models/model_spec.dart';
+import '../../../../core/services/image_gen/image_gen_params.dart';
 import '../../../../core/services/media/adapters/native_image_size.dart';
 import '../../../../core/services/media/adapters/openai_videos.dart';
 import '../../../../core/services/media/ark_media_models.dart';
@@ -58,6 +61,9 @@ class ModelSpecFormController extends ChangeNotifier {
     imageGeneration = ImageGenerationOptions.fromJson(
       override is Map ? override['imageGeneration'] : null,
     );
+    imageParamsDraft = isNew
+        ? const ImageParamsDraft()
+        : ImageGenParams.draftFor(config, modelKey);
     final displayModelId = _initialDisplayModelId(config, modelKey, isNew);
     final resolveKey = isNew
         ? (displayModelId.isEmpty ? 'custom' : displayModelId)
@@ -159,6 +165,17 @@ class ModelSpecFormController extends ChangeNotifier {
   late MediaModelOverrides media;
   late final TextEditingController mediaExtraController;
   bool _mediaTouched = false;
+  late ImageParamsDraft imageParamsDraft;
+  bool _imageParamsTouched = false;
+
+  String get mediaKey => _mediaKey;
+  ProviderConfig get mediaPreviewConfig => _mediaPreviewConfig;
+
+  void setImageParamsDraft(ImageParamsDraft value) {
+    imageParamsDraft = value;
+    _imageParamsTouched = true;
+    notifyListeners();
+  }
 
   MediaMode get mediaMode =>
       spec.type == ModelType.video ? MediaMode.video : MediaMode.image;
@@ -832,6 +849,25 @@ class ModelSpecFormController extends ChangeNotifier {
         if (extra != null && extra.isNotEmpty) data['extra'] = extra;
         payload.remove('media');
         if (data.isNotEmpty) payload['media'] = data;
+      }
+      if (_imageParamsTouched && hasMediaSettings) {
+        payload.remove(ImageParamKeys.params);
+        payload.remove(ImageParamKeys.customParams);
+        payload.remove(ImageParamKeys.presets);
+        if (imageParamsDraft.values.isNotEmpty) {
+          payload[ImageParamKeys.params] = Map<String, Object>.of(
+            imageParamsDraft.values,
+          );
+        }
+        if (imageParamsDraft.customParams.isNotEmpty) {
+          payload[ImageParamKeys.customParams] = ImageCustomParam.listToJson(
+            imageParamsDraft.customParams,
+          );
+        }
+        final presets = cleanResolutionPresets(imageParamsDraft.presets);
+        if (presets.isNotEmpty) {
+          payload[ImageParamKeys.presets] = presets;
+        }
       }
       final overrides = Map<String, dynamic>.from(current.modelOverrides);
       overrides[key] = payload;

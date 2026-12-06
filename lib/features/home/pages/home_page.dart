@@ -2464,13 +2464,23 @@ class _HomePageState extends State<HomePage>
     final assistant = context
         .read<AssistantProvider>()
         .resolveConversationAssistant(conversation.assistantId);
+    final int messageLimit;
+    if (assistant?.limitContextMessages != true) {
+      messageLimit = 0x7fffffff;
+    } else if (assistant!.contextWindowTarget != null &&
+        assistant.contextWindowLimit != null &&
+        assistant.contextWindowTarget! < assistant.contextWindowLimit!) {
+      final window = await chat.resolveContextWindow(id, assistant: assistant);
+      if (!mounted) return;
+      messageLimit = window?.readLimit ?? 0x7fffffff;
+    } else {
+      messageLimit = assistant.contextMessageSize;
+    }
     await showContextOperations(
       context,
       chat: chat,
       conversationId: id,
-      messageLimit: assistant?.limitContextMessages == true
-          ? assistant!.contextMessageSize
-          : 0x7fffffff,
+      messageLimit: messageLimit,
       onOpenOperation: (operation) => showContextOperationDetails(
         context,
         chat: chat,
@@ -2530,9 +2540,21 @@ class _HomePageState extends State<HomePage>
     final assistant = context
         .read<AssistantProvider>()
         .resolveConversationAssistant(conversation.assistantId);
-    final messageWindow = assistant?.limitContextMessages == true
-        ? assistant!.contextMessageSize
-        : null;
+    final int? messageWindow;
+    if (assistant?.limitContextMessages != true) {
+      messageWindow = null;
+    } else if (assistant!.contextWindowTarget != null &&
+        assistant.contextWindowLimit != null &&
+        assistant.contextWindowTarget! < assistant.contextWindowLimit!) {
+      final window = await chat.resolveContextWindow(
+        conversation.id,
+        assistant: assistant,
+      );
+      if (!mounted) return;
+      messageWindow = window?.readLimit;
+    } else {
+      messageWindow = assistant.contextMessageSize;
+    }
     Future<ConversationContextHistory>? previewHistory;
     var previewRevision = -1;
     final options = await showCompressContextOptions(

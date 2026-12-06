@@ -210,9 +210,11 @@ int _windowLimitValue(Assistant a) => (a.contextWindowLimit ?? _contextMessageMa
 Future<int?> _showContextMessageInputDialog(
   BuildContext context, {
   required int initialValue,
+  String? title,
 }) async {
   final cs = Theme.of(context).colorScheme;
   final l10n = AppLocalizations.of(context)!;
+  final dialogTitle = title ?? l10n.assistantEditContextMessagesTitle;
   final controller = TextEditingController(
     text: _clampContextMessages(initialValue).toString(),
   );
@@ -235,7 +237,7 @@ Future<int?> _showContextMessageInputDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              title: Text(l10n.assistantEditContextMessagesTitle),
+              title: Text(dialogTitle),
               content: SizedBox(
                 width: 360,
                 child: Column(
@@ -249,7 +251,7 @@ Future<int?> _showContextMessageInputDialog(
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: InputDecoration(
                         labelText:
-                            '${l10n.assistantEditContextMessagesTitle} ($_contextMessageMin-$_contextMessageMax)',
+                            '$dialogTitle ($_contextMessageMin-$_contextMessageMax)',
                         helperText: '$_contextMessageMin-$_contextMessageMax',
                       ),
                       onChanged: (_) => setLocal(() {}),
@@ -2207,10 +2209,11 @@ class _DesktopAssistantBasicPaneState
                       opacity: a.limitContextMessages ? 1.0 : 0.5,
                       child: ContextWindowEditor(
                         assistantId: widget.assistantId,
-                        onExactInput: (initial) =>
+                        onExactInput: (initial, {title}) =>
                             _showContextMessageInputDialog(
                               context,
                               initialValue: initial,
+                              title: title,
                             ),
                       ),
                     ),

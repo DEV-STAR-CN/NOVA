@@ -378,13 +378,15 @@ class ToolHandlerService {
       modelId,
     );
 
-    // Search tool (skip when Gemini built-in search is active)
-    if (assistant?.searchEnabled == true &&
-        !hasBuiltInSearch &&
-        supportsTools) {
+    // Search tool (skip when Gemini built-in search is active, unless DEV search
+    // overrides it)
+    final devSearchActive = !requestPolicy.hostedSearchAllowed;
+    if (supportsTools &&
+        (devSearchActive ||
+            (assistant?.searchEnabled == true && !hasBuiltInSearch))) {
       toolDefs.add(SearchToolService.getToolDefinition());
       if (requestPolicy.webFetchAllowed &&
-        settings.webFetchMode != WebFetchMode.off &&
+          settings.webFetchMode != WebFetchMode.off &&
           !native_tools.BuiltInToolsHelper.isBuiltInFetchEnabled(
             cfg: settings.getProviderConfig(providerKey),
             modelId: modelId,
@@ -1023,7 +1025,7 @@ class ToolHandlerService {
 
           // Search tool
           if (name == SearchToolService.toolName &&
-              assistant?.searchEnabled == true) {
+              (devSearchActive || assistant?.searchEnabled == true)) {
             if (devSearchActive) {
               // Nova: the per-response limit exists only while the DEV search
               // has no network; with the network switch on every call runs.

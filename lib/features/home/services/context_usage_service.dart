@@ -455,11 +455,18 @@ class ContextUsageService extends ChangeNotifier {
   /// Temporary conversations resolve from memory the same way.
   Future<List<ChatMessage>> _recallMessageBatch(String conversationId) async {
     final assistant = _resolvedIdentity(conversationId)?.assistant;
+    final window = await _chatService.resolveContextWindow(
+      conversationId,
+      assistant: assistant,
+    );
     return _chatService.loadSelectedContextMessages(
       conversationId,
-      limit: assistant?.limitContextMessages == true
-          ? assistant!.contextMessageSize
-          : 0x7fffffff,
+      limit:
+          window?.readLimit ??
+          (assistant?.limitContextMessages == true
+              ? assistant!.contextMessageSize
+              : 0x7fffffff),
+      windowStartGroupId: window?.startGroupId,
     );
   }
 

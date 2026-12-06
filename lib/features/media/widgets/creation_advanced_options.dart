@@ -11,10 +11,14 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
+import '../../../core/models/media_creation.dart';
+import '../../../core/services/image_gen/image_gen_params.dart';
 import '../../../core/services/media/media_request.dart';
 import '../../../core/services/media/adapters/fal_media.dart';
 import '../../../core/services/media/media_models.dart';
 import '../../../core/services/media/fal_model_discovery.dart';
+import '../../image_gen/widgets/image_params_panel.dart'
+    show ImageParamsPanel, imageParamsSummary, showImageParamsPanel;
 import '../../provider/widgets/fal_catalog_notice.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
@@ -112,22 +116,11 @@ class CreationAdvancedOptions extends StatelessWidget {
         if (options['size'] == 'custom' && sizes.contains('custom'))
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _OptionText(
-                  key: const ValueKey('customSize'),
-                  value: options['customSize']?.toString() ?? '',
-                  hint: l10n.creationCustomImageSizeHint,
-                  onChanged: (value) => state.setParameter('customSize', value),
-                ),
-                if (options['customSize'] != null &&
-                    state.customImageSizeFor(topicId) == null)
-                  Text(
-                    l10n.creationInvalidImageSize,
-                    style: TextStyle(fontSize: 12, color: colors.error),
-                  ),
-              ],
+            child: _OptionText(
+              key: const ValueKey('customSize'),
+              value: options['customSize']?.toString() ?? '',
+              hint: l10n.creationCustomImageSizeHint,
+              onChanged: (value) => state.setParameter('customSize', value),
             ),
           ),
         if (caps.qualities.isNotEmpty)
@@ -213,6 +206,8 @@ class CreationAdvancedOptions extends StatelessWidget {
               ],
             ),
           ),
+        if (state.mode == MediaMode.image)
+          _ImageParamsEntry(model: model, state: state),
         if (canFetch || platformOptions.isNotEmpty) ...[
           const SizedBox(height: 14),
           if (canFetch)
@@ -262,6 +257,69 @@ class CreationAdvancedOptions extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ImageParamsEntry extends StatelessWidget {
+  const _ImageParamsEntry({required this.model, required this.state});
+
+  final MediaModelChoice model;
+  final MediaCreationController state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final id = model.spec.id;
+    final draft = ImageGenParams.draftFor(model.provider, id);
+    final summary = imageParamsSummary(draft.values, l10n);
+    final parts = [
+      if (summary != null) summary,
+      if (draft.presets.isNotEmpty)
+        '${l10n.novaImagePanelPresetsTitle} (${draft.presets.length})',
+      if (draft.customParams.isNotEmpty)
+        '${l10n.novaImagePanelCustomParamsTitle} (${draft.customParams.length})',
+    ];
+    return _Option(
+      label: l10n.novaImagePanelTitle,
+      child: CreationAction(
+        icon: const Icon(Lucide.SlidersHorizontal, size: 14),
+        onPressed: () {
+          final settings = state.settings;
+          showImageParamsPanel(
+            context,
+            child: ImageParamsPanel(
+              modelLabel: model.spec.displayName.isNotEmpty
+                  ? model.spec.displayName
+                  : id,
+              specs: ImageGenParams.controlSpecsFor(model.provider, id),
+              values: draft.values,
+              customParams: draft.customParams,
+              presets: draft.presets,
+              bodyRows: ImageGenParams.bodyRowsFor(model.provider, id),
+              maxReferences: ImageGenParams.maxReferences(model.provider, id),
+              reservedCustomKeys: ImageGenParams.reservedCustomKeys,
+              onDraftChanged: (next) {
+                final latest = settings.getProviderConfig(model.provider.id);
+                return settings.setProviderConfig(
+                  model.provider.id,
+                  ImageGenParams.applyDraft(latest, id, next),
+                );
+              },
+              onBodyChanged: (rows) {
+                final latest = settings.getProviderConfig(model.provider.id);
+                return settings.setProviderConfig(
+                  model.provider.id,
+                  ImageGenParams.withBodyRows(latest, id, rows),
+                );
+              },
+            ),
+          );
+        },
+        child: Text(
+          parts.isEmpty ? l10n.novaImagePanelTitle : parts.join(' · '),
+        ),
+      ),
     );
   }
 }

@@ -137,14 +137,6 @@ class GeminiImagesAdapter implements MediaAdapter {
           'This model does not accept aspect ratio $panelRatio',
         );
       }
-      if (size == null &&
-          panelImageSize is String &&
-          !caps.sizes.contains(panelImageSize)) {
-        throw MediaFailure(
-          MediaFailureKind.parameters,
-          'This model does not accept image size $panelImageSize',
-        );
-      }
       output = await context.jsonRequest(
         'POST',
         context.endpoint('$resource:predict', base: route.base),

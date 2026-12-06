@@ -20,25 +20,58 @@ class ContextMessageCount extends StatefulWidget {
 }
 
 class _ContextMessageCountState extends State<ContextMessageCount> {
-  (ChatService, String?, int, int?)? _request;
-  Future<({int actual, int? configured})>? _count;
+  (ChatService, String?, int, int?, int?, int?)? _request;
+  Future<({int actual, int? configured, int? target, int? limit})>? _count;
 
-  Future<({int actual, int? configured})> _load(
+  Future<({int actual, int? configured, int? target, int? limit})> _load(
     ChatService chat,
     String? id,
-    int? limit,
+    Assistant? assistant,
+    int? fixedLimit,
+    int? windowTarget,
+    int? windowLimit,
   ) async {
-    if (id == null) return (actual: 0, configured: limit);
+    final isRolling = windowTarget != null && windowLimit != null;
+    if (id == null) {
+      return isRolling
+          ? (actual: 0, configured: null, target: windowTarget, limit: windowLimit)
+          : (actual: 0, configured: fixedLimit, target: null, limit: null);
+    }
+    if (isRolling && assistant != null) {
+      final window = await chat.resolveContextWindow(id, assistant: assistant);
+      if (window != null) {
+        return (
+          actual: window.effectiveCount,
+          configured: null,
+          target: windowTarget,
+          limit: windowLimit,
+        );
+      }
+      final counts = await chat.loadContextMessageCounts(id, limit: 0x7fffffff);
+      final fixedStart = ContextHistory.fixedStart(
+        await chat.loadContextOperations(id),
+      );
+      return fixedStart == null
+          ? (
+              actual: counts.messages,
+              configured: null,
+              target: windowTarget,
+              limit: windowLimit,
+            )
+          : (actual: counts.messages, configured: null, target: null, limit: null);
+    }
     final counts = await chat.loadContextMessageCounts(
       id,
-      limit: limit ?? 0x7fffffff,
+      limit: fixedLimit ?? 0x7fffffff,
     );
     final fixedStart = ContextHistory.fixedStart(
       await chat.loadContextOperations(id),
     );
     return (
       actual: counts.messages,
-      configured: fixedStart == null ? limit : null,
+      configured: fixedStart == null ? fixedLimit : null,
+      target: null,
+      limit: null,
     );
   }
 
@@ -53,22 +86,58 @@ class _ContextMessageCountState extends State<ContextMessageCount> {
             id == null ? null : chat.getConversation(id)?.assistantId,
           ),
         );
-    final limit = context.select<AssistantProvider, int?>((assistants) {
+    final config = context.select<
+      AssistantProvider,
+      ({Assistant? assistant, int? fixedLimit, int? windowTarget, int? windowLimit})
+    >((assistants) {
       final assistant = assistants.resolveConversationAssistant(assistantId);
-      return assistant?.limitContextMessages == true &&
-              assistant!.contextMessageSize > 0
+      if (assistant == null || !assistant.limitContextMessages) {
+        return (assistant: assistant, fixedLimit: null, windowTarget: null, windowLimit: null);
+      }
+      final t = assistant.contextWindowTarget;
+      final l = assistant.contextWindowLimit;
+      if (t != null && l != null && t < l) {
+        return (
+          assistant: assistant,
+          fixedLimit: null,
+          windowTarget: t.clamp(
+            Assistant.minContextMessageSize,
+            Assistant.maxContextMessageSize,
+          ),
+          windowLimit: l.clamp(
+            Assistant.minContextMessageSize,
+            Assistant.maxContextMessageSize,
+          ),
+        );
+      }
+      final fixed = assistant.contextMessageSize > 0
           ? assistant.contextMessageSize.clamp(
               Assistant.minContextMessageSize,
               Assistant.maxContextMessageSize,
             )
           : null;
+      return (assistant: assistant, fixedLimit: fixed, windowTarget: null, windowLimit: null);
     });
-    final request = (chat, id, revision, limit);
+    final request = (
+      chat,
+      id,
+      revision,
+      config.fixedLimit,
+      config.windowTarget,
+      config.windowLimit,
+    );
     if (_request != request) {
       _request = request;
-      _count = _load(chat, id, limit);
+      _count = _load(
+        chat,
+        id,
+        config.assistant,
+        config.fixedLimit,
+        config.windowTarget,
+        config.windowLimit,
+      );
     }
-    return FutureBuilder<({int actual, int? configured})>(
+    return FutureBuilder<({int actual, int? configured, int? target, int? limit})>(
       future: _count,
       builder: (context, snapshot) {
         // Never present a previous conversation/revision's count as current.
@@ -78,13 +147,20 @@ class _ContextMessageCountState extends State<ContextMessageCount> {
         }
         final count = snapshot.data!;
         final l10n = AppLocalizations.of(context)!;
+        final text = count.target != null && count.limit != null
+            ? l10n.contextMessageCountRangeLimited(
+                count.actual,
+                count.target!,
+                count.limit!,
+              )
+            : count.configured == null
+            ? l10n.contextMessageCount(count.actual)
+            : l10n.contextMessageCountLimited(
+                count.actual,
+                count.configured!,
+              );
         return Text(
-          count.configured == null
-              ? l10n.contextMessageCount(count.actual)
-              : l10n.contextMessageCountLimited(
-                  count.actual,
-                  count.configured!,
-                ),
+          text,
           style: TextStyle(
             fontSize: 13,
             fontWeight: AppFontWeights.medium,

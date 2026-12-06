@@ -443,11 +443,18 @@ void main() {
       });
     });
 
-    test('Imagen predict reports a preset size it cannot send', () async {
-      var calls = 0;
+    test('Imagen predict passes through custom preset size verbatim', () async {
+      late Map<String, dynamic> body;
       final client = MockClient((request) async {
-        calls++;
-        return http.Response('{}', 200);
+        body = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            'predictions': [
+              {'bytesBase64Encoded': 'AAAA', 'mimeType': 'image/png'},
+            ],
+          }),
+          200,
+        );
       });
       final provider = _gemini({
         'imagen-4.0-generate-001': {
@@ -455,20 +462,20 @@ void main() {
           ImageGenParams.resolutionPresetsKey: ['4K'],
         },
       });
-      await expectLater(
-        const GeminiImagesAdapter()
-            .generate(
-              _context(provider, client),
-              const MediaRequest(
-                modelId: 'imagen-4.0-generate-001',
-                mode: MediaMode.image,
-                prompt: 'Draw',
-              ),
-            )
-            .drain<void>(),
-        throwsA(isA<MediaFailure>()),
-      );
-      expect(calls, 0);
+      await const GeminiImagesAdapter()
+          .generate(
+            _context(provider, client),
+            const MediaRequest(
+              modelId: 'imagen-4.0-generate-001',
+              mode: MediaMode.image,
+              prompt: 'Draw',
+            ),
+          )
+          .drain<void>();
+      expect(body['parameters'], {
+        'sampleCount': 1,
+        'sampleImageSize': '4K',
+      });
     });
   });
 }

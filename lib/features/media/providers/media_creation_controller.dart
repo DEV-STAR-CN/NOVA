@@ -17,6 +17,7 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/chat_api_helpers.dart'
     show apiModelId, customBody;
+import '../../../core/services/image_gen/image_gen_params.dart';
 import '../../../core/services/media/adapters/fal_media.dart';
 import '../../../core/services/media/adapters/openai_images.dart';
 import '../../../core/services/media/fal_model_discovery.dart';
@@ -449,10 +450,28 @@ class MediaCreationController extends ChangeNotifier {
   List<String> imageSizesFor(MediaModelChoice choice, String ratio) {
     final saved = _currentOptions;
     final selected = saved.parameters[choice.key]?['size'];
-    return choice.capabilities.sizesForRatio(
+    final base = choice.capabilities.sizesForRatio(
       ratio,
       selectedSize: saved.model == choice.key ? selected : null,
     );
+    final presets = ImageGenParams.resolutionPresetsFor(
+      choice.provider,
+      choice.spec.id,
+    );
+    if (presets.isEmpty) return base;
+    final out = <String>[];
+    final seen = <String>{};
+    for (final s in base) {
+      if (s == 'custom') continue;
+      if (seen.add(s)) out.add(s);
+    }
+    for (final preset in presets) {
+      if (seen.add(preset)) out.add(preset);
+    }
+    if (base.contains('custom') && seen.add('custom')) {
+      out.add('custom');
+    }
+    return out;
   }
 
   List<String> imageFormatsFor(String? topicId) => _formatsFor(topicId).choices;
@@ -500,11 +519,10 @@ class MediaCreationController extends ChangeNotifier {
     );
   }
 
-  String? customImageSizeFor(String? topicId) =>
-      OpenAiImagesAdapter.customDimensions(
-        parameters['customSize'],
-        gif: _formatsFor(topicId).output == 'gif',
-      );
+  String? customImageSizeFor(String? topicId) {
+    final raw = parameters['customSize']?.toString().trim();
+    return raw == null || raw.isEmpty ? null : raw;
+  }
 
   bool canFetchFalSettings(MediaModelChoice choice) =>
       choice.provider.usesOfficialFalQueue &&
@@ -1023,19 +1041,26 @@ class MediaCreationController extends ChangeNotifier {
       extra: extra,
     );
     final size = previous['size'];
-    final sizes = caps.sizesForRatio(ratio);
-    final customSize = sizes.contains('custom') && !sizes.contains(size)
-        ? OpenAiImagesAdapter.customDimensions(
-            size,
-            gif: formats.output == 'gif',
-          )
-        : null;
+    final baseSizes = caps.sizesForRatio(ratio);
+    final presets = ImageGenParams.resolutionPresetsFor(
+      choice.provider,
+      choice.spec.id,
+    );
+    final sizes = [
+      ...baseSizes,
+      for (final preset in presets)
+        if (!baseSizes.contains(preset)) preset,
+    ];
+    final sizeText = size is String ? size.trim() : '';
     final options = <String, dynamic>{
-      if (customSize != null) ...{
-        'size': 'custom',
-        'customSize': customSize,
-      } else if (size != 'custom' && sizes.contains(size))
-        'size': size,
+      if (sizeText.isNotEmpty && sizeText != 'custom')
+        if (sizes.contains(sizeText))
+          'size': sizeText
+        else if (sizes.contains('custom')) ...{
+          'size': 'custom',
+          'customSize': sizeText,
+        } else
+          'size': sizeText,
       if (caps.qualities.contains(previous['quality']))
         'quality': previous['quality'],
       if (formats.selected case final format?) 'format': format,
@@ -1100,7 +1125,12 @@ class MediaCreationController extends ChangeNotifier {
     final prompt = text.isEmpty ? choice.spec.displayName : text;
     final options = parameters;
     final ratio = ratioFor(topicId);
-    final sizes = imageSizesFor(choice, ratio);
+    final selectedSize = options['size'];
+    final submittedSize = selectedSize == 'custom'
+        ? customImageSizeFor(topicId)
+        : selectedSize is String && selectedSize.trim().isNotEmpty
+        ? selectedSize
+        : null;
     final request = MediaRequest(
       modelId: choice.spec.id,
       mode: mode,
@@ -1117,10 +1147,7 @@ class MediaCreationController extends ChangeNotifier {
       resolution: resolutionFor(topicId),
       references: _effectiveReferences(topicId, caps),
       parameters: {
-        if (sizes.contains(options['size']))
-          'size': options['size'] == 'custom'
-              ? customImageSizeFor(topicId)
-              : options['size'],
+        if (submittedSize != null) 'size': submittedSize,
         if (caps.qualities.contains(options['quality']))
           'quality': options['quality'],
         if (_formatsFor(topicId).selected case final format?) 'format': format,

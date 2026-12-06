@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/models/media_creation.dart';
+import '../../../../core/services/image_gen/image_gen_params.dart';
 import '../../../../core/services/media/media_request.dart';
 import '../../../../core/services/media/media_adapter_resolver.dart';
 import '../../../../core/services/media/adapters/openai_videos.dart';
@@ -10,6 +11,8 @@ import '../../../../desktop/widgets/desktop_select_dropdown.dart';
 import '../../../../shared/widgets/action_sheet.dart';
 import '../../../../core/services/media/adapters/native_image_size.dart'
     show standardImageRatios, imageFormats;
+import '../../../image_gen/widgets/image_params_panel.dart'
+    show ImageParamsPanel, imageParamsSummary, showImageParamsPanel;
 import '../../../media/widgets/creation_ratio_grid.dart';
 import '../../../media/widgets/creation_controls.dart';
 import '../../../../icons/lucide_adapter.dart';
@@ -194,6 +197,10 @@ class MediaOptionsSection extends StatelessWidget {
                 ),
               ),
             _Field(
+              title: l10n.novaImagePanelTitle,
+              child: _imageParamsButton(context, l10n),
+            ),
+            _Field(
               title: l10n.creationMaxPerRequest,
               help: l10n.creationMaxPerRequestHelp,
               child: _Count(
@@ -295,6 +302,53 @@ class MediaOptionsSection extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _imageParamsButton(BuildContext context, AppLocalizations l10n) {
+    final summary = imageParamsSummary(
+      controller.imageParamsDraft.values,
+      l10n,
+    );
+    final presetCount = controller.imageParamsDraft.presets.length;
+    final customCount = controller.imageParamsDraft.customParams.length;
+    final parts = [
+      if (summary != null) summary,
+      if (presetCount > 0) '${l10n.novaImagePanelPresetsTitle} ($presetCount)',
+      if (customCount > 0)
+        '${l10n.novaImagePanelCustomParamsTitle} ($customCount)',
+    ];
+    return CreationAction(
+      icon: const Icon(LucideIcons.slidersHorizontal, size: 14),
+      onPressed: () => _openImageParams(context, l10n),
+      child: Text(parts.isEmpty ? l10n.novaImagePanelTitle : parts.join(' · ')),
+    );
+  }
+
+  void _openImageParams(BuildContext context, AppLocalizations l10n) {
+    final probe = controller.mediaPreviewConfig;
+    final modelId = controller.mediaKey;
+    final label = controller.displayNameController.text.trim();
+    final bodyRows = [
+      for (final row in (controller.draft.body ?? controller.spec.body))
+        Map<String, String>.of(row),
+    ];
+    showImageParamsPanel(
+      context,
+      child: ImageParamsPanel(
+        modelLabel: label.isNotEmpty
+            ? label
+            : (modelId.isNotEmpty ? modelId : l10n.modelDetailSheetAddModel),
+        specs: ImageGenParams.controlSpecsFor(probe, modelId),
+        values: controller.imageParamsDraft.values,
+        customParams: controller.imageParamsDraft.customParams,
+        presets: controller.imageParamsDraft.presets,
+        bodyRows: bodyRows,
+        maxReferences: ImageGenParams.maxReferences(probe, modelId),
+        reservedCustomKeys: ImageGenParams.reservedCustomKeys,
+        onDraftChanged: (draft) async => controller.setImageParamsDraft(draft),
+        onBodyChanged: (rows) async => controller.setBody(rows),
       ),
     );
   }

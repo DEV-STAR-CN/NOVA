@@ -899,10 +899,11 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
                     if (a.limitContextMessages) ...[
                       ContextWindowEditor(
                         assistantId: widget.assistantId,
-                        onExactInput: (initial) =>
+                        onExactInput: (initial, {title}) =>
                             _showContextMessageInputDialog(
                               context,
                               initialValue: initial,
+                              title: title,
                             ),
                       ),
                     ] else ...[

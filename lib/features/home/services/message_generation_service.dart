@@ -465,10 +465,11 @@ class MessageGenerationService {
     final toolPolicy = ToolPolicies.chat(
       devSearch: devSearch,
       // Pinning restores a declaration this request would carry: a model that
-      // takes no tools, or an assistant with search off, never gets one.
+      // takes no tools, or an assistant with search off (when DEV search is not
+      // selected), never gets one.
       searchDeclared:
           generationController.isToolModel(providerKey, modelId) &&
-          assistant?.searchEnabled == true,
+          (devSearch != null || assistant?.searchEnabled == true),
       builtInFetchToolNames: builtInFetchNames,
     );
     final declarableBuiltInSearch = devSearch == null && hasBuiltInSearch;

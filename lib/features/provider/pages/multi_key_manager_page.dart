@@ -275,9 +275,10 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                   style: TextStyle(fontSize: 15, color: c),
                 ),
               ),
-              Flexible(
+              Expanded(
                 child: Text(
                   _pinnedKeyLabel(context, cfg),
+                  textAlign: TextAlign.end,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 15, color: c),
                 ),

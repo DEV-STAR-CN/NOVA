@@ -126,14 +126,15 @@ class OpenRouterMediaAdapter implements MediaAdapter {
           body['aspect_ratio'] = request.aspectRatio;
         }
       } else {
-        final preset = OpenAiImagesAdapter.sizePresets[selected];
+        final userPreset =
+            panel?.resolutionPresets.contains(selected.toString()) == true;
+        final preset = userPreset
+            ? null
+            : OpenAiImagesAdapter.sizePresets[selected];
         final size = preset != null
             ? preset[request.aspectRatio]
-            : OpenAiImagesAdapter.customDimensions(
-                selected,
-                gif: format == 'gif',
-              );
-        if (size == null) {
+            : selected.toString().trim();
+        if (size == null || size.isEmpty) {
           throw MediaFailure(
             MediaFailureKind.parameters,
             'Invalid image size $selected for aspect ratio ${request.aspectRatio}',
