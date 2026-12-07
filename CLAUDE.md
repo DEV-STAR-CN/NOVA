@@ -31,6 +31,11 @@ Nova 是基于 [Kelivo](https://github.com/Chevey339/kelivo)（AGPL-3.0）的 Fl
 4. 跑静态检查 + 相关测试；
 5. 结构化报告（已完成 / 修改文件 / 验证结果 / 风险和限制 / 用户下一步）。
 
+## 记忆管理
+- 有价值的长期项目信息（架构约定、构建坑点、已确立的业务/技术决策、跨端适配结论）务必记录到记忆文件（外部记忆目录的 `MEMORY.md` 及分主题文件，或本地 `memory.md`）。
+- 严禁在任何 `memory.md` / `MEMORY.md` 或记忆文件中记录签名密码、alias、keystore 路径、API Key、Token、Cookie 等敏感信息。
+- 仓库内若使用 `memory.md` / `MEMORY.md`，必须保持在 `.gitignore` 中，禁止提交至 Git 仓库。
+
 ## 品牌和兼容性
 - Dart 包名保持 `Kelivo`（和上游的 diff 最小）。
 - 平台配置、用户可见文案改为 Nova。

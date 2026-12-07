@@ -25,6 +25,16 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Ensure placeholder fallback.dart
+        shell: bash
+        run: |
+          if [ ! -f lib/secrets/fallback.dart ]; then
+            mkdir -p lib/secrets
+            cat > lib/secrets/fallback.dart <<'EOF'
+          const String siliconflowFallbackKey = '';
+          EOF
+          fi
+
       - name: Flutter pub get
         run: flutter pub get --enforce-lockfile
 

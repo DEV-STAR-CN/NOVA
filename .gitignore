@@ -84,3 +84,12 @@ internationalization.md
 /test/goldens/baselines/mcp_*.png
 /test/goldens/baselines/tools_*.png
 /.artideck/
+
+# Memory & local secrets/build artifacts
+memory.md
+MEMORY.md
+android/build/
+ios/build/
+*.p12
+*.pem
+.env
