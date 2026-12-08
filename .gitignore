@@ -93,3 +93,5 @@ ios/build/
 *.p12
 *.pem
 .env
+/CLAUDE.md
+/AGENTS.md
